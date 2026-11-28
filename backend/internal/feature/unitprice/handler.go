@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/platform/httperr"
-	"musashi/backend/internal/unitpricecategory"
+	"musashi/backend/internal/feature/unitpricecategory"
 	"musashi/backend/utils"
 )
 

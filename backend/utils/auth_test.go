@@ -8,7 +8,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"musashi/backend/internal/auth"
+	"musashi/backend/internal/feature/auth"
 	"musashi/backend/internal/domain"
 )
 

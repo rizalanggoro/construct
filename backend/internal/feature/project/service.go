@@ -10,8 +10,8 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
-	"musashi/backend/internal/projectplant"
-	"musashi/backend/internal/projectsection"
+	"musashi/backend/internal/feature/projectplant"
+	"musashi/backend/internal/feature/projectsection"
 )
 
 var (
