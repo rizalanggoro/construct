@@ -107,7 +107,7 @@ function UnitPricesPage() {
         </h1>
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <InputGroup>
+            <InputGroup className="w-80">
               <InputGroupAddon>
                 <Search data-icon="inline-start" />
               </InputGroupAddon>

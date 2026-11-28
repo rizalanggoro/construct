@@ -163,7 +163,7 @@ function SchedulePage() {
           Jadwal
         </h1>
         <div className="flex items-center justify-between gap-4">
-          <InputGroup>
+          <InputGroup className="w-80">
             <InputGroupAddon>
               <Search data-icon="inline-start" />
             </InputGroupAddon>
@@ -224,7 +224,7 @@ function SchedulePage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>No</TableHead>
+              <TableHead className="w-12">No</TableHead>
               <TableHead>Kode</TableHead>
               <TableHead>Item Pekerjaan</TableHead>
               <TableHead>Tanggal Mulai</TableHead>
@@ -233,7 +233,7 @@ function SchedulePage() {
               <TableHead>Bobot (%)</TableHead>
               <TableHead>Progres (%)</TableHead>
               <TableHead>Status</TableHead>
-              {isAdmin && <TableHead>Aksi</TableHead>}
+              {isAdmin && <TableHead className="w-14">Aksi</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -259,7 +259,7 @@ function SchedulePage() {
             ) : (
               filtered.map((s, idx) => (
                 <TableRow key={s.id}>
-                  <TableCell>{idx + 1}</TableCell>
+                  <TableCell className="w-12">{idx + 1}</TableCell>
                   <TableCell>{s.code || '-'}</TableCell>
                   <TableCell>{s.work_item}</TableCell>
                   <TableCell>{s.start_date}</TableCell>
@@ -273,7 +273,7 @@ function SchedulePage() {
                     </Badge>
                   </TableCell>
                   {isAdmin && (
-                    <TableCell>
+                    <TableCell className="w-14">
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           render={

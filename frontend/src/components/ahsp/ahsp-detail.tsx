@@ -29,7 +29,7 @@ function ComponentTable({ group, items }: { group: Group; items: AhspItemDto[] }
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>No</TableHead>
+                <TableHead className="w-12">No</TableHead>
                 <TableHead>Uraian</TableHead>
                 <TableHead>Kode</TableHead>
                 <TableHead>Satuan</TableHead>
@@ -41,7 +41,7 @@ function ComponentTable({ group, items }: { group: Group; items: AhspItemDto[] }
             <TableBody>
               {items.map((item, idx) => (
                 <TableRow key={item.id}>
-                  <TableCell>{idx + 1}</TableCell>
+                  <TableCell className="w-12">{idx + 1}</TableCell>
                   <TableCell>{item.description}</TableCell>
                   <TableCell>{item.code || '-'}</TableCell>
                   <TableCell>{item.unit}</TableCell>

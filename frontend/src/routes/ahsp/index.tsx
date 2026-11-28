@@ -63,7 +63,7 @@ function AhspPage() {
           AHSP
         </h1>
         <div className="flex items-center justify-between gap-4">
-          <InputGroup>
+          <InputGroup className="w-80">
             <InputGroupAddon>
               <Search data-icon="inline-start" />
             </InputGroupAddon>
@@ -93,13 +93,13 @@ function AhspPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>No</TableHead>
+              <TableHead className="w-12">No</TableHead>
               <TableHead>Kode</TableHead>
               <TableHead>Item Pekerjaan</TableHead>
               <TableHead>Satuan</TableHead>
               <TableHead>Harga Satuan</TableHead>
               <TableHead>Catatan</TableHead>
-              {isAdmin && <TableHead>Aksi</TableHead>}
+              {isAdmin && <TableHead className="w-14">Aksi</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -134,7 +134,7 @@ function AhspPage() {
                     }
                   }}
                 >
-                  <TableCell>{idx + 1}</TableCell>
+                  <TableCell className="w-12">{idx + 1}</TableCell>
                   <TableCell>{a.code}</TableCell>
                   <TableCell>{a.work_item}</TableCell>
                   <TableCell>{a.unit}</TableCell>
@@ -144,6 +144,7 @@ function AhspPage() {
                   <TableCell>{a.note || '-'}</TableCell>
                   {isAdmin && (
                     <TableCell
+                      className="w-14"
                       onClick={(e) => e.stopPropagation()}
                       onKeyDown={(e) => e.stopPropagation()}
                     >

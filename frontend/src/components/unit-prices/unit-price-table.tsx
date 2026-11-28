@@ -49,14 +49,14 @@ export function UnitPriceTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>No</TableHead>
+            <TableHead className="w-12">No</TableHead>
             <TableHead>Kode</TableHead>
             <TableHead>Kategori</TableHead>
             <TableHead>Item Pekerjaan</TableHead>
             <TableHead>Satuan</TableHead>
             <TableHead>Harga Satuan</TableHead>
             <TableHead>Catatan</TableHead>
-            {isAdmin && <TableHead>Aksi</TableHead>}
+            {isAdmin && <TableHead className="w-14">Aksi</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -84,7 +84,7 @@ export function UnitPriceTable({
           ) : (
             items.map((item, idx) => (
               <TableRow key={item.id}>
-                <TableCell>{idx + 1}</TableCell>
+                <TableCell className="w-12">{idx + 1}</TableCell>
                 <TableCell>{item.code}</TableCell>
                 <TableCell>
                   <Badge variant="outline">
@@ -96,7 +96,7 @@ export function UnitPriceTable({
                 <TableCell>{formatRupiah(item.unit_price)}</TableCell>
                 <TableCell>{item.note || "-"}</TableCell>
                 {isAdmin && (
-                  <TableCell>
+                  <TableCell className="w-14">
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         render={

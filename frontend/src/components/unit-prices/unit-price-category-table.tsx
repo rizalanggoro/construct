@@ -46,7 +46,7 @@ export function UnitPriceCategoryTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>No</TableHead>
+            <TableHead className="w-12">No</TableHead>
             <TableHead>Kode</TableHead>
             <TableHead>Nama</TableHead>
             <TableHead>Prefix</TableHead>
@@ -78,7 +78,7 @@ export function UnitPriceCategoryTable({
           ) : (
             items.map((item, idx) => (
               <TableRow key={item.id}>
-                <TableCell>
+                <TableCell className="w-12">
                   {idx + 1}
                 </TableCell>
                 <TableCell>

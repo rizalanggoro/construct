@@ -207,7 +207,7 @@ function RabPage() {
           RAB (Rencana Anggaran Biaya)
         </h1>
         <div className="flex items-center justify-between gap-4">
-          <InputGroup>
+          <InputGroup className="w-80">
             <InputGroupAddon>
               <Search data-icon="inline-start" />
             </InputGroupAddon>
@@ -302,13 +302,13 @@ function RabPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>No</TableHead>
+              <TableHead className="w-12">No</TableHead>
               <TableHead>Item Pekerjaan</TableHead>
               <TableHead>Volume</TableHead>
               <TableHead>Satuan</TableHead>
               <TableHead>Harga Satuan</TableHead>
               <TableHead>Total Biaya</TableHead>
-              {isAdmin && <TableHead>Aksi</TableHead>}
+              {isAdmin && <TableHead className="w-14">Aksi</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -344,7 +344,7 @@ function RabPage() {
                     </TableRow>
                     {rows.map((item, idx) => (
                       <TableRow key={item.id}>
-                        <TableCell>{idx + 1}</TableCell>
+                        <TableCell className="w-12">{idx + 1}</TableCell>
                         <TableCell>{item.work_item}</TableCell>
                         <TableCell>{formatDecimal(item.volume)}</TableCell>
                         <TableCell>{item.unit}</TableCell>
@@ -359,7 +359,7 @@ function RabPage() {
                           {formatRupiah(item.total_cost)}
                         </TableCell>
                         {isAdmin && (
-                          <TableCell>
+                          <TableCell className="w-14">
                             <DropdownMenu>
                               <DropdownMenuTrigger
                                 render={

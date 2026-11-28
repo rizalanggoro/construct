@@ -42,7 +42,7 @@ function BoqPage() {
           BOQ (Bill of Quantities)
         </h1>
         <div className="flex items-center justify-between gap-4">
-          <InputGroup>
+          <InputGroup className="w-80">
             <InputGroupAddon>
               <Search data-icon="inline-start" />
             </InputGroupAddon>
@@ -80,7 +80,7 @@ function BoqPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead rowSpan={2}>No</TableHead>
+              <TableHead rowSpan={2} className="w-12">No</TableHead>
               <TableHead rowSpan={2}>Proyek</TableHead>
               <TableHead colSpan={2}>Volume</TableHead>
               <TableHead colSpan={2}>RAB</TableHead>
@@ -115,7 +115,7 @@ function BoqPage() {
             ) : (
               projects.map((p, idx) => (
                 <TableRow key={p.id}>
-                  <TableCell>{idx + 1}</TableCell>
+                  <TableCell className="w-12">{idx + 1}</TableCell>
                   <TableCell>
                     <button
                       type="button"

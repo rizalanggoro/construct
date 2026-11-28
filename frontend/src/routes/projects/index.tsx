@@ -91,7 +91,7 @@ function ProjectsPage() {
           Proyek
         </h1>
         <div className="flex items-center justify-between gap-4">
-          <InputGroup>
+          <InputGroup className="w-80">
             <InputGroupAddon>
               <Search data-icon="inline-start" />
             </InputGroupAddon>
@@ -120,7 +120,7 @@ function ProjectsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>No</TableHead>
+              <TableHead className="w-12">No</TableHead>
               <TableHead>Proyek</TableHead>
               <TableHead>Bagian</TableHead>
               <TableHead>Plant</TableHead>
@@ -128,7 +128,7 @@ function ProjectsPage() {
               <TableHead>Anggaran</TableHead>
               <TableHead>Progres</TableHead>
               {isAdmin && (
-                <TableHead>Aksi</TableHead>
+                <TableHead className="w-14">Aksi</TableHead>
               )}
             </TableRow>
           </TableHeader>
@@ -169,7 +169,7 @@ function ProjectsPage() {
                     key={p.id}
                     onClick={() => setSelectedProject(p)}
                   >
-                    <TableCell>
+                    <TableCell className="w-12">
                       {(page - 1) * 25 + idx + 1}
                     </TableCell>
                     <TableCell>
@@ -188,6 +188,7 @@ function ProjectsPage() {
                     </TableCell>
                     {isAdmin && (
                       <TableCell
+                        className="w-14"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <DropdownMenu>

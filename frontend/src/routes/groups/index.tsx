@@ -108,10 +108,10 @@ function GroupsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>No</TableHead>
+              <TableHead className="w-12">No</TableHead>
               <TableHead>Kode</TableHead>
               <TableHead>Nama Grup</TableHead>
-              {isAdmin && <TableHead>Aksi</TableHead>}
+              {isAdmin && <TableHead className="w-14">Aksi</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -134,11 +134,11 @@ function GroupsPage() {
             ) : (
               groups.map((g, idx) => (
                 <TableRow key={g.id}>
-                  <TableCell>{idx + 1}</TableCell>
+                  <TableCell className="w-12">{idx + 1}</TableCell>
                   <TableCell>{g.code}</TableCell>
                   <TableCell>{g.name}</TableCell>
                   {isAdmin && (
-                    <TableCell>
+                    <TableCell className="w-14">
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           render={

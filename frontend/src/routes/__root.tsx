@@ -196,7 +196,7 @@ function Shell() {
           </SidebarFooter>
         </Sidebar>
 
-        <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
         <SidebarInset>
           {/* Top Navbar */}
           <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background px-4 md:rounded-t-xl">

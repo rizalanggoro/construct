@@ -159,10 +159,10 @@ function ProjectSectionsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>No</TableHead>
+              <TableHead className="w-12">No</TableHead>
               <TableHead>Kode</TableHead>
               <TableHead>Nama</TableHead>
-              {isAdmin && <TableHead>Aksi</TableHead>}
+              {isAdmin && <TableHead className="w-14">Aksi</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -183,11 +183,11 @@ function ProjectSectionsPage() {
             ) : (
               items.map((item, idx) => (
                 <TableRow key={item.id}>
-                  <TableCell>{idx + 1}</TableCell>
+                  <TableCell className="w-12">{idx + 1}</TableCell>
                   <TableCell>{item.code}</TableCell>
                   <TableCell>{item.name}</TableCell>
                   {isAdmin && (
-                    <TableCell>
+                    <TableCell className="w-14">
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           render={<Button variant="ghost" size="icon" />}

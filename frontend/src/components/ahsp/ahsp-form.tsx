@@ -495,7 +495,7 @@ function ComponentRow({
 
   return (
     <TableRow>
-      <TableCell>{no}</TableCell>
+      <TableCell className="w-12">{no}</TableCell>
       <TableCell>
         <div className="flex items-center gap-2">
           <span title="Terhubung ke Master Harga Satuan">
@@ -577,7 +577,7 @@ function CategoryCard({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>No</TableHead>
+                <TableHead className="w-12">No</TableHead>
                 <TableHead>Uraian Item (Terhubung ke Master HSD)</TableHead>
                 <TableHead>Kode</TableHead>
                 <TableHead>Satuan</TableHead>
