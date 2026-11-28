@@ -54,14 +54,6 @@ type UpdateVolumeInput struct {
 	Description *string `json:"description,omitempty"`
 }
 
-type VolumeRowQueryResult struct {
-	domain.Volume
-	WorkItem      string  `gorm:"column:work_item"`
-	Group         string  `gorm:"column:item_group"`
-	Unit          string  `gorm:"column:unit"`
-	PlannedVolume float64 `gorm:"column:planned_volume"`
-}
-
 func toRowDTO(v *domain.Volume, b *domain.BoqItem) VolumeRowDTO {
 	dto := VolumeRowDTO{
 		ID:            utils.FormatID(v.ID),

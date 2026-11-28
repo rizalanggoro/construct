@@ -89,7 +89,7 @@ func New(db *gorm.DB, cfg config.Config) *fiber.App {
 	unitPriceCategoryHandler := unitpricecategory.NewHandler(unitpricecategory.NewService(unitPriceCategoryRepo))
 	ahspHandler := ahsp.NewHandler(ahsp.NewService(ahsp.NewRepository(db)))
 	boqHandler := boq.NewHandler(boq.NewService(boq.NewRepository(db)))
-	volumeHandler := volume.NewHandler(volume.NewService(volume.NewRepository(db)))
+	volumeHandler := volume.NewHandler(volume.NewService(db, volume.NewRepository()))
 	rabHandler := rab.NewHandler(rab.NewService(rab.NewRepository(db)))
 	costEstimateHandler := costestimate.NewHandler(costestimate.NewService(costestimate.NewRepository(db)))
 	exportHandler := export.NewHandler(export.NewService(export.NewRepository(db)))

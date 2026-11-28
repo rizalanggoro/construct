@@ -27,11 +27,12 @@ type Service interface {
 }
 
 type service struct {
+	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(repo Repository) Service {
-	return &service{repo: repo}
+func NewService(db *gorm.DB, repo Repository) Service {
+	return &service{db: db, repo: repo}
 }
 
 func calcQuantities(formula, unit string, length, width, height *float64, plannedVolume float64, unitWeight float64, customQty *float64) (float64, float64) {
@@ -172,22 +173,43 @@ func calcQuantities(formula, unit string, length, width, height *float64, planne
 }
 
 func (s *service) List(projectID uint, q string) ([]VolumeRowDTO, error) {
-	rows, err := s.repo.ListRows(projectID, strings.TrimSpace(q))
+	volumes, err := s.repo.List(s.db, ListOptions{
+		ProjectID: projectID,
+		Keyword:   strings.TrimSpace(q),
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	data := make([]VolumeRowDTO, len(rows))
-	for i, r := range rows {
-		b := domain.BoqItem{
-			Group:         r.Group,
-			WorkItem:      r.WorkItem,
-			Unit:          r.Unit,
-			PlannedVolume: r.PlannedVolume,
-		}
-		data[i] = toRowDTO(&r.Volume, &b)
+	boqItems, err := s.repo.FindBoqItemsByIDs(s.db, boqItemIDs(volumes))
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[uint]domain.BoqItem, len(boqItems))
+	for i := range boqItems {
+		byID[boqItems[i].ID] = boqItems[i]
+	}
+
+	data := make([]VolumeRowDTO, len(volumes))
+	for i := range volumes {
+		b := byID[volumes[i].BoqItemID]
+		data[i] = toRowDTO(&volumes[i], &b)
 	}
 	return data, nil
+}
+
+func boqItemIDs(volumes []domain.Volume) []uint {
+	seen := make(map[uint]struct{}, len(volumes))
+	ids := make([]uint, 0, len(volumes))
+	for i := range volumes {
+		id := volumes[i].BoqItemID
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		ids = append(ids, id)
+	}
+	return ids
 }
 
 func (s *service) Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO, error) {
@@ -197,7 +219,7 @@ func (s *service) Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO
 		if err != nil {
 			return nil, ErrBoqItemNotFound
 		}
-		item, err := s.repo.FindBoqItemInProject(bID, projectID)
+		item, err := s.repo.FindBoqItemInProject(s.db, bID, projectID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return nil, ErrBoqItemNotFound
@@ -226,7 +248,7 @@ func (s *service) Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO
 			Unit:          input.Unit,
 			PlannedVolume: plannedVol,
 		}
-		if err := s.repo.CreateBoqItem(&boqItem); err != nil {
+		if err := s.repo.CreateBoqItem(s.db, &boqItem); err != nil {
 			return nil, err
 		}
 	}
@@ -286,7 +308,7 @@ func (s *service) Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO
 		Description:   input.Description,
 	}
 
-	if err := s.repo.CreateVolume(&vol); err != nil {
+	if err := s.repo.Create(s.db, &vol); err != nil {
 		return nil, err
 	}
 
@@ -295,7 +317,7 @@ func (s *service) Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO
 }
 
 func (s *service) Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error) {
-	vol, err := s.repo.FindVolumeByID(id)
+	vol, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrVolumeNotFound
@@ -303,7 +325,7 @@ func (s *service) Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error
 		return nil, err
 	}
 
-	boqItem, err := s.repo.FindBoqItemByID(vol.BoqItemID)
+	boqItem, err := s.repo.FindBoqItemByID(s.db, vol.BoqItemID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrBoqItemNotFound
@@ -312,7 +334,7 @@ func (s *service) Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error
 	}
 
 	if input.Group != nil {
-		if err := s.repo.UpdateBoqItemGroup(vol.BoqItemID, *input.Group); err != nil {
+		if err := s.repo.UpdateBoqItemGroup(s.db, vol.BoqItemID, *input.Group); err != nil {
 			return nil, err
 		}
 		boqItem.Group = *input.Group
@@ -373,7 +395,7 @@ func (s *service) Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error
 
 	vol.Quantity, vol.TotalQuantity = calcQuantities(vol.Formula, boqItem.Unit, vol.Length, vol.Width, vol.Height, boqItem.PlannedVolume, vol.UnitWeight, customQty)
 
-	if err := s.repo.UpdateVolume(vol); err != nil {
+	if err := s.repo.Update(s.db, vol); err != nil {
 		return nil, err
 	}
 
@@ -382,7 +404,7 @@ func (s *service) Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error
 }
 
 func (s *service) Delete(id uint) error {
-	deleted, err := s.repo.DeleteVolume(id)
+	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err
 	}
