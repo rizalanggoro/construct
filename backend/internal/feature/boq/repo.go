@@ -15,22 +15,22 @@ type ProjectCounts struct {
 	RabCount int64
 }
 
+// Repository groups the read-only BOQ summary queries. Its implementation is
+// stateless so callers pass the db handle that carries their transaction.
 type Repository interface {
-	ListProjects(q string) ([]domain.Project, error)
-	GetProjectCounts(projectID uint) (ProjectCounts, error)
-	GetBoqItems(projectID uint) ([]domain.BoqItem, error)
+	ListProjects(db *gorm.DB, q string) ([]domain.Project, error)
+	GetProjectCounts(db *gorm.DB, projectID uint) (ProjectCounts, error)
+	GetBoqItems(db *gorm.DB, projectID uint) ([]domain.BoqItem, error)
 }
 
-type repository struct {
-	db *gorm.DB
+type repository struct{}
+
+func NewRepository() Repository {
+	return &repository{}
 }
 
-func NewRepository(db *gorm.DB) Repository {
-	return &repository{db: db}
-}
-
-func (r *repository) ListProjects(q string) ([]domain.Project, error) {
-	query := r.db.Model(&model.Project{}).Where("deleted_at IS NULL")
+func (r *repository) ListProjects(db *gorm.DB, q string) ([]domain.Project, error) {
+	query := db.Model(&model.Project{}).Where("deleted_at IS NULL")
 	if q != "" {
 		like := "%" + strings.ToLower(q) + "%"
 		query = query.Where("lower(name) LIKE ? OR lower(section) LIKE ? OR lower(plant) LIKE ?", like, like, like)
@@ -47,27 +47,27 @@ func (r *repository) ListProjects(q string) ([]domain.Project, error) {
 	return projects, nil
 }
 
-func (r *repository) GetProjectCounts(projectID uint) (ProjectCounts, error) {
+func (r *repository) GetProjectCounts(db *gorm.DB, projectID uint) (ProjectCounts, error) {
 	var counts ProjectCounts
 
-	if err := r.db.Model(&model.BoqItem{}).Where("project_id = ?", projectID).Count(&counts.BoqCount).Error; err != nil {
+	if err := db.Model(&model.BoqItem{}).Where("project_id = ?", projectID).Count(&counts.BoqCount).Error; err != nil {
 		return counts, err
 	}
 
-	if err := r.db.Table("volumes").
+	if err := db.Table("volumes").
 		Joins("JOIN boq_items ON boq_items.id = volumes.boq_item_id").
 		Where("boq_items.project_id = ?", projectID).
 		Count(&counts.VolCount).Error; err != nil {
 		return counts, err
 	}
 
-	if err := r.db.Model(&model.RabItem{}).Where("project_id = ?", projectID).Count(&counts.RabCount).Error; err != nil {
+	if err := db.Model(&model.RabItem{}).Where("project_id = ?", projectID).Count(&counts.RabCount).Error; err != nil {
 		return counts, err
 	}
 
 	return counts, nil
 }
 
-func (r *repository) GetBoqItems(projectID uint) ([]domain.BoqItem, error) {
-	return NewItemRepository().List(r.db, ListOptions{ProjectID: projectID})
+func (r *repository) GetBoqItems(db *gorm.DB, projectID uint) ([]domain.BoqItem, error) {
+	return NewItemRepository().List(db, ListOptions{ProjectID: projectID})
 }

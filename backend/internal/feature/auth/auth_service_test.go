@@ -12,25 +12,26 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
 )
 
 type mockAuthRepo struct {
-	findByEmailFn func(email string) (*domain.User, error)
-	findByIDFn    func(id uint) (*domain.User, error)
+	findByEmailFn func(db *gorm.DB, email string) (*domain.User, error)
+	findByIDFn    func(db *gorm.DB, id uint) (*domain.User, error)
 }
 
-func (m *mockAuthRepo) FindByEmail(email string) (*domain.User, error) {
+func (m *mockAuthRepo) FindByEmail(db *gorm.DB, email string) (*domain.User, error) {
 	if m.findByEmailFn != nil {
-		return m.findByEmailFn(email)
+		return m.findByEmailFn(db, email)
 	}
 	return nil, errors.New("not found")
 }
 
-func (m *mockAuthRepo) FindByID(id uint) (*domain.User, error) {
+func (m *mockAuthRepo) FindByID(db *gorm.DB, id uint) (*domain.User, error) {
 	if m.findByIDFn != nil {
-		return m.findByIDFn(id)
+		return m.findByIDFn(db, id)
 	}
 	return nil, errors.New("not found")
 }
@@ -47,7 +48,7 @@ func TestAuthService_Login(t *testing.T) {
 
 	t.Run("successful login", func(t *testing.T) {
 		repo := &mockAuthRepo{
-			findByEmailFn: func(email string) (*domain.User, error) {
+			findByEmailFn: func(db *gorm.DB, email string) (*domain.User, error) {
 				if email == "admin@musashi.local" {
 					return mockUser, nil
 				}
@@ -55,7 +56,7 @@ func TestAuthService_Login(t *testing.T) {
 			},
 		}
 
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 		user, token, err := svc.Login(LoginInput{
 			Email:    "admin@musashi.local",
 			Password: "secret123",
@@ -79,12 +80,12 @@ func TestAuthService_Login(t *testing.T) {
 
 	t.Run("user not found returns invalid credentials", func(t *testing.T) {
 		repo := &mockAuthRepo{
-			findByEmailFn: func(email string) (*domain.User, error) {
+			findByEmailFn: func(db *gorm.DB, email string) (*domain.User, error) {
 				return nil, errors.New("not found")
 			},
 		}
 
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 		_, _, err := svc.Login(LoginInput{
 			Email:    "unknown@musashi.local",
 			Password: "secret123",
@@ -96,12 +97,12 @@ func TestAuthService_Login(t *testing.T) {
 
 	t.Run("wrong password returns invalid credentials", func(t *testing.T) {
 		repo := &mockAuthRepo{
-			findByEmailFn: func(email string) (*domain.User, error) {
+			findByEmailFn: func(db *gorm.DB, email string) (*domain.User, error) {
 				return mockUser, nil
 			},
 		}
 
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 		_, _, err := svc.Login(LoginInput{
 			Email:    "admin@musashi.local",
 			Password: "wrongpassword",
@@ -113,7 +114,7 @@ func TestAuthService_Login(t *testing.T) {
 }
 
 func TestAuthService_ParseToken(t *testing.T) {
-	svc := NewService(&mockAuthRepo{})
+	svc := NewService(nil, &mockAuthRepo{})
 
 	t.Run("malformed token", func(t *testing.T) {
 		_, err := svc.ParseToken("not-a-valid-token")
@@ -166,7 +167,7 @@ func TestAuthHandler(t *testing.T) {
 	}
 
 	repo := &mockAuthRepo{
-		findByEmailFn: func(email string) (*domain.User, error) {
+		findByEmailFn: func(db *gorm.DB, email string) (*domain.User, error) {
 			if email == "admin@musashi.local" {
 				return mockUser, nil
 			}
@@ -174,7 +175,7 @@ func TestAuthHandler(t *testing.T) {
 		},
 	}
 
-	svc := NewService(repo)
+	svc := NewService(nil, repo)
 	handler := NewHandler(svc)
 
 	app := fiber.New()

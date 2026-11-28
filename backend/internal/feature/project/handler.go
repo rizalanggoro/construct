@@ -8,9 +8,9 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/platform/httperr"
 	"musashi/backend/internal/feature/projectplant"
 	"musashi/backend/internal/feature/projectsection"
+	"musashi/backend/internal/platform/httperr"
 	"musashi/backend/utils"
 )
 
@@ -200,7 +200,7 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 func newServiceFromDB(db *gorm.DB) Service {
 	return NewService(
 		db,
-		NewRepository(db),
+		NewRepository(),
 		projectsection.NewRepository(),
 		projectplant.NewRepository(),
 	)

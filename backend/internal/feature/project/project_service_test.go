@@ -23,30 +23,36 @@ type mockProjectRepo struct {
 	createFn     func(p *domain.Project) error
 	updateFn     func(p *domain.Project) error
 	deleteFn     func(id uint) (bool, error)
+	listTotal    int64
 }
 
-func (m *mockProjectRepo) List(q string, page, perPage int) ([]domain.Project, int64, error) {
+func (m *mockProjectRepo) List(_ *gorm.DB, opts ListOptions) ([]domain.Project, error) {
 	if m.listFn != nil {
-		return m.listFn(q, page, perPage)
+		items, total, err := m.listFn(opts.Keyword, opts.Page, opts.PerPage)
+		m.listTotal = total
+		return items, err
 	}
-	return nil, 0, nil
+	return nil, nil
 }
 
-func (m *mockProjectRepo) FindByID(id uint) (*domain.Project, error) {
-	if m.findByIDFn != nil {
-		return m.findByIDFn(id)
-	}
-	return nil, gorm.ErrRecordNotFound
+func (m *mockProjectRepo) Count(_ *gorm.DB, _ ListOptions) (int64, error) {
+	return m.listTotal, nil
 }
 
-func (m *mockProjectRepo) FindByName(name string, excludeID *uint) (*domain.Project, error) {
-	if m.findByNameFn != nil {
-		return m.findByNameFn(name, excludeID)
+func (m *mockProjectRepo) Find(_ *gorm.DB, opts FindOptions) (*domain.Project, error) {
+	if opts.ID != nil {
+		if m.findByIDFn != nil {
+			return m.findByIDFn(*opts.ID)
+		}
+		return nil, gorm.ErrRecordNotFound
 	}
-	return nil, gorm.ErrRecordNotFound
+	if opts.Name != nil && m.findByNameFn != nil {
+		return m.findByNameFn(*opts.Name, opts.ExcludeID)
+	}
+	return nil, ErrFindRequiresIDOrName
 }
 
-func (m *mockProjectRepo) Create(p *domain.Project) error {
+func (m *mockProjectRepo) Create(_ *gorm.DB, p *domain.Project) error {
 	if m.createFn != nil {
 		return m.createFn(p)
 	}
@@ -56,7 +62,7 @@ func (m *mockProjectRepo) Create(p *domain.Project) error {
 	return nil
 }
 
-func (m *mockProjectRepo) Update(p *domain.Project) error {
+func (m *mockProjectRepo) Update(_ *gorm.DB, p *domain.Project) error {
 	if m.updateFn != nil {
 		return m.updateFn(p)
 	}
@@ -64,7 +70,7 @@ func (m *mockProjectRepo) Update(p *domain.Project) error {
 	return nil
 }
 
-func (m *mockProjectRepo) Delete(id uint) (bool, error) {
+func (m *mockProjectRepo) Delete(_ *gorm.DB, id uint) (bool, error) {
 	if m.deleteFn != nil {
 		return m.deleteFn(id)
 	}

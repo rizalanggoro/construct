@@ -28,11 +28,21 @@ type Service interface {
 }
 
 type service struct {
+	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(repo Repository) Service {
-	return &service{repo: repo}
+func NewService(db *gorm.DB, repo Repository) Service {
+	return &service{db: db, repo: repo}
+}
+
+// withTx runs fn in a transaction when a db handle is available. A nil handle
+// is allowed so services can be exercised with repository mocks in unit tests.
+func (s *service) withTx(fn func(tx *gorm.DB) error) error {
+	if s.db == nil {
+		return fn(nil)
+	}
+	return s.db.Transaction(fn)
 }
 
 func roundHalfUp(val float64) int64 {
@@ -122,7 +132,7 @@ func calculateAndBuild(input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, 
 }
 
 func (s *service) List(q string) ([]AhspDTO, error) {
-	ahsps, err := s.repo.List(q)
+	ahsps, err := s.repo.List(s.db, ListOptions{Keyword: strings.TrimSpace(q)})
 	if err != nil {
 		return nil, err
 	}
@@ -135,7 +145,7 @@ func (s *service) List(q string) ([]AhspDTO, error) {
 }
 
 func (s *service) Get(id uint) (*AhspDetailDTO, error) {
-	a, err := s.repo.FindByID(id)
+	a, err := s.repo.FindWithItems(s.db, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrAhspNotFound
@@ -160,12 +170,17 @@ func (s *service) Create(input CreateAhspInput) (*AhspDetailDTO, error) {
 		return nil, err
 	}
 
-	existing, err := s.repo.FindByCode(ahsp.Code, nil)
+	existing, err := s.repo.Find(s.db, FindOptions{Code: &ahsp.Code})
 	if err == nil && existing != nil {
 		return nil, fmt.Errorf("%w: '%s'", ErrCodeAlreadyExists, ahsp.Code)
 	}
 
-	if err := s.repo.Create(ahsp, items); err != nil {
+	if err := s.withTx(func(tx *gorm.DB) error {
+		if err := s.repo.Create(tx, ahsp); err != nil {
+			return err
+		}
+		return s.repo.CreateItems(tx, ahsp.ID, items)
+	}); err != nil {
 		return nil, err
 	}
 
@@ -181,27 +196,31 @@ func (s *service) Create(input CreateAhspInput) (*AhspDetailDTO, error) {
 }
 
 func (s *service) Update(id uint, input CreateAhspInput) (*AhspDetailDTO, error) {
-	existing, err := s.repo.FindByID(id)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, ErrAhspNotFound
-		}
-		return nil, err
-	}
-
 	ahsp, items, err := calculateAndBuild(input)
 	if err != nil {
 		return nil, err
 	}
 
-	if !strings.EqualFold(ahsp.Code, existing.Code) {
-		dup, err := s.repo.FindByCode(ahsp.Code, &id)
-		if err == nil && dup != nil {
-			return nil, fmt.Errorf("%w: '%s'", ErrCodeAlreadyExists, ahsp.Code)
+	ahsp.ID = id
+	if err := s.withTx(func(tx *gorm.DB) error {
+		existing, err := s.repo.FindWithItems(tx, id)
+		if err != nil {
+			return err
 		}
-	}
-
-	if err := s.repo.Update(id, ahsp, items); err != nil {
+		if !strings.EqualFold(ahsp.Code, existing.Code) {
+			dup, err := s.repo.Find(tx, FindOptions{Code: &ahsp.Code, ExcludeID: &id})
+			if err == nil && dup != nil {
+				return fmt.Errorf("%w: '%s'", ErrCodeAlreadyExists, ahsp.Code)
+			}
+		}
+		if err := s.repo.Update(tx, ahsp); err != nil {
+			return err
+		}
+		return s.repo.ReplaceItems(tx, id, items)
+	}); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrAhspNotFound
+		}
 		return nil, err
 	}
 
@@ -217,7 +236,7 @@ func (s *service) Update(id uint, input CreateAhspInput) (*AhspDetailDTO, error)
 }
 
 func (s *service) Delete(id uint) error {
-	deleted, err := s.repo.Delete(id)
+	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err
 	}

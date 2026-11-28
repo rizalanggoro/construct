@@ -19,7 +19,7 @@ func newMockRepo() *mockRepo {
 	return &mockRepo{items: map[uint]*domain.UnitPriceCategoryRecord{}, nextID: 1}
 }
 
-func (m *mockRepo) List() ([]domain.UnitPriceCategoryRecord, error) {
+func (m *mockRepo) List(db *gorm.DB, opts ListOptions) ([]domain.UnitPriceCategoryRecord, error) {
 	items := make([]domain.UnitPriceCategoryRecord, 0, len(m.items))
 	for _, c := range m.items {
 		items = append(items, *c)
@@ -27,42 +27,44 @@ func (m *mockRepo) List() ([]domain.UnitPriceCategoryRecord, error) {
 	return items, nil
 }
 
-func (m *mockRepo) FindByID(id uint) (*domain.UnitPriceCategoryRecord, error) {
-	if c, ok := m.items[id]; ok {
-		return c, nil
+func (m *mockRepo) Find(db *gorm.DB, opts FindOptions) (*domain.UnitPriceCategoryRecord, error) {
+	if opts.ID != nil {
+		if c, ok := m.items[*opts.ID]; ok {
+			return c, nil
+		}
+		return nil, gorm.ErrRecordNotFound
 	}
-	return nil, gorm.ErrRecordNotFound
-}
-
-func (m *mockRepo) FindByCode(code string, excludeID *uint) (*domain.UnitPriceCategoryRecord, error) {
+	if opts.Code == nil {
+		return nil, ErrFindRequiresIDOrCode
+	}
 	for id, c := range m.items {
-		if excludeID != nil && id == *excludeID {
+		if opts.ExcludeID != nil && id == *opts.ExcludeID {
 			continue
 		}
-		if c.Code == code {
+		if c.Code == *opts.Code {
 			return c, nil
 		}
 	}
 	return nil, gorm.ErrRecordNotFound
 }
 
-func (m *mockRepo) CountReferences(code string) (int64, error) {
+func (m *mockRepo) CountReferences(db *gorm.DB, code string) (int64, error) {
 	return m.references, nil
 }
 
-func (m *mockRepo) Create(c *domain.UnitPriceCategoryRecord) error {
+func (m *mockRepo) Create(db *gorm.DB, c *domain.UnitPriceCategoryRecord) error {
 	c.ID = m.nextID
 	m.nextID++
 	m.items[c.ID] = c
 	return nil
 }
 
-func (m *mockRepo) Update(c *domain.UnitPriceCategoryRecord) error {
+func (m *mockRepo) Update(db *gorm.DB, c *domain.UnitPriceCategoryRecord) error {
 	m.items[c.ID] = c
 	return nil
 }
 
-func (m *mockRepo) Delete(id uint) (bool, error) {
+func (m *mockRepo) Delete(db *gorm.DB, id uint) (bool, error) {
 	if _, ok := m.items[id]; !ok {
 		return false, nil
 	}
@@ -72,7 +74,7 @@ func (m *mockRepo) Delete(id uint) (bool, error) {
 
 func TestUnitPriceCategoryService(t *testing.T) {
 	repo := newMockRepo()
-	svc := NewService(repo)
+	svc := NewService(nil, repo)
 
 	created, err := svc.Create(CreateUnitPriceCategoryInput{Code: " labor ", Name: "Tenaga Kerja", CodePrefix: "lbr"})
 	if err != nil || created.Code != "LABOR" || created.CodePrefix != "LBR" || !created.IsActive {

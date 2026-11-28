@@ -1,31 +1,51 @@
 package schedule
 
 import (
+	"errors"
+
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/model"
 )
 
-type Repository interface {
-	FindByProjectID(projectID uint) ([]domain.Schedule, error)
-	FindByID(id uint) (*domain.Schedule, error)
-	Create(s *domain.Schedule) error
-	Update(s *domain.Schedule) error
-	Delete(id uint) (bool, error)
+// Repository is the shared CRUD contract specialised for schedules.
+type Repository = crud.Repository[domain.Schedule, FindOptions, ListOptions]
+
+type repository struct{}
+
+func NewRepository() Repository {
+	return &repository{}
 }
 
-type repository struct {
-	db *gorm.DB
+// FindOptions selects one schedule by ID.
+type FindOptions struct {
+	ID *uint
 }
 
-func NewRepository(db *gorm.DB) Repository {
-	return &repository{db: db}
+var ErrFindRequiresID = errors.New("provide id")
+
+func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Schedule, error) {
+	if opts.ID == nil {
+		return nil, ErrFindRequiresID
+	}
+
+	var m model.Schedule
+	if err := db.First(&m, *opts.ID).Error; err != nil {
+		return nil, err
+	}
+	return m.ToDomain(), nil
 }
 
-func (r *repository) FindByProjectID(projectID uint) ([]domain.Schedule, error) {
+// ListOptions scopes a list to a project's schedules.
+type ListOptions struct {
+	ProjectID uint
+}
+
+func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.Schedule, error) {
 	var models []model.Schedule
-	if err := r.db.Where("project_id = ?", projectID).Order("start_date ASC, code ASC").Find(&models).Error; err != nil {
+	if err := db.Where("project_id = ?", opts.ProjectID).Order("start_date ASC, code ASC").Find(&models).Error; err != nil {
 		return nil, err
 	}
 	schedules := make([]domain.Schedule, len(models))
@@ -35,34 +55,26 @@ func (r *repository) FindByProjectID(projectID uint) ([]domain.Schedule, error) 
 	return schedules, nil
 }
 
-func (r *repository) FindByID(id uint) (*domain.Schedule, error) {
-	var m model.Schedule
-	if err := r.db.First(&m, id).Error; err != nil {
-		return nil, err
-	}
-	return m.ToDomain(), nil
-}
-
-func (r *repository) Create(s *domain.Schedule) error {
+func (r *repository) Create(db *gorm.DB, s *domain.Schedule) error {
 	m := model.FromScheduleDomain(s)
-	if err := r.db.Create(m).Error; err != nil {
+	if err := db.Create(m).Error; err != nil {
 		return err
 	}
 	*s = *m.ToDomain()
 	return nil
 }
 
-func (r *repository) Update(s *domain.Schedule) error {
+func (r *repository) Update(db *gorm.DB, s *domain.Schedule) error {
 	m := model.FromScheduleDomain(s)
-	if err := r.db.Save(m).Error; err != nil {
+	if err := db.Save(m).Error; err != nil {
 		return err
 	}
 	*s = *m.ToDomain()
 	return nil
 }
 
-func (r *repository) Delete(id uint) (bool, error) {
-	res := r.db.Delete(&model.Schedule{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
+	res := db.Delete(&model.Schedule{}, id)
 	if res.Error != nil {
 		return false, res.Error
 	}

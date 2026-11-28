@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/feature/boq"
 	"musashi/backend/utils"
 )
 
@@ -25,11 +26,13 @@ type Service interface {
 }
 
 type service struct {
-	repo Repository
+	db    *gorm.DB
+	repo  Repository
+	items boq.ItemRepository
 }
 
-func NewService(repo Repository) Service {
-	return &service{repo: repo}
+func NewService(db *gorm.DB, repo Repository, items boq.ItemRepository) Service {
+	return &service{db: db, repo: repo, items: items}
 }
 
 func roundHalfUp(val float64) int64 {
@@ -40,7 +43,10 @@ func roundHalfUp(val float64) int64 {
 }
 
 func (s *service) GetProjectRab(projectID uint, q string) (*RabResponseDTO, error) {
-	items, err := s.repo.ListByProjectID(projectID, strings.TrimSpace(q))
+	items, err := s.repo.List(s.db, ListOptions{
+		ProjectID: projectID,
+		Keyword:   strings.TrimSpace(q),
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -73,10 +79,8 @@ func (s *service) Create(projectID uint, input CreateRabItemInput) (*RabItemDTO,
 	if input.BoqItemID != nil && *input.BoqItemID != "" {
 		if parsed, err := utils.ParseID(*input.BoqItemID); err == nil {
 			boqID = &parsed
-			if g, err := s.repo.FindBoqItemGroupByID(parsed); err == nil {
-				if g != "" {
-					group = g
-				}
+			if b, err := s.items.Find(s.db, boq.FindOptions{ID: &parsed}); err == nil && b.Group != "" {
+				group = b.Group
 			}
 		}
 	}
@@ -92,7 +96,7 @@ func (s *service) Create(projectID uint, input CreateRabItemInput) (*RabItemDTO,
 		TotalCost: totalCost,
 	}
 
-	if err := s.repo.Create(&item); err != nil {
+	if err := s.repo.Create(s.db, &item); err != nil {
 		return nil, err
 	}
 
@@ -101,7 +105,7 @@ func (s *service) Create(projectID uint, input CreateRabItemInput) (*RabItemDTO,
 }
 
 func (s *service) Update(id uint, input UpdateRabItemInput) (*RabItemDTO, error) {
-	item, err := s.repo.FindByID(id)
+	item, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrRabItemNotFound
@@ -128,7 +132,7 @@ func (s *service) Update(id uint, input UpdateRabItemInput) (*RabItemDTO, error)
 	}
 	item.TotalCost = roundHalfUp(item.Volume * float64(item.UnitPrice))
 
-	if err := s.repo.Update(item); err != nil {
+	if err := s.repo.Update(s.db, item); err != nil {
 		return nil, err
 	}
 
@@ -137,7 +141,7 @@ func (s *service) Update(id uint, input UpdateRabItemInput) (*RabItemDTO, error)
 }
 
 func (s *service) Delete(id uint) error {
-	deleted, err := s.repo.Delete(id)
+	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err
 	}

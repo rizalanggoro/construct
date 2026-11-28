@@ -25,11 +25,12 @@ type Service interface {
 }
 
 type service struct {
+	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(repo Repository) Service {
-	return &service{repo: repo}
+func NewService(db *gorm.DB, repo Repository) Service {
+	return &service{db: db, repo: repo}
 }
 
 func calcDuration(start, end time.Time) int {
@@ -41,7 +42,7 @@ func calcDuration(start, end time.Time) int {
 }
 
 func (s *service) ListByProject(projectID uint) ([]ScheduleDTO, error) {
-	schedules, err := s.repo.FindByProjectID(projectID)
+	schedules, err := s.repo.List(s.db, ListOptions{ProjectID: projectID})
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +89,7 @@ func (s *service) Create(projectID uint, input CreateScheduleInput) (*ScheduleDT
 		Status:    status,
 	}
 
-	if err := s.repo.Create(&sched); err != nil {
+	if err := s.repo.Create(s.db, &sched); err != nil {
 		return nil, err
 	}
 
@@ -97,7 +98,7 @@ func (s *service) Create(projectID uint, input CreateScheduleInput) (*ScheduleDT
 }
 
 func (s *service) Update(id uint, input UpdateScheduleInput) (*ScheduleDTO, error) {
-	sched, err := s.repo.FindByID(id)
+	sched, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrScheduleNotFound
@@ -137,7 +138,7 @@ func (s *service) Update(id uint, input UpdateScheduleInput) (*ScheduleDTO, erro
 		sched.Status = domain.ScheduleStatus(*input.Status)
 	}
 
-	if err := s.repo.Update(sched); err != nil {
+	if err := s.repo.Update(s.db, sched); err != nil {
 		return nil, err
 	}
 
@@ -146,7 +147,7 @@ func (s *service) Update(id uint, input UpdateScheduleInput) (*ScheduleDTO, erro
 }
 
 func (s *service) Delete(id uint) error {
-	deleted, err := s.repo.Delete(id)
+	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err
 	}

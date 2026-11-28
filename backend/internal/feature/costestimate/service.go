@@ -19,15 +19,16 @@ type Service interface {
 }
 
 type service struct {
+	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(repo Repository) Service {
-	return &service{repo: repo}
+func NewService(db *gorm.DB, repo Repository) Service {
+	return &service{db: db, repo: repo}
 }
 
 func (s *service) GetSummary(projectID uint) (*CostEstimateDTO, error) {
-	project, err := s.repo.GetProject(projectID)
+	project, err := s.repo.GetProject(s.db, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrProjectNotFound
@@ -35,7 +36,7 @@ func (s *service) GetSummary(projectID uint) (*CostEstimateDTO, error) {
 		return nil, err
 	}
 
-	totalRab, err := s.repo.GetTotalRab(projectID)
+	totalRab, err := s.repo.GetTotalRab(s.db, projectID)
 	if err != nil {
 		return nil, err
 	}

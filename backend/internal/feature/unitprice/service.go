@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/feature/unitpricecategory"
 )
 
 var (
@@ -20,9 +21,10 @@ var (
 )
 
 // CategoryRepository is the minimal contract needed to resolve a category code
-// and its auto-generated code prefix.
+// and its auto-generated code prefix. The db handle is passed per call so the
+// service can share its transaction scope with the category repository.
 type CategoryRepository interface {
-	FindByCode(code string, excludeID *uint) (*domain.UnitPriceCategoryRecord, error)
+	Find(db *gorm.DB, opts unitpricecategory.FindOptions) (*domain.UnitPriceCategoryRecord, error)
 }
 
 type Service interface {
@@ -33,16 +35,20 @@ type Service interface {
 }
 
 type service struct {
+	db         *gorm.DB
 	repo       Repository
 	categories CategoryRepository
 }
 
-func NewService(repo Repository, categories CategoryRepository) Service {
-	return &service{repo: repo, categories: categories}
+func NewService(db *gorm.DB, repo Repository, categories CategoryRepository) Service {
+	return &service{db: db, repo: repo, categories: categories}
 }
 
 func (s *service) List(q, category string) ([]UnitPriceDTO, error) {
-	items, err := s.repo.List(strings.TrimSpace(q), strings.TrimSpace(category))
+	items, err := s.repo.List(s.db, ListOptions{
+		Keyword:  strings.TrimSpace(q),
+		Category: strings.TrimSpace(category),
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +61,7 @@ func (s *service) List(q, category string) ([]UnitPriceDTO, error) {
 }
 
 func (s *service) resolveCategory(code string) (*domain.UnitPriceCategoryRecord, error) {
-	category, err := s.categories.FindByCode(code, nil)
+	category, err := s.categories.Find(s.db, unitpricecategory.FindOptions{Code: &code})
 	if err != nil || category == nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) || err == nil {
 			return nil, ErrCategoryNotFound
@@ -83,14 +89,14 @@ func (s *service) Create(input CreateUnitPriceInput) (*UnitPriceDTO, error) {
 		}
 		for i := 1; ; i++ {
 			candidate := fmt.Sprintf("%s-%03d", prefix, i)
-			existing, err := s.repo.FindByCode(candidate, nil)
+			existing, err := s.repo.Find(s.db, FindOptions{Code: &candidate})
 			if err != nil || existing == nil {
 				code = candidate
 				break
 			}
 		}
 	} else {
-		existing, err := s.repo.FindByCode(code, nil)
+		existing, err := s.repo.Find(s.db, FindOptions{Code: &code})
 		if err == nil && existing != nil {
 			return nil, fmt.Errorf("%w: '%s'", ErrCodeAlreadyExists, code)
 		}
@@ -107,7 +113,7 @@ func (s *service) Create(input CreateUnitPriceInput) (*UnitPriceDTO, error) {
 		Note:      input.Note,
 	}
 
-	if err := s.repo.Create(&item); err != nil {
+	if err := s.repo.Create(s.db, &item); err != nil {
 		return nil, err
 	}
 
@@ -116,7 +122,7 @@ func (s *service) Create(input CreateUnitPriceInput) (*UnitPriceDTO, error) {
 }
 
 func (s *service) Update(id uint, input UpdateUnitPriceInput) (*UnitPriceDTO, error) {
-	item, err := s.repo.FindByID(id)
+	item, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrUnitPriceNotFound
@@ -127,7 +133,7 @@ func (s *service) Update(id uint, input UpdateUnitPriceInput) (*UnitPriceDTO, er
 	if input.Code != nil {
 		newCode := strings.TrimSpace(*input.Code)
 		if newCode != "" && !strings.EqualFold(newCode, item.Code) {
-			existing, err := s.repo.FindByCode(newCode, &id)
+			existing, err := s.repo.Find(s.db, FindOptions{Code: &newCode, ExcludeID: &id})
 			if err == nil && existing != nil {
 				return nil, fmt.Errorf("%w: '%s'", ErrCodeAlreadyExists, newCode)
 			}
@@ -155,7 +161,7 @@ func (s *service) Update(id uint, input UpdateUnitPriceInput) (*UnitPriceDTO, er
 		item.Note = *input.Note
 	}
 
-	if err := s.repo.Update(item); err != nil {
+	if err := s.repo.Update(s.db, item); err != nil {
 		return nil, err
 	}
 
@@ -164,7 +170,7 @@ func (s *service) Update(id uint, input UpdateUnitPriceInput) (*UnitPriceDTO, er
 }
 
 func (s *service) Delete(id uint) error {
-	count, err := s.repo.CountAhspUsage(id)
+	count, err := s.repo.CountAhspUsage(s.db, id)
 	if err != nil {
 		return err
 	}
@@ -172,7 +178,7 @@ func (s *service) Delete(id uint) error {
 		return ErrReferencedByAhspItem
 	}
 
-	deleted, err := s.repo.Delete(id)
+	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err
 	}

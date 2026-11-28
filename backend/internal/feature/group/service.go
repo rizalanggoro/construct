@@ -24,15 +24,16 @@ type Service interface {
 }
 
 type service struct {
+	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(repo Repository) Service {
-	return &service{repo: repo}
+func NewService(db *gorm.DB, repo Repository) Service {
+	return &service{db: db, repo: repo}
 }
 
 func (s *service) List(q string) ([]GroupDTO, error) {
-	items, err := s.repo.List(strings.TrimSpace(q))
+	items, err := s.repo.List(s.db, ListOptions{Keyword: strings.TrimSpace(q)})
 	if err != nil {
 		return nil, err
 	}
@@ -49,12 +50,12 @@ func (s *service) Create(input CreateGroupInput) (*GroupDTO, error) {
 	if code == "" || name == "" {
 		return nil, ErrRequiredFields
 	}
-	if existing, err := s.repo.FindByCode(code, nil); err == nil && existing != nil {
+	if existing, err := s.repo.Find(s.db, FindOptions{Code: &code}); err == nil && existing != nil {
 		return nil, ErrCodeAlreadyExists
 	}
 
 	g := domain.Group{Code: code, Name: name}
-	if err := s.repo.Create(&g); err != nil {
+	if err := s.repo.Create(s.db, &g); err != nil {
 		return nil, err
 	}
 	dto := toDTO(&g)
@@ -62,7 +63,7 @@ func (s *service) Create(input CreateGroupInput) (*GroupDTO, error) {
 }
 
 func (s *service) Update(id uint, input UpdateGroupInput) (*GroupDTO, error) {
-	g, err := s.repo.FindByID(id)
+	g, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrGroupNotFound
@@ -76,7 +77,7 @@ func (s *service) Update(id uint, input UpdateGroupInput) (*GroupDTO, error) {
 		if code == "" {
 			return nil, ErrRequiredFields
 		}
-		if existing, err := s.repo.FindByCode(code, &id); err == nil && existing != nil {
+		if existing, err := s.repo.Find(s.db, FindOptions{Code: &code, ExcludeID: &id}); err == nil && existing != nil {
 			return nil, ErrCodeAlreadyExists
 		}
 		g.Code = code
@@ -89,11 +90,11 @@ func (s *service) Update(id uint, input UpdateGroupInput) (*GroupDTO, error) {
 		g.Name = name
 	}
 
-	if err := s.repo.Update(g); err != nil {
+	if err := s.repo.Update(s.db, g); err != nil {
 		return nil, err
 	}
 	if g.Code != oldCode {
-		if err := s.repo.RenameCode(oldCode, g.Code); err != nil {
+		if err := s.repo.RenameCode(s.db, oldCode, g.Code); err != nil {
 			return nil, err
 		}
 	}
@@ -103,21 +104,21 @@ func (s *service) Update(id uint, input UpdateGroupInput) (*GroupDTO, error) {
 }
 
 func (s *service) Delete(id uint) error {
-	g, err := s.repo.FindByID(id)
+	g, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return ErrGroupNotFound
 		}
 		return err
 	}
-	n, err := s.repo.CountReferences(g.Code)
+	n, err := s.repo.CountReferences(s.db, g.Code)
 	if err != nil {
 		return err
 	}
 	if n > 0 {
 		return ErrGroupInUse
 	}
-	deleted, err := s.repo.Delete(id)
+	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err
 	}

@@ -91,7 +91,16 @@ func (s *service) List(q string, page, perPage int) ([]ProjectDTO, int64, error)
 		perPage = 25
 	}
 
-	projects, total, err := s.repo.List(q, page, perPage)
+	opts := ListOptions{
+		Keyword: strings.TrimSpace(q),
+		Page:    page,
+		PerPage: perPage,
+	}
+	projects, err := s.repo.List(s.db, opts)
+	if err != nil {
+		return nil, 0, err
+	}
+	total, err := s.repo.Count(s.db, opts)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -104,7 +113,7 @@ func (s *service) List(q string, page, perPage int) ([]ProjectDTO, int64, error)
 }
 
 func (s *service) Get(id uint) (*ProjectDTO, error) {
-	p, err := s.repo.FindByID(id)
+	p, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrProjectNotFound
@@ -121,7 +130,7 @@ func (s *service) Create(input CreateProjectInput) (*ProjectDTO, error) {
 		return nil, ErrProjectNameRequired
 	}
 
-	existing, err := s.repo.FindByName(name, nil)
+	existing, err := s.repo.Find(s.db, FindOptions{Name: &name})
 	if err == nil && existing != nil {
 		return nil, fmt.Errorf("%w: '%s'", ErrProjectAlreadyExists, name)
 	}
@@ -169,7 +178,7 @@ func (s *service) Create(input CreateProjectInput) (*ProjectDTO, error) {
 		ProgressBAST:         parseProgress(input.ProgressBAST),
 	}
 
-	if err := s.repo.Create(&p); err != nil {
+	if err := s.repo.Create(s.db, &p); err != nil {
 		return nil, err
 	}
 
@@ -178,7 +187,7 @@ func (s *service) Create(input CreateProjectInput) (*ProjectDTO, error) {
 }
 
 func (s *service) Update(id uint, input UpdateProjectInput) (*ProjectDTO, error) {
-	p, err := s.repo.FindByID(id)
+	p, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrProjectNotFound
@@ -189,7 +198,7 @@ func (s *service) Update(id uint, input UpdateProjectInput) (*ProjectDTO, error)
 	if input.Name != nil {
 		newName := strings.TrimSpace(*input.Name)
 		if newName != "" && !strings.EqualFold(newName, p.Name) {
-			existing, err := s.repo.FindByName(newName, &id)
+			existing, err := s.repo.Find(s.db, FindOptions{Name: &newName, ExcludeID: &id})
 			if err == nil && existing != nil {
 				return nil, fmt.Errorf("%w: '%s'", ErrProjectAlreadyExists, newName)
 			}
@@ -261,7 +270,7 @@ func (s *service) Update(id uint, input UpdateProjectInput) (*ProjectDTO, error)
 		p.ProgressBAST = domain.ProgressStatus(*input.ProgressBAST)
 	}
 
-	if err := s.repo.Update(p); err != nil {
+	if err := s.repo.Update(s.db, p); err != nil {
 		return nil, err
 	}
 
@@ -270,7 +279,7 @@ func (s *service) Update(id uint, input UpdateProjectInput) (*ProjectDTO, error)
 }
 
 func (s *service) Delete(id uint) error {
-	deleted, err := s.repo.Delete(id)
+	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err
 	}

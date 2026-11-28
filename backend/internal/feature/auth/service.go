@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
 )
@@ -34,11 +35,12 @@ type Service interface {
 }
 
 type service struct {
+	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(repo Repository) Service {
-	return &service{repo: repo}
+func NewService(db *gorm.DB, repo Repository) Service {
+	return &service{db: db, repo: repo}
 }
 
 func sign(data []byte) string {
@@ -88,7 +90,7 @@ func parseToken(token string) (*SessionPayload, error) {
 }
 
 func (s *service) Login(input LoginInput) (*domain.User, string, error) {
-	user, err := s.repo.FindByEmail(input.Email)
+	user, err := s.repo.FindByEmail(s.db, input.Email)
 	if err != nil {
 		return nil, "", ErrInvalidCredentials
 	}

@@ -1,35 +1,92 @@
 package ahsp
 
 import (
+	"errors"
 	"strings"
 
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/model"
 )
 
+// Repository combines the shared CRUD contract with AHSP-specific queries.
+// Child-row writes are exposed separately so the service owns transaction
+// scope across an AHSP and its items.
 type Repository interface {
-	List(q string) ([]domain.Ahsp, error)
-	FindByID(id uint) (*domain.Ahsp, error)
-	FindByCode(code string, excludeID *uint) (*domain.Ahsp, error)
-	Create(ahsp *domain.Ahsp, items []domain.AhspItem) error
-	Update(id uint, ahsp *domain.Ahsp, items []domain.AhspItem) error
-	Delete(id uint) (bool, error)
+	crud.Repository[domain.Ahsp, FindOptions, ListOptions]
+
+	FindWithItems(db *gorm.DB, id uint) (*domain.Ahsp, error)
+	CreateItems(db *gorm.DB, ahspID uint, items []domain.AhspItem) error
+	ReplaceItems(db *gorm.DB, ahspID uint, items []domain.AhspItem) error
 }
 
-type repository struct {
-	db *gorm.DB
+type repository struct{}
+
+func NewRepository() Repository {
+	return &repository{}
 }
 
-func NewRepository(db *gorm.DB) Repository {
-	return &repository{db: db}
+// FindOptions selects one AHSP by ID or by code. ExcludeID skips a row when
+// matching by code, used to detect duplicates during an update.
+type FindOptions struct {
+	ID        *uint
+	Code      *string
+	ExcludeID *uint
 }
 
-func (r *repository) List(q string) ([]domain.Ahsp, error) {
-	query := r.db.Model(&model.Ahsp{})
-	if q != "" {
-		like := "%" + strings.ToLower(q) + "%"
+var (
+	ErrFindRequiresIDOrCode = errors.New("provide id or code")
+	ErrFindAmbiguous        = errors.New("provide only one of id or code")
+)
+
+func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Ahsp, error) {
+	if opts.ID == nil && opts.Code == nil {
+		return nil, ErrFindRequiresIDOrCode
+	}
+	if opts.ID != nil && opts.Code != nil {
+		return nil, ErrFindAmbiguous
+	}
+
+	var m model.Ahsp
+	if opts.ID != nil {
+		if err := db.First(&m, *opts.ID).Error; err != nil {
+			return nil, err
+		}
+		return m.ToDomain(), nil
+	}
+
+	query := db.Where("lower(code) = ?", strings.ToLower(*opts.Code))
+	if opts.ExcludeID != nil {
+		query = query.Where("id != ?", *opts.ExcludeID)
+	}
+	if err := query.First(&m).Error; err != nil {
+		return nil, err
+	}
+	return m.ToDomain(), nil
+}
+
+// FindWithItems returns an AHSP with its items ordered by sort position.
+func (r *repository) FindWithItems(db *gorm.DB, id uint) (*domain.Ahsp, error) {
+	var m model.Ahsp
+	if err := db.Preload("Items", func(tx *gorm.DB) *gorm.DB {
+		return tx.Order("sort ASC, created_at ASC")
+	}).First(&m, id).Error; err != nil {
+		return nil, err
+	}
+	return m.ToDomain(), nil
+}
+
+// ListOptions is the AHSP-specific list query.
+type ListOptions struct {
+	Keyword string
+}
+
+func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.Ahsp, error) {
+	query := db.Model(&model.Ahsp{})
+	if opts.Keyword != "" {
+		like := "%" + strings.ToLower(opts.Keyword) + "%"
 		query = query.Where("lower(code) LIKE ? OR lower(work_item) LIKE ?", like, like)
 	}
 
@@ -44,85 +101,47 @@ func (r *repository) List(q string) ([]domain.Ahsp, error) {
 	return ahsps, nil
 }
 
-func (r *repository) FindByID(id uint) (*domain.Ahsp, error) {
-	var a model.Ahsp
-	if err := r.db.Preload("Items", func(tx *gorm.DB) *gorm.DB {
-		return tx.Order("sort ASC, created_at ASC")
-	}).First(&a, id).Error; err != nil {
-		return nil, err
+func (r *repository) Create(db *gorm.DB, a *domain.Ahsp) error {
+	m := model.FromAhspDomain(a)
+	if err := db.Create(m).Error; err != nil {
+		return err
 	}
-	return a.ToDomain(), nil
+	*a = *m.ToDomain()
+	return nil
 }
 
-func (r *repository) FindByCode(code string, excludeID *uint) (*domain.Ahsp, error) {
-	var a model.Ahsp
-	query := r.db.Where("lower(code) = ?", strings.ToLower(code))
-	if excludeID != nil {
-		query = query.Where("id != ?", *excludeID)
+func (r *repository) CreateItems(db *gorm.DB, ahspID uint, items []domain.AhspItem) error {
+	for i := range items {
+		items[i].AhspID = ahspID
+		m := model.FromAhspItemDomain(&items[i])
+		if err := db.Create(m).Error; err != nil {
+			return err
+		}
+		items[i] = *m.ToDomain()
 	}
-	if err := query.First(&a).Error; err != nil {
-		return nil, err
+	return nil
+}
+
+func (r *repository) Update(db *gorm.DB, a *domain.Ahsp) error {
+	m := model.FromAhspDomain(a)
+	if err := db.Model(&model.Ahsp{}).Where("id = ?", a.ID).Updates(m).Error; err != nil {
+		return err
 	}
-	return a.ToDomain(), nil
+	*a = *m.ToDomain()
+	return nil
 }
 
-func (r *repository) Create(ahsp *domain.Ahsp, items []domain.AhspItem) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
-		ahspModel := model.FromAhspDomain(ahsp)
-		if err := tx.Create(ahspModel).Error; err != nil {
-			return err
-		}
-		ahsp.ID = ahspModel.ID
-		ahsp.CreatedAt = ahspModel.CreatedAt
-		ahsp.UpdatedAt = ahspModel.UpdatedAt
-
-		for i := range items {
-			items[i].AhspID = ahspModel.ID
-			itemModel := model.FromAhspItemDomain(&items[i])
-			if err := tx.Create(itemModel).Error; err != nil {
-				return err
-			}
-			items[i].ID = itemModel.ID
-			items[i].CreatedAt = itemModel.CreatedAt
-			items[i].UpdatedAt = itemModel.UpdatedAt
-		}
-		return nil
-	})
+// ReplaceItems removes the AHSP's existing items and persists the new set.
+// The caller supplies a transaction handle when atomicity is required.
+func (r *repository) ReplaceItems(db *gorm.DB, ahspID uint, items []domain.AhspItem) error {
+	if err := db.Where("ahsp_id = ?", ahspID).Delete(&model.AhspItem{}).Error; err != nil {
+		return err
+	}
+	return r.CreateItems(db, ahspID, items)
 }
 
-func (r *repository) Update(id uint, ahsp *domain.Ahsp, items []domain.AhspItem) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
-		var existing model.Ahsp
-		if err := tx.First(&existing, id).Error; err != nil {
-			return err
-		}
-
-		ahsp.ID = id
-		ahspModel := model.FromAhspDomain(ahsp)
-		if err := tx.Model(&existing).Updates(ahspModel).Error; err != nil {
-			return err
-		}
-
-		// Replace items
-		if err := tx.Where("ahsp_id = ?", id).Delete(&model.AhspItem{}).Error; err != nil {
-			return err
-		}
-		for i := range items {
-			items[i].AhspID = id
-			itemModel := model.FromAhspItemDomain(&items[i])
-			if err := tx.Create(itemModel).Error; err != nil {
-				return err
-			}
-			items[i].ID = itemModel.ID
-			items[i].CreatedAt = itemModel.CreatedAt
-			items[i].UpdatedAt = itemModel.UpdatedAt
-		}
-		return nil
-	})
-}
-
-func (r *repository) Delete(id uint) (bool, error) {
-	res := r.db.Delete(&model.Ahsp{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
+	res := db.Delete(&model.Ahsp{}, id)
 	if res.Error != nil {
 		return false, res.Error
 	}

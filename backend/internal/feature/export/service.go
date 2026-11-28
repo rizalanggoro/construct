@@ -23,11 +23,12 @@ type Service interface {
 }
 
 type service struct {
+	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(repo Repository) Service {
-	return &service{repo: repo}
+func NewService(db *gorm.DB, repo Repository) Service {
+	return &service{db: db, repo: repo}
 }
 
 func formatNumber(n int64) string {
@@ -44,7 +45,7 @@ func formatNumber(n int64) string {
 }
 
 func (s *service) GenerateVolumeExcel(projectID uint) (string, []byte, error) {
-	project, err := s.repo.GetProject(projectID)
+	project, err := s.repo.GetProject(s.db, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return "", nil, ErrProjectNotFound
@@ -52,7 +53,7 @@ func (s *service) GenerateVolumeExcel(projectID uint) (string, []byte, error) {
 		return "", nil, err
 	}
 
-	rows, err := s.repo.GetVolumeExportRows(projectID)
+	rows, err := s.repo.GetVolumeExportRows(s.db, projectID)
 	if err != nil {
 		return "", nil, err
 	}
@@ -110,7 +111,7 @@ func (s *service) GenerateVolumeExcel(projectID uint) (string, []byte, error) {
 }
 
 func (s *service) GenerateRabExcel(projectID uint) (string, []byte, error) {
-	project, err := s.repo.GetProject(projectID)
+	project, err := s.repo.GetProject(s.db, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return "", nil, ErrProjectNotFound
@@ -118,7 +119,7 @@ func (s *service) GenerateRabExcel(projectID uint) (string, []byte, error) {
 		return "", nil, err
 	}
 
-	items, err := s.repo.GetRabItems(projectID)
+	items, err := s.repo.GetRabItems(s.db, projectID)
 	if err != nil {
 		return "", nil, err
 	}
@@ -171,7 +172,7 @@ func (s *service) GenerateRabExcel(projectID uint) (string, []byte, error) {
 }
 
 func (s *service) GenerateRabPdf(projectID uint) (string, []byte, error) {
-	project, err := s.repo.GetProject(projectID)
+	project, err := s.repo.GetProject(s.db, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return "", nil, ErrProjectNotFound
@@ -179,7 +180,7 @@ func (s *service) GenerateRabPdf(projectID uint) (string, []byte, error) {
 		return "", nil, err
 	}
 
-	items, err := s.repo.GetRabItems(projectID)
+	items, err := s.repo.GetRabItems(s.db, projectID)
 	if err != nil {
 		return "", nil, err
 	}

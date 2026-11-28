@@ -10,29 +10,27 @@ import (
 )
 
 type Repository interface {
-	FindByEmail(email string) (*domain.User, error)
-	FindByID(id uint) (*domain.User, error)
+	FindByEmail(db *gorm.DB, email string) (*domain.User, error)
+	FindByID(db *gorm.DB, id uint) (*domain.User, error)
 }
 
-type repository struct {
-	db *gorm.DB
+type repository struct{}
+
+func NewRepository() Repository {
+	return &repository{}
 }
 
-func NewRepository(db *gorm.DB) Repository {
-	return &repository{db: db}
-}
-
-func (r *repository) FindByEmail(email string) (*domain.User, error) {
+func (r *repository) FindByEmail(db *gorm.DB, email string) (*domain.User, error) {
 	var u model.User
-	if err := r.db.Where("lower(email) = ?", strings.ToLower(email)).First(&u).Error; err != nil {
+	if err := db.Where("lower(email) = ?", strings.ToLower(email)).First(&u).Error; err != nil {
 		return nil, err
 	}
 	return u.ToDomain(), nil
 }
 
-func (r *repository) FindByID(id uint) (*domain.User, error) {
+func (r *repository) FindByID(db *gorm.DB, id uint) (*domain.User, error) {
 	var u model.User
-	if err := r.db.First(&u, id).Error; err != nil {
+	if err := db.First(&u, id).Error; err != nil {
 		return nil, err
 	}
 	return u.ToDomain(), nil

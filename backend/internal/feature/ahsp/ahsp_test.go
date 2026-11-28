@@ -141,4 +141,3 @@ func TestAhspCalculations(t *testing.T) {
 		}
 	})
 }
-

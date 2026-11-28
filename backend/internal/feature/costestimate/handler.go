@@ -48,5 +48,5 @@ func (h *Handler) GetSummary(c fiber.Ctx) error {
 
 // Backward-compatible helper
 func GetSummaryHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db))).GetSummary
+	return NewHandler(NewService(db, NewRepository())).GetSummary
 }

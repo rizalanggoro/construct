@@ -1,35 +1,54 @@
 package rab
 
 import (
+	"errors"
 	"strings"
 
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/model"
 )
 
-type Repository interface {
-	ListByProjectID(projectID uint, q string) ([]domain.RabItem, error)
-	FindByID(id uint) (*domain.RabItem, error)
-	FindBoqItemGroupByID(id uint) (string, error)
-	Create(item *domain.RabItem) error
-	Update(item *domain.RabItem) error
-	Delete(id uint) (bool, error)
+// Repository is the shared CRUD contract specialised for RAB items.
+type Repository = crud.Repository[domain.RabItem, FindOptions, ListOptions]
+
+type repository struct{}
+
+func NewRepository() Repository {
+	return &repository{}
 }
 
-type repository struct {
-	db *gorm.DB
+// FindOptions selects one RAB item by ID.
+type FindOptions struct {
+	ID *uint
 }
 
-func NewRepository(db *gorm.DB) Repository {
-	return &repository{db: db}
+var ErrFindRequiresID = errors.New("provide id")
+
+func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.RabItem, error) {
+	if opts.ID == nil {
+		return nil, ErrFindRequiresID
+	}
+
+	var m model.RabItem
+	if err := db.First(&m, *opts.ID).Error; err != nil {
+		return nil, err
+	}
+	return m.ToDomain(), nil
 }
 
-func (r *repository) ListByProjectID(projectID uint, q string) ([]domain.RabItem, error) {
-	query := r.db.Model(&model.RabItem{}).Where("project_id = ?", projectID)
-	if q != "" {
-		like := "%" + strings.ToLower(q) + "%"
+// ListOptions is the RAB-specific list query.
+type ListOptions struct {
+	ProjectID uint
+	Keyword   string
+}
+
+func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.RabItem, error) {
+	query := db.Model(&model.RabItem{}).Where("project_id = ?", opts.ProjectID)
+	if opts.Keyword != "" {
+		like := "%" + strings.ToLower(opts.Keyword) + "%"
 		query = query.Where("lower(work_item) LIKE ?", like)
 	}
 
@@ -44,40 +63,26 @@ func (r *repository) ListByProjectID(projectID uint, q string) ([]domain.RabItem
 	return items, nil
 }
 
-func (r *repository) FindByID(id uint) (*domain.RabItem, error) {
-	var m model.RabItem
-	if err := r.db.First(&m, id).Error; err != nil {
-		return nil, err
-	}
-	return m.ToDomain(), nil
-}
-
-func (r *repository) FindBoqItemGroupByID(id uint) (string, error) {
-	var group string
-	err := r.db.Model(&model.BoqItem{}).Where("id = ?", id).Select("item_group").Scan(&group).Error
-	return group, err
-}
-
-func (r *repository) Create(item *domain.RabItem) error {
+func (r *repository) Create(db *gorm.DB, item *domain.RabItem) error {
 	m := model.FromRabItemDomain(item)
-	if err := r.db.Create(m).Error; err != nil {
+	if err := db.Create(m).Error; err != nil {
 		return err
 	}
 	*item = *m.ToDomain()
 	return nil
 }
 
-func (r *repository) Update(item *domain.RabItem) error {
+func (r *repository) Update(db *gorm.DB, item *domain.RabItem) error {
 	m := model.FromRabItemDomain(item)
-	if err := r.db.Save(m).Error; err != nil {
+	if err := db.Save(m).Error; err != nil {
 		return err
 	}
 	*item = *m.ToDomain()
 	return nil
 }
 
-func (r *repository) Delete(id uint) (bool, error) {
-	res := r.db.Delete(&model.RabItem{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
+	res := db.Delete(&model.RabItem{}, id)
 	if res.Error != nil {
 		return false, res.Error
 	}

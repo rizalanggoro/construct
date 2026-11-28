@@ -11,10 +11,8 @@ import (
 	"musashi/backend/internal/model"
 )
 
-// Repository combines the shared CRUD contract with volume-specific queries.
-type Repository interface {
-	crud.Repository[domain.Volume, FindOptions, ListOptions]
-}
+// Repository is the shared CRUD contract specialised for volumes.
+type Repository = crud.Repository[domain.Volume, FindOptions, ListOptions]
 
 type repository struct{}
 

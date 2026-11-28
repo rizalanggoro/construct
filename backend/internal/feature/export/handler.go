@@ -111,13 +111,13 @@ func (h *Handler) RabPdf(c fiber.Ctx) error {
 
 // Backward-compatible helpers
 func VolumeExcelHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db))).VolumeExcel
+	return NewHandler(NewService(db, NewRepository())).VolumeExcel
 }
 
 func RabExcelHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db))).RabExcel
+	return NewHandler(NewService(db, NewRepository())).RabExcel
 }
 
 func RabPdfHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db))).RabPdf
+	return NewHandler(NewService(db, NewRepository())).RabPdf
 }

@@ -1,35 +1,74 @@
 package unitpricecategory
 
 import (
+	"errors"
 	"strings"
 
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/model"
 )
 
+// Repository combines the shared CRUD contract with category-specific queries.
 type Repository interface {
-	List() ([]domain.UnitPriceCategoryRecord, error)
-	FindByID(id uint) (*domain.UnitPriceCategoryRecord, error)
-	FindByCode(code string, excludeID *uint) (*domain.UnitPriceCategoryRecord, error)
-	CountReferences(code string) (int64, error)
-	Create(c *domain.UnitPriceCategoryRecord) error
-	Update(c *domain.UnitPriceCategoryRecord) error
-	Delete(id uint) (bool, error)
+	crud.Repository[domain.UnitPriceCategoryRecord, FindOptions, ListOptions]
+
+	CountReferences(db *gorm.DB, code string) (int64, error)
 }
 
-type repository struct {
-	db *gorm.DB
+type repository struct{}
+
+func NewRepository() Repository {
+	return &repository{}
 }
 
-func NewRepository(db *gorm.DB) Repository {
-	return &repository{db: db}
+// FindOptions selects one category by ID or by code. ExcludeID skips a row when
+// matching by code, used to detect duplicates during an update.
+type FindOptions struct {
+	ID        *uint
+	Code      *string
+	ExcludeID *uint
 }
 
-func (r *repository) List() ([]domain.UnitPriceCategoryRecord, error) {
+var (
+	ErrFindRequiresIDOrCode = errors.New("provide id or code")
+	ErrFindAmbiguous        = errors.New("provide only one of id or code")
+)
+
+func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.UnitPriceCategoryRecord, error) {
+	if opts.ID == nil && opts.Code == nil {
+		return nil, ErrFindRequiresIDOrCode
+	}
+	if opts.ID != nil && opts.Code != nil {
+		return nil, ErrFindAmbiguous
+	}
+
+	var m model.UnitPriceCategory
+	if opts.ID != nil {
+		if err := db.First(&m, *opts.ID).Error; err != nil {
+			return nil, err
+		}
+		return m.ToDomain(), nil
+	}
+
+	query := db.Where("lower(code) = lower(?)", strings.TrimSpace(*opts.Code))
+	if opts.ExcludeID != nil {
+		query = query.Where("id <> ?", *opts.ExcludeID)
+	}
+	if err := query.First(&m).Error; err != nil {
+		return nil, err
+	}
+	return m.ToDomain(), nil
+}
+
+// ListOptions is the category-specific list query. The current list has no filters.
+type ListOptions struct{}
+
+func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.UnitPriceCategoryRecord, error) {
 	var models []model.UnitPriceCategory
-	if err := r.db.Order("sort_order ASC, code ASC").Find(&models).Error; err != nil {
+	if err := db.Order("sort_order ASC, code ASC").Find(&models).Error; err != nil {
 		return nil, err
 	}
 	items := make([]domain.UnitPriceCategoryRecord, len(models))
@@ -39,55 +78,35 @@ func (r *repository) List() ([]domain.UnitPriceCategoryRecord, error) {
 	return items, nil
 }
 
-func (r *repository) FindByID(id uint) (*domain.UnitPriceCategoryRecord, error) {
-	var m model.UnitPriceCategory
-	if err := r.db.First(&m, id).Error; err != nil {
-		return nil, err
+func (r *repository) Create(db *gorm.DB, c *domain.UnitPriceCategoryRecord) error {
+	m := model.FromUnitPriceCategoryDomain(c)
+	if err := db.Create(m).Error; err != nil {
+		return err
 	}
-	return m.ToDomain(), nil
+	*c = *m.ToDomain()
+	return nil
 }
 
-func (r *repository) FindByCode(code string, excludeID *uint) (*domain.UnitPriceCategoryRecord, error) {
-	var m model.UnitPriceCategory
-	query := r.db.Where("lower(code) = lower(?)", strings.TrimSpace(code))
-	if excludeID != nil {
-		query = query.Where("id <> ?", *excludeID)
+func (r *repository) Update(db *gorm.DB, c *domain.UnitPriceCategoryRecord) error {
+	m := model.FromUnitPriceCategoryDomain(c)
+	if err := db.Save(m).Error; err != nil {
+		return err
 	}
-	if err := query.First(&m).Error; err != nil {
-		return nil, err
-	}
-	return m.ToDomain(), nil
+	*c = *m.ToDomain()
+	return nil
 }
 
-func (r *repository) CountReferences(code string) (int64, error) {
+func (r *repository) CountReferences(db *gorm.DB, code string) (int64, error) {
 	var count int64
-	err := r.db.Model(&model.UnitPrice{}).
+	err := db.Model(&model.UnitPrice{}).
 		Where("lower(category) = lower(?)", code).
 		Where("deleted_at IS NULL").
 		Count(&count).Error
 	return count, err
 }
 
-func (r *repository) Create(c *domain.UnitPriceCategoryRecord) error {
-	m := model.FromUnitPriceCategoryDomain(c)
-	if err := r.db.Create(m).Error; err != nil {
-		return err
-	}
-	*c = *m.ToDomain()
-	return nil
-}
-
-func (r *repository) Update(c *domain.UnitPriceCategoryRecord) error {
-	m := model.FromUnitPriceCategoryDomain(c)
-	if err := r.db.Save(m).Error; err != nil {
-		return err
-	}
-	*c = *m.ToDomain()
-	return nil
-}
-
-func (r *repository) Delete(id uint) (bool, error) {
-	res := r.db.Delete(&model.UnitPriceCategory{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
+	res := db.Delete(&model.UnitPriceCategory{}, id)
 	if res.Error != nil {
 		return false, res.Error
 	}

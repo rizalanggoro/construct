@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/gofiber/fiber/v3"
+	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
 )
@@ -16,21 +17,21 @@ type mockBoqRepo struct {
 	getBoqItemsFn      func(projectID uint) ([]domain.BoqItem, error)
 }
 
-func (m *mockBoqRepo) ListProjects(q string) ([]domain.Project, error) {
+func (m *mockBoqRepo) ListProjects(_ *gorm.DB, q string) ([]domain.Project, error) {
 	if m.listProjectsFn != nil {
 		return m.listProjectsFn(q)
 	}
 	return nil, nil
 }
 
-func (m *mockBoqRepo) GetProjectCounts(projectID uint) (ProjectCounts, error) {
+func (m *mockBoqRepo) GetProjectCounts(_ *gorm.DB, projectID uint) (ProjectCounts, error) {
 	if m.getProjectCountsFn != nil {
 		return m.getProjectCountsFn(projectID)
 	}
 	return ProjectCounts{}, nil
 }
 
-func (m *mockBoqRepo) GetBoqItems(projectID uint) ([]domain.BoqItem, error) {
+func (m *mockBoqRepo) GetBoqItems(_ *gorm.DB, projectID uint) ([]domain.BoqItem, error) {
 	if m.getBoqItemsFn != nil {
 		return m.getBoqItemsFn(projectID)
 	}
@@ -84,7 +85,7 @@ func TestBoqService(t *testing.T) {
 				return ProjectCounts{BoqCount: 2, VolCount: 2, RabCount: 2}, nil
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 		list, err := svc.ListSummary("")
 		if err != nil || len(list) != 1 || list[0].VolumeStatus != "complete" {
 			t.Fatalf("unexpected summary: %v, list: %+v", err, list)
@@ -99,7 +100,7 @@ func TestBoqService(t *testing.T) {
 				}, nil
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 		items, err := svc.GetProjectBoq(1)
 		if err != nil || len(items) != 1 || items[0].WorkItem != "Galian" {
 			t.Fatalf("unexpected boq items: %v, items: %+v", err, items)
@@ -116,7 +117,7 @@ func TestBoqHandler(t *testing.T) {
 			return []domain.BoqItem{{ID: 10, ProjectID: projectID, WorkItem: "Item 1", Unit: "m3"}}, nil
 		},
 	}
-	svc := NewService(repo)
+	svc := NewService(nil, repo)
 	handler := NewHandler(svc)
 
 	app := fiber.New()
@@ -139,4 +140,3 @@ func TestBoqHandler(t *testing.T) {
 		}
 	})
 }
-

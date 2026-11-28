@@ -14,28 +14,28 @@ import (
 )
 
 type mockExportRepo struct {
-	getProjectFn            func(projectID uint) (*domain.Project, error)
-	getVolumeExportRowsFn   func(projectID uint) ([]VolumeExportRow, error)
-	getRabItemsFn           func(projectID uint) ([]domain.RabItem, error)
+	getProjectFn          func(db *gorm.DB, projectID uint) (*domain.Project, error)
+	getVolumeExportRowsFn func(db *gorm.DB, projectID uint) ([]VolumeExportRow, error)
+	getRabItemsFn         func(db *gorm.DB, projectID uint) ([]domain.RabItem, error)
 }
 
-func (m *mockExportRepo) GetProject(projectID uint) (*domain.Project, error) {
+func (m *mockExportRepo) GetProject(db *gorm.DB, projectID uint) (*domain.Project, error) {
 	if m.getProjectFn != nil {
-		return m.getProjectFn(projectID)
+		return m.getProjectFn(db, projectID)
 	}
 	return nil, gorm.ErrRecordNotFound
 }
 
-func (m *mockExportRepo) GetVolumeExportRows(projectID uint) ([]VolumeExportRow, error) {
+func (m *mockExportRepo) GetVolumeExportRows(db *gorm.DB, projectID uint) ([]VolumeExportRow, error) {
 	if m.getVolumeExportRowsFn != nil {
-		return m.getVolumeExportRowsFn(projectID)
+		return m.getVolumeExportRowsFn(db, projectID)
 	}
 	return nil, nil
 }
 
-func (m *mockExportRepo) GetRabItems(projectID uint) ([]domain.RabItem, error) {
+func (m *mockExportRepo) GetRabItems(db *gorm.DB, projectID uint) ([]domain.RabItem, error) {
 	if m.getRabItemsFn != nil {
-		return m.getRabItemsFn(projectID)
+		return m.getRabItemsFn(db, projectID)
 	}
 	return nil, nil
 }
@@ -64,13 +64,13 @@ func TestExportService(t *testing.T) {
 	}
 
 	repo := &mockExportRepo{
-		getProjectFn: func(projectID uint) (*domain.Project, error) {
+		getProjectFn: func(db *gorm.DB, projectID uint) (*domain.Project, error) {
 			if projectID == 1 {
 				return mockProj, nil
 			}
 			return nil, gorm.ErrRecordNotFound
 		},
-		getVolumeExportRowsFn: func(projectID uint) ([]VolumeExportRow, error) {
+		getVolumeExportRowsFn: func(db *gorm.DB, projectID uint) ([]VolumeExportRow, error) {
 			return []VolumeExportRow{
 				{
 					Volume: domain.Volume{
@@ -84,12 +84,12 @@ func TestExportService(t *testing.T) {
 						TotalQuantity: 24,
 						Description:   "Section A",
 					},
-					WorkItem:      "Galian",
-					Unit:          "m3",
+					WorkItem: "Galian",
+					Unit:     "m3",
 				},
 			}, nil
 		},
-		getRabItemsFn: func(projectID uint) ([]domain.RabItem, error) {
+		getRabItemsFn: func(db *gorm.DB, projectID uint) ([]domain.RabItem, error) {
 			return []domain.RabItem{
 				{
 					ID:        1,
@@ -104,7 +104,7 @@ func TestExportService(t *testing.T) {
 		},
 	}
 
-	svc := NewService(repo)
+	svc := NewService(nil, repo)
 
 	t.Run("GenerateVolumeExcel success & not found", func(t *testing.T) {
 		name, bytes, err := svc.GenerateVolumeExcel(1)
@@ -146,11 +146,11 @@ func TestExportService(t *testing.T) {
 func TestExportHandler(t *testing.T) {
 	mockProj := &domain.Project{ID: 1, Name: "Proj 1"}
 	repo := &mockExportRepo{
-		getProjectFn: func(projectID uint) (*domain.Project, error) {
+		getProjectFn: func(db *gorm.DB, projectID uint) (*domain.Project, error) {
 			return mockProj, nil
 		},
 	}
-	svc := NewService(repo)
+	svc := NewService(nil, repo)
 	handler := NewHandler(svc)
 
 	app := fiber.New()

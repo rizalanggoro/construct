@@ -60,9 +60,9 @@ func (h *Handler) GetProjectBoq(c fiber.Ctx) error {
 
 // Backward-compatible helpers
 func ListSummaryHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db))).ListSummary
+	return NewHandler(NewService(db, NewRepository())).ListSummary
 }
 
 func GetProjectBoqHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db))).GetProjectBoq
+	return NewHandler(NewService(db, NewRepository())).GetProjectBoq
 }

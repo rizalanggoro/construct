@@ -1,38 +1,79 @@
 package group
 
 import (
+	"errors"
 	"strings"
 
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/model"
 )
 
+// Repository combines the shared CRUD contract with group-specific queries.
 type Repository interface {
-	List(q string) ([]domain.Group, error)
-	FindByID(id uint) (*domain.Group, error)
-	FindByCode(code string, excludeID *uint) (*domain.Group, error)
-	Create(g *domain.Group) error
-	Update(g *domain.Group) error
-	RenameCode(oldCode, newCode string) error
-	CountReferences(code string) (int64, error)
-	Delete(id uint) (bool, error)
+	crud.Repository[domain.Group, FindOptions, ListOptions]
+
+	RenameCode(db *gorm.DB, oldCode, newCode string) error
+	CountReferences(db *gorm.DB, code string) (int64, error)
 }
 
-type repository struct {
-	db *gorm.DB
+type repository struct{}
+
+func NewRepository() Repository {
+	return &repository{}
 }
 
-func NewRepository(db *gorm.DB) Repository {
-	return &repository{db: db}
+// FindOptions selects one group by ID or by code. ExcludeID skips a row when
+// matching by code, used to detect duplicates during an update.
+type FindOptions struct {
+	ID        *uint
+	Code      *string
+	ExcludeID *uint
 }
 
-func (r *repository) List(q string) ([]domain.Group, error) {
+var (
+	ErrFindRequiresIDOrCode = errors.New("provide id or code")
+	ErrFindAmbiguous        = errors.New("provide only one of id or code")
+)
+
+func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Group, error) {
+	if opts.ID == nil && opts.Code == nil {
+		return nil, ErrFindRequiresIDOrCode
+	}
+	if opts.ID != nil && opts.Code != nil {
+		return nil, ErrFindAmbiguous
+	}
+
+	var m model.Group
+	if opts.ID != nil {
+		if err := db.First(&m, *opts.ID).Error; err != nil {
+			return nil, err
+		}
+		return m.ToDomain(), nil
+	}
+
+	query := db.Where("lower(code) = lower(?)", *opts.Code)
+	if opts.ExcludeID != nil {
+		query = query.Where("id <> ?", *opts.ExcludeID)
+	}
+	if err := query.First(&m).Error; err != nil {
+		return nil, err
+	}
+	return m.ToDomain(), nil
+}
+
+// ListOptions is the group-specific list query.
+type ListOptions struct {
+	Keyword string
+}
+
+func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.Group, error) {
 	var models []model.Group
-	query := r.db.Order("code ASC")
-	if q != "" {
-		query = query.Where("lower(code) LIKE ? OR lower(name) LIKE ?", "%"+strings.ToLower(q)+"%", "%"+strings.ToLower(q)+"%")
+	query := db.Order("code ASC")
+	if opts.Keyword != "" {
+		query = query.Where("lower(code) LIKE ? OR lower(name) LIKE ?", "%"+strings.ToLower(opts.Keyword)+"%", "%"+strings.ToLower(opts.Keyword)+"%")
 	}
 	if err := query.Find(&models).Error; err != nil {
 		return nil, err
@@ -44,64 +85,44 @@ func (r *repository) List(q string) ([]domain.Group, error) {
 	return items, nil
 }
 
-func (r *repository) FindByID(id uint) (*domain.Group, error) {
-	var m model.Group
-	if err := r.db.First(&m, id).Error; err != nil {
-		return nil, err
-	}
-	return m.ToDomain(), nil
-}
-
-func (r *repository) FindByCode(code string, excludeID *uint) (*domain.Group, error) {
-	var m model.Group
-	query := r.db.Where("lower(code) = lower(?)", code)
-	if excludeID != nil {
-		query = query.Where("id <> ?", *excludeID)
-	}
-	if err := query.First(&m).Error; err != nil {
-		return nil, err
-	}
-	return m.ToDomain(), nil
-}
-
-func (r *repository) Create(g *domain.Group) error {
+func (r *repository) Create(db *gorm.DB, g *domain.Group) error {
 	m := model.FromGroupDomain(g)
-	if err := r.db.Create(m).Error; err != nil {
+	if err := db.Create(m).Error; err != nil {
 		return err
 	}
 	*g = *m.ToDomain()
 	return nil
 }
 
-func (r *repository) Update(g *domain.Group) error {
+func (r *repository) Update(db *gorm.DB, g *domain.Group) error {
 	m := model.FromGroupDomain(g)
-	if err := r.db.Save(m).Error; err != nil {
+	if err := db.Save(m).Error; err != nil {
 		return err
 	}
 	*g = *m.ToDomain()
 	return nil
 }
 
-func (r *repository) RenameCode(oldCode, newCode string) error {
-	if err := r.db.Table("boq_items").Where("lower(item_group) = lower(?)", oldCode).Update("item_group", newCode).Error; err != nil {
+func (r *repository) RenameCode(db *gorm.DB, oldCode, newCode string) error {
+	if err := db.Table("boq_items").Where("lower(item_group) = lower(?)", oldCode).Update("item_group", newCode).Error; err != nil {
 		return err
 	}
-	return r.db.Table("rab_items").Where("lower(item_group) = lower(?)", oldCode).Update("item_group", newCode).Error
+	return db.Table("rab_items").Where("lower(item_group) = lower(?)", oldCode).Update("item_group", newCode).Error
 }
 
-func (r *repository) CountReferences(code string) (int64, error) {
+func (r *repository) CountReferences(db *gorm.DB, code string) (int64, error) {
 	var boqCount, rabCount int64
-	if err := r.db.Table("boq_items").Where("lower(item_group) = lower(?)", code).Where("deleted_at IS NULL").Count(&boqCount).Error; err != nil {
+	if err := db.Table("boq_items").Where("lower(item_group) = lower(?)", code).Where("deleted_at IS NULL").Count(&boqCount).Error; err != nil {
 		return 0, err
 	}
-	if err := r.db.Table("rab_items").Where("lower(item_group) = lower(?)", code).Where("deleted_at IS NULL").Count(&rabCount).Error; err != nil {
+	if err := db.Table("rab_items").Where("lower(item_group) = lower(?)", code).Where("deleted_at IS NULL").Count(&rabCount).Error; err != nil {
 		return 0, err
 	}
 	return boqCount + rabCount, nil
 }
 
-func (r *repository) Delete(id uint) (bool, error) {
-	res := r.db.Delete(&model.Group{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
+	res := db.Delete(&model.Group{}, id)
 	if res.Error != nil {
 		return false, res.Error
 	}

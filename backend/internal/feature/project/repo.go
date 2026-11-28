@@ -1,97 +1,138 @@
 package project
 
 import (
+	"errors"
 	"strings"
 
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/model"
 )
 
+// Repository combines the shared CRUD contract with project-specific queries.
 type Repository interface {
-	List(q string, page, perPage int) ([]domain.Project, int64, error)
-	FindByID(id uint) (*domain.Project, error)
-	FindByName(name string, excludeID *uint) (*domain.Project, error)
-	Create(p *domain.Project) error
-	Update(p *domain.Project) error
-	Delete(id uint) (bool, error)
+	crud.Repository[domain.Project, FindOptions, ListOptions]
+
+	// Count returns the number of projects matching opts, ignoring pagination.
+	Count(db *gorm.DB, opts ListOptions) (int64, error)
 }
 
-type repository struct {
-	db *gorm.DB
+type repository struct{}
+
+func NewRepository() Repository {
+	return &repository{}
 }
 
-func NewRepository(db *gorm.DB) Repository {
-	return &repository{db: db}
+// FindOptions selects one project by ID or by name. ExcludeID skips a row when
+// matching by name, used to detect duplicates during an update.
+type FindOptions struct {
+	ID        *uint
+	Name      *string
+	ExcludeID *uint
 }
 
-func (r *repository) List(q string, page, perPage int) ([]domain.Project, int64, error) {
-	query := r.db.Model(&model.Project{}).Where("deleted_at IS NULL")
-	if q != "" {
-		like := "%" + strings.ToLower(q) + "%"
-		query = query.Where("lower(name) LIKE ? OR lower(section) LIKE ? OR lower(plant) LIKE ?", like, like, like)
+var (
+	ErrFindRequiresIDOrName = errors.New("provide id or name")
+	ErrFindAmbiguous        = errors.New("provide only one of id or name")
+)
+
+func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Project, error) {
+	if opts.ID == nil && opts.Name == nil {
+		return nil, ErrFindRequiresIDOrName
+	}
+	if opts.ID != nil && opts.Name != nil {
+		return nil, ErrFindAmbiguous
 	}
 
-	var total int64
-	if err := query.Count(&total).Error; err != nil {
-		return nil, 0, err
+	query := db.Model(&model.Project{}).Where("deleted_at IS NULL")
+	if opts.ID != nil {
+		query = query.Where("id = ?", *opts.ID)
+	} else {
+		query = query.Where("lower(name) = ?", strings.ToLower(*opts.Name))
+		if opts.ExcludeID != nil {
+			query = query.Where("id != ?", *opts.ExcludeID)
+		}
 	}
 
-	var models []model.Project
-	offset := (page - 1) * perPage
-	if err := query.Order("created_at DESC").Offset(offset).Limit(perPage).Find(&models).Error; err != nil {
-		return nil, 0, err
-	}
-
-	projects := make([]domain.Project, len(models))
-	for i := range models {
-		projects[i] = *models[i].ToDomain()
-	}
-
-	return projects, total, nil
-}
-
-func (r *repository) FindByID(id uint) (*domain.Project, error) {
 	var m model.Project
-	if err := r.db.Where("id = ? AND deleted_at IS NULL", id).First(&m).Error; err != nil {
-		return nil, err
-	}
-	return m.ToDomain(), nil
-}
-
-func (r *repository) FindByName(name string, excludeID *uint) (*domain.Project, error) {
-	var m model.Project
-	query := r.db.Where("lower(name) = ? AND deleted_at IS NULL", strings.ToLower(name))
-	if excludeID != nil {
-		query = query.Where("id != ?", *excludeID)
-	}
 	if err := query.First(&m).Error; err != nil {
 		return nil, err
 	}
 	return m.ToDomain(), nil
 }
 
-func (r *repository) Create(p *domain.Project) error {
+// ListOptions is the project-specific list query. Page and PerPage are
+// applied by List; Count ignores them.
+type ListOptions struct {
+	Keyword string
+	Page    int
+	PerPage int
+}
+
+func (r *repository) listQuery(db *gorm.DB, opts ListOptions) *gorm.DB {
+	query := db.Model(&model.Project{}).Where("deleted_at IS NULL")
+	if opts.Keyword != "" {
+		like := "%" + strings.ToLower(opts.Keyword) + "%"
+		query = query.Where("lower(name) LIKE ? OR lower(section) LIKE ? OR lower(plant) LIKE ?", like, like, like)
+	}
+	return query
+}
+
+func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.Project, error) {
+	page, perPage := opts.Page, opts.PerPage
+	if page < 1 {
+		page = 1
+	}
+	if perPage < 1 {
+		perPage = 25
+	}
+
+	var models []model.Project
+	if err := r.listQuery(db, opts).
+		Order("created_at DESC").
+		Offset((page - 1) * perPage).
+		Limit(perPage).
+		Find(&models).Error; err != nil {
+		return nil, err
+	}
+
+	projects := make([]domain.Project, len(models))
+	for i := range models {
+		projects[i] = *models[i].ToDomain()
+	}
+	return projects, nil
+}
+
+func (r *repository) Count(db *gorm.DB, opts ListOptions) (int64, error) {
+	var total int64
+	if err := r.listQuery(db, opts).Count(&total).Error; err != nil {
+		return 0, err
+	}
+	return total, nil
+}
+
+func (r *repository) Create(db *gorm.DB, p *domain.Project) error {
 	m := model.FromProjectDomain(p)
-	if err := r.db.Create(m).Error; err != nil {
+	if err := db.Create(m).Error; err != nil {
 		return err
 	}
 	*p = *m.ToDomain()
 	return nil
 }
 
-func (r *repository) Update(p *domain.Project) error {
+func (r *repository) Update(db *gorm.DB, p *domain.Project) error {
 	m := model.FromProjectDomain(p)
-	if err := r.db.Save(m).Error; err != nil {
+	if err := db.Save(m).Error; err != nil {
 		return err
 	}
 	*p = *m.ToDomain()
 	return nil
 }
 
-func (r *repository) Delete(id uint) (bool, error) {
-	res := r.db.Where("id = ? AND deleted_at IS NULL", id).Delete(&model.Project{})
+func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
+	res := db.Where("id = ? AND deleted_at IS NULL", id).Delete(&model.Project{})
 	if res.Error != nil {
 		return false, res.Error
 	}

@@ -14,51 +14,70 @@ import (
 )
 
 type mockAhspRepo struct {
-	listFn       func(q string) ([]domain.Ahsp, error)
-	findByIDFn   func(id uint) (*domain.Ahsp, error)
-	findByCodeFn func(code string, excludeID *uint) (*domain.Ahsp, error)
-	createFn     func(ahsp *domain.Ahsp, items []domain.AhspItem) error
-	updateFn     func(id uint, ahsp *domain.Ahsp, items []domain.AhspItem) error
-	deleteFn     func(id uint) (bool, error)
+	listFn         func(q string) ([]domain.Ahsp, error)
+	findByIDFn     func(id uint) (*domain.Ahsp, error)
+	findByCodeFn   func(code string, excludeID *uint) (*domain.Ahsp, error)
+	createFn       func(ahsp *domain.Ahsp) error
+	createItemsFn  func(ahspID uint, items []domain.AhspItem) error
+	updateFn       func(ahsp *domain.Ahsp) error
+	replaceItemsFn func(ahspID uint, items []domain.AhspItem) error
+	deleteFn       func(id uint) (bool, error)
 }
 
-func (m *mockAhspRepo) List(q string) ([]domain.Ahsp, error) {
+func (m *mockAhspRepo) List(_ *gorm.DB, opts ListOptions) ([]domain.Ahsp, error) {
 	if m.listFn != nil {
-		return m.listFn(q)
+		return m.listFn(opts.Keyword)
 	}
 	return nil, nil
 }
 
-func (m *mockAhspRepo) FindByID(id uint) (*domain.Ahsp, error) {
+func (m *mockAhspRepo) Find(_ *gorm.DB, opts FindOptions) (*domain.Ahsp, error) {
+	if opts.ID != nil && m.findByIDFn != nil {
+		return m.findByIDFn(*opts.ID)
+	}
+	if opts.Code != nil && m.findByCodeFn != nil {
+		return m.findByCodeFn(*opts.Code, opts.ExcludeID)
+	}
+	return nil, gorm.ErrRecordNotFound
+}
+
+func (m *mockAhspRepo) FindWithItems(_ *gorm.DB, id uint) (*domain.Ahsp, error) {
 	if m.findByIDFn != nil {
 		return m.findByIDFn(id)
 	}
 	return nil, gorm.ErrRecordNotFound
 }
 
-func (m *mockAhspRepo) FindByCode(code string, excludeID *uint) (*domain.Ahsp, error) {
-	if m.findByCodeFn != nil {
-		return m.findByCodeFn(code, excludeID)
-	}
-	return nil, gorm.ErrRecordNotFound
-}
-
-func (m *mockAhspRepo) Create(ahsp *domain.Ahsp, items []domain.AhspItem) error {
+func (m *mockAhspRepo) Create(_ *gorm.DB, ahsp *domain.Ahsp) error {
 	if m.createFn != nil {
-		return m.createFn(ahsp, items)
+		return m.createFn(ahsp)
 	}
 	ahsp.ID = 1
 	return nil
 }
 
-func (m *mockAhspRepo) Update(id uint, ahsp *domain.Ahsp, items []domain.AhspItem) error {
-	if m.updateFn != nil {
-		return m.updateFn(id, ahsp, items)
+func (m *mockAhspRepo) CreateItems(_ *gorm.DB, ahspID uint, items []domain.AhspItem) error {
+	if m.createItemsFn != nil {
+		return m.createItemsFn(ahspID, items)
 	}
 	return nil
 }
 
-func (m *mockAhspRepo) Delete(id uint) (bool, error) {
+func (m *mockAhspRepo) Update(_ *gorm.DB, ahsp *domain.Ahsp) error {
+	if m.updateFn != nil {
+		return m.updateFn(ahsp)
+	}
+	return nil
+}
+
+func (m *mockAhspRepo) ReplaceItems(_ *gorm.DB, ahspID uint, items []domain.AhspItem) error {
+	if m.replaceItemsFn != nil {
+		return m.replaceItemsFn(ahspID, items)
+	}
+	return nil
+}
+
+func (m *mockAhspRepo) Delete(_ *gorm.DB, id uint) (bool, error) {
 	if m.deleteFn != nil {
 		return m.deleteFn(id)
 	}
@@ -74,7 +93,7 @@ func TestAhspService(t *testing.T) {
 				}, nil
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 		list, err := svc.List("")
 		if err != nil || len(list) != 1 || list[0].Code != "AHSP-01" {
 			t.Fatalf("unexpected list: %v, list: %+v", err, list)
@@ -90,7 +109,7 @@ func TestAhspService(t *testing.T) {
 				return nil, gorm.ErrRecordNotFound
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 
 		got, err := svc.Get(1)
 		if err != nil || got.Code != "AHSP-01" {
@@ -112,7 +131,7 @@ func TestAhspService(t *testing.T) {
 				return nil, gorm.ErrRecordNotFound
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 
 		// Required fields
 		_, err := svc.Create(CreateAhspInput{Code: "", WorkItem: "Item", Unit: "m3"})
@@ -152,7 +171,7 @@ func TestAhspService(t *testing.T) {
 				return nil, gorm.ErrRecordNotFound
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 
 		// Not found
 		_, err := svc.Update(99, CreateAhspInput{Code: "A", WorkItem: "B", Unit: "C"})
@@ -179,7 +198,7 @@ func TestAhspService(t *testing.T) {
 				return id == 1, nil
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 
 		if err := svc.Delete(1); err != nil {
 			t.Fatalf("expected success, got %v", err)
@@ -202,7 +221,7 @@ func TestAhspHandler(t *testing.T) {
 			return nil, gorm.ErrRecordNotFound
 		},
 	}
-	svc := NewService(repo)
+	svc := NewService(nil, repo)
 	handler := NewHandler(svc)
 
 	app := fiber.New()
@@ -238,4 +257,3 @@ func TestAhspHandler(t *testing.T) {
 		}
 	})
 }
-

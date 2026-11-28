@@ -139,17 +139,17 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 
 // Backward-compatible helpers
 func ListByProjectHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db))).ListByProject
+	return NewHandler(NewService(db, NewRepository())).ListByProject
 }
 
 func CreateHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db))).Create
+	return NewHandler(NewService(db, NewRepository())).Create
 }
 
 func UpdateHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db))).Update
+	return NewHandler(NewService(db, NewRepository())).Update
 }
 
 func DeleteHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db))).Delete
+	return NewHandler(NewService(db, NewRepository())).Delete
 }

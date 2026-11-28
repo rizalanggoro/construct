@@ -6,8 +6,8 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/platform/httperr"
 	"musashi/backend/internal/feature/unitpricecategory"
+	"musashi/backend/internal/platform/httperr"
 	"musashi/backend/utils"
 )
 
@@ -149,17 +149,17 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 
 // Backward-compatible helpers
 func ListHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db), unitpricecategory.NewRepository(db))).List
+	return NewHandler(NewService(db, NewRepository(), unitpricecategory.NewRepository())).List
 }
 
 func CreateHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db), unitpricecategory.NewRepository(db))).Create
+	return NewHandler(NewService(db, NewRepository(), unitpricecategory.NewRepository())).Create
 }
 
 func UpdateHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db), unitpricecategory.NewRepository(db))).Update
+	return NewHandler(NewService(db, NewRepository(), unitpricecategory.NewRepository())).Update
 }
 
 func DeleteHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(NewRepository(db), unitpricecategory.NewRepository(db))).Delete
+	return NewHandler(NewService(db, NewRepository(), unitpricecategory.NewRepository())).Delete
 }

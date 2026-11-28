@@ -11,47 +11,40 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/feature/unitpricecategory"
 )
 
 type mockUnitPriceRepo struct {
-	listFn           func(q, category string) ([]domain.UnitPrice, error)
-	findByIDFn       func(id uint) (*domain.UnitPrice, error)
-	findByCodeFn     func(code string, excludeID *uint) (*domain.UnitPrice, error)
+	listFn           func(opts ListOptions) ([]domain.UnitPrice, error)
+	findFn           func(opts FindOptions) (*domain.UnitPrice, error)
 	countAhspUsageFn func(id uint) (int64, error)
 	createFn         func(u *domain.UnitPrice) error
 	updateFn         func(u *domain.UnitPrice) error
 	deleteFn         func(id uint) (bool, error)
 }
 
-func (m *mockUnitPriceRepo) List(q, category string) ([]domain.UnitPrice, error) {
+func (m *mockUnitPriceRepo) List(db *gorm.DB, opts ListOptions) ([]domain.UnitPrice, error) {
 	if m.listFn != nil {
-		return m.listFn(q, category)
+		return m.listFn(opts)
 	}
 	return nil, nil
 }
 
-func (m *mockUnitPriceRepo) FindByID(id uint) (*domain.UnitPrice, error) {
-	if m.findByIDFn != nil {
-		return m.findByIDFn(id)
+func (m *mockUnitPriceRepo) Find(db *gorm.DB, opts FindOptions) (*domain.UnitPrice, error) {
+	if m.findFn != nil {
+		return m.findFn(opts)
 	}
 	return nil, gorm.ErrRecordNotFound
 }
 
-func (m *mockUnitPriceRepo) FindByCode(code string, excludeID *uint) (*domain.UnitPrice, error) {
-	if m.findByCodeFn != nil {
-		return m.findByCodeFn(code, excludeID)
-	}
-	return nil, gorm.ErrRecordNotFound
-}
-
-func (m *mockUnitPriceRepo) CountAhspUsage(id uint) (int64, error) {
+func (m *mockUnitPriceRepo) CountAhspUsage(db *gorm.DB, id uint) (int64, error) {
 	if m.countAhspUsageFn != nil {
 		return m.countAhspUsageFn(id)
 	}
 	return 0, nil
 }
 
-func (m *mockUnitPriceRepo) Create(u *domain.UnitPrice) error {
+func (m *mockUnitPriceRepo) Create(db *gorm.DB, u *domain.UnitPrice) error {
 	if m.createFn != nil {
 		return m.createFn(u)
 	}
@@ -59,14 +52,14 @@ func (m *mockUnitPriceRepo) Create(u *domain.UnitPrice) error {
 	return nil
 }
 
-func (m *mockUnitPriceRepo) Update(u *domain.UnitPrice) error {
+func (m *mockUnitPriceRepo) Update(db *gorm.DB, u *domain.UnitPrice) error {
 	if m.updateFn != nil {
 		return m.updateFn(u)
 	}
 	return nil
 }
 
-func (m *mockUnitPriceRepo) Delete(id uint) (bool, error) {
+func (m *mockUnitPriceRepo) Delete(db *gorm.DB, id uint) (bool, error) {
 	if m.deleteFn != nil {
 		return m.deleteFn(id)
 	}
@@ -84,8 +77,11 @@ func newMockCategoryRepo() *mockCategoryRepo {
 	}}
 }
 
-func (m *mockCategoryRepo) FindByCode(code string, excludeID *uint) (*domain.UnitPriceCategoryRecord, error) {
-	if c, ok := m.categories[strings.ToUpper(strings.TrimSpace(code))]; ok {
+func (m *mockCategoryRepo) Find(db *gorm.DB, opts unitpricecategory.FindOptions) (*domain.UnitPriceCategoryRecord, error) {
+	if opts.Code == nil {
+		return nil, unitpricecategory.ErrFindRequiresIDOrCode
+	}
+	if c, ok := m.categories[strings.ToUpper(strings.TrimSpace(*opts.Code))]; ok {
 		return c, nil
 	}
 	return nil, gorm.ErrRecordNotFound
@@ -94,13 +90,13 @@ func (m *mockCategoryRepo) FindByCode(code string, excludeID *uint) (*domain.Uni
 func TestUnitPriceService(t *testing.T) {
 	t.Run("List", func(t *testing.T) {
 		repo := &mockUnitPriceRepo{
-			listFn: func(q, category string) ([]domain.UnitPrice, error) {
+			listFn: func(opts ListOptions) ([]domain.UnitPrice, error) {
 				return []domain.UnitPrice{
 					{ID: 1, Code: "UP-01", Category: domain.CategoryLabor, WorkItem: "Tukang", Unit: "OH", UnitPrice: 100000},
 				}, nil
 			},
 		}
-		svc := NewService(repo, newMockCategoryRepo())
+		svc := NewService(nil, repo, newMockCategoryRepo())
 		list, err := svc.List("", "")
 		if err != nil || len(list) != 1 || list[0].Code != "UP-01" {
 			t.Fatalf("unexpected list: %v, list: %+v", err, list)
@@ -109,14 +105,14 @@ func TestUnitPriceService(t *testing.T) {
 
 	t.Run("Create validation & duplicate check", func(t *testing.T) {
 		repo := &mockUnitPriceRepo{
-			findByCodeFn: func(code string, excludeID *uint) (*domain.UnitPrice, error) {
-				if code == "DUP-01" {
+			findFn: func(opts FindOptions) (*domain.UnitPrice, error) {
+				if opts.Code != nil && *opts.Code == "DUP-01" {
 					return &domain.UnitPrice{ID: 2, Code: "DUP-01"}, nil
 				}
 				return nil, gorm.ErrRecordNotFound
 			},
 		}
-		svc := NewService(repo, newMockCategoryRepo())
+		svc := NewService(nil, repo, newMockCategoryRepo())
 
 		// Required fields (workItem and unit are required)
 		_, err := svc.Create(CreateUnitPriceInput{Code: "UP-01", WorkItem: "", Unit: "m3"})
@@ -157,20 +153,17 @@ func TestUnitPriceService(t *testing.T) {
 
 	t.Run("Update not found and duplicate code", func(t *testing.T) {
 		repo := &mockUnitPriceRepo{
-			findByIDFn: func(id uint) (*domain.UnitPrice, error) {
-				if id == 1 {
+			findFn: func(opts FindOptions) (*domain.UnitPrice, error) {
+				if opts.ID != nil && *opts.ID == 1 {
 					return &domain.UnitPrice{ID: 1, Code: "UP-01", Category: domain.CategoryLabor, WorkItem: "Tukang", Unit: "OH", UnitPrice: 100000}, nil
 				}
-				return nil, gorm.ErrRecordNotFound
-			},
-			findByCodeFn: func(code string, excludeID *uint) (*domain.UnitPrice, error) {
-				if code == "EXISTING" {
+				if opts.Code != nil && *opts.Code == "EXISTING" {
 					return &domain.UnitPrice{ID: 2, Code: "EXISTING"}, nil
 				}
 				return nil, gorm.ErrRecordNotFound
 			},
 		}
-		svc := NewService(repo, newMockCategoryRepo())
+		svc := NewService(nil, repo, newMockCategoryRepo())
 
 		// Not found
 		_, err := svc.Update(99, UpdateUnitPriceInput{})
@@ -209,7 +202,7 @@ func TestUnitPriceService(t *testing.T) {
 				return id == 1, nil
 			},
 		}
-		svc := NewService(repo, newMockCategoryRepo())
+		svc := NewService(nil, repo, newMockCategoryRepo())
 
 		// In use
 		err := svc.Delete(10)
@@ -233,13 +226,13 @@ func TestUnitPriceService(t *testing.T) {
 
 func TestUnitPriceHandler(t *testing.T) {
 	repo := &mockUnitPriceRepo{
-		listFn: func(q, category string) ([]domain.UnitPrice, error) {
+		listFn: func(opts ListOptions) ([]domain.UnitPrice, error) {
 			return []domain.UnitPrice{
 				{ID: 1, Code: "UP-01", Category: domain.CategoryLabor, WorkItem: "Tukang", Unit: "OH", UnitPrice: 100000},
 			}, nil
 		},
 	}
-	svc := NewService(repo, newMockCategoryRepo())
+	svc := NewService(nil, repo, newMockCategoryRepo())
 	handler := NewHandler(svc)
 
 	app := fiber.New()
@@ -266,4 +259,3 @@ func TestUnitPriceHandler(t *testing.T) {
 		}
 	})
 }
-

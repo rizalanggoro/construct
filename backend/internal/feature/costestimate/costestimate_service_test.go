@@ -13,27 +13,27 @@ import (
 )
 
 type mockCostEstimateRepo struct {
-	getProjectFn  func(projectID uint) (*domain.Project, error)
-	getTotalRabFn func(projectID uint) (int64, error)
+	getProjectFn  func(db *gorm.DB, projectID uint) (*domain.Project, error)
+	getTotalRabFn func(db *gorm.DB, projectID uint) (int64, error)
 }
 
-func (m *mockCostEstimateRepo) GetProject(projectID uint) (*domain.Project, error) {
+func (m *mockCostEstimateRepo) GetProject(db *gorm.DB, projectID uint) (*domain.Project, error) {
 	if m.getProjectFn != nil {
-		return m.getProjectFn(projectID)
+		return m.getProjectFn(db, projectID)
 	}
 	return nil, gorm.ErrRecordNotFound
 }
 
-func (m *mockCostEstimateRepo) GetTotalRab(projectID uint) (int64, error) {
+func (m *mockCostEstimateRepo) GetTotalRab(db *gorm.DB, projectID uint) (int64, error) {
 	if m.getTotalRabFn != nil {
-		return m.getTotalRabFn(projectID)
+		return m.getTotalRabFn(db, projectID)
 	}
 	return 0, nil
 }
 
 func TestCostEstimateService(t *testing.T) {
 	t.Run("project not found", func(t *testing.T) {
-		svc := NewService(&mockCostEstimateRepo{})
+		svc := NewService(nil, &mockCostEstimateRepo{})
 		_, err := svc.GetSummary(99)
 		if !errors.Is(err, ErrProjectNotFound) {
 			t.Fatalf("expected ErrProjectNotFound, got %v", err)
@@ -42,18 +42,18 @@ func TestCostEstimateService(t *testing.T) {
 
 	t.Run("summary with SPB pending", func(t *testing.T) {
 		repo := &mockCostEstimateRepo{
-			getProjectFn: func(projectID uint) (*domain.Project, error) {
+			getProjectFn: func(db *gorm.DB, projectID uint) (*domain.Project, error) {
 				return &domain.Project{
 					ID:          1,
 					Budget:      1000000,
 					ProgressSPB: domain.ProgressPending,
 				}, nil
 			},
-			getTotalRabFn: func(projectID uint) (int64, error) {
+			getTotalRabFn: func(db *gorm.DB, projectID uint) (int64, error) {
 				return 800000, nil
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 		summary, err := svc.GetSummary(1)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -65,18 +65,18 @@ func TestCostEstimateService(t *testing.T) {
 
 	t.Run("summary with SPB done", func(t *testing.T) {
 		repo := &mockCostEstimateRepo{
-			getProjectFn: func(projectID uint) (*domain.Project, error) {
+			getProjectFn: func(db *gorm.DB, projectID uint) (*domain.Project, error) {
 				return &domain.Project{
 					ID:          1,
 					Budget:      1000000,
 					ProgressSPB: domain.ProgressDone,
 				}, nil
 			},
-			getTotalRabFn: func(projectID uint) (int64, error) {
+			getTotalRabFn: func(db *gorm.DB, projectID uint) (int64, error) {
 				return 850000, nil
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 		summary, err := svc.GetSummary(1)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -89,11 +89,11 @@ func TestCostEstimateService(t *testing.T) {
 
 func TestCostEstimateHandler(t *testing.T) {
 	repo := &mockCostEstimateRepo{
-		getProjectFn: func(projectID uint) (*domain.Project, error) {
+		getProjectFn: func(db *gorm.DB, projectID uint) (*domain.Project, error) {
 			return &domain.Project{ID: 1, Budget: 500000}, nil
 		},
 	}
-	svc := NewService(repo)
+	svc := NewService(nil, repo)
 	handler := NewHandler(svc)
 
 	app := fiber.New()
@@ -107,4 +107,3 @@ func TestCostEstimateHandler(t *testing.T) {
 		}
 	})
 }
-

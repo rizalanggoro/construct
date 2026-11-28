@@ -3,6 +3,8 @@ package boq
 import (
 	"strings"
 
+	"gorm.io/gorm"
+
 	"musashi/backend/internal/domain"
 	"musashi/backend/utils"
 )
@@ -13,11 +15,12 @@ type Service interface {
 }
 
 type service struct {
+	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(repo Repository) Service {
-	return &service{repo: repo}
+func NewService(db *gorm.DB, repo Repository) Service {
+	return &service{db: db, repo: repo}
 }
 
 func calculateStatuses(p domain.Project, counts ProjectCounts) (string, string) {
@@ -45,14 +48,14 @@ func calculateStatuses(p domain.Project, counts ProjectCounts) (string, string) 
 }
 
 func (s *service) ListSummary(q string) ([]BoqProjectSummaryDTO, error) {
-	projects, err := s.repo.ListProjects(strings.TrimSpace(q))
+	projects, err := s.repo.ListProjects(s.db, strings.TrimSpace(q))
 	if err != nil {
 		return nil, err
 	}
 
 	results := make([]BoqProjectSummaryDTO, len(projects))
 	for i, p := range projects {
-		counts, err := s.repo.GetProjectCounts(p.ID)
+		counts, err := s.repo.GetProjectCounts(s.db, p.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -73,7 +76,7 @@ func (s *service) ListSummary(q string) ([]BoqProjectSummaryDTO, error) {
 }
 
 func (s *service) GetProjectBoq(projectID uint) ([]BoqItemDTO, error) {
-	items, err := s.repo.GetBoqItems(projectID)
+	items, err := s.repo.GetBoqItems(s.db, projectID)
 	if err != nil {
 		return nil, err
 	}

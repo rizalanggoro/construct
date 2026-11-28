@@ -1,40 +1,82 @@
 package unitprice
 
 import (
+	"errors"
 	"strings"
 
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/model"
 )
 
+// Repository combines the shared CRUD contract with unit-price-specific queries.
 type Repository interface {
-	List(q, category string) ([]domain.UnitPrice, error)
-	FindByID(id uint) (*domain.UnitPrice, error)
-	FindByCode(code string, excludeID *uint) (*domain.UnitPrice, error)
-	CountAhspUsage(id uint) (int64, error)
-	Create(u *domain.UnitPrice) error
-	Update(u *domain.UnitPrice) error
-	Delete(id uint) (bool, error)
+	crud.Repository[domain.UnitPrice, FindOptions, ListOptions]
+
+	CountAhspUsage(db *gorm.DB, id uint) (int64, error)
 }
 
-type repository struct {
-	db *gorm.DB
+type repository struct{}
+
+func NewRepository() Repository {
+	return &repository{}
 }
 
-func NewRepository(db *gorm.DB) Repository {
-	return &repository{db: db}
+// FindOptions selects one unit price by ID or by code. ExcludeID skips a row
+// when matching by code, used to detect duplicates during an update.
+type FindOptions struct {
+	ID        *uint
+	Code      *string
+	ExcludeID *uint
 }
 
-func (r *repository) List(q, category string) ([]domain.UnitPrice, error) {
-	query := r.db.Model(&model.UnitPrice{})
-	if q != "" {
-		like := "%" + strings.ToLower(q) + "%"
+var (
+	ErrFindRequiresIDOrCode = errors.New("provide id or code")
+	ErrFindAmbiguous        = errors.New("provide only one of id or code")
+)
+
+func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.UnitPrice, error) {
+	if opts.ID == nil && opts.Code == nil {
+		return nil, ErrFindRequiresIDOrCode
+	}
+	if opts.ID != nil && opts.Code != nil {
+		return nil, ErrFindAmbiguous
+	}
+
+	var m model.UnitPrice
+	if opts.ID != nil {
+		if err := db.First(&m, *opts.ID).Error; err != nil {
+			return nil, err
+		}
+		return m.ToDomain(), nil
+	}
+
+	query := db.Where("lower(code) = lower(?)", *opts.Code)
+	if opts.ExcludeID != nil {
+		query = query.Where("id <> ?", *opts.ExcludeID)
+	}
+	if err := query.First(&m).Error; err != nil {
+		return nil, err
+	}
+	return m.ToDomain(), nil
+}
+
+// ListOptions filters unit prices by keyword and category code.
+type ListOptions struct {
+	Keyword  string
+	Category string
+}
+
+func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.UnitPrice, error) {
+	query := db.Model(&model.UnitPrice{})
+	if opts.Keyword != "" {
+		like := "%" + strings.ToLower(opts.Keyword) + "%"
 		query = query.Where("lower(code) LIKE ? OR lower(work_item) LIKE ?", like, like)
 	}
-	if category != "" {
-		query = query.Where("category = ?", category)
+	if opts.Category != "" {
+		query = query.Where("category = ?", opts.Category)
 	}
 
 	var models []model.UnitPrice
@@ -48,52 +90,32 @@ func (r *repository) List(q, category string) ([]domain.UnitPrice, error) {
 	return items, nil
 }
 
-func (r *repository) FindByID(id uint) (*domain.UnitPrice, error) {
-	var m model.UnitPrice
-	if err := r.db.First(&m, id).Error; err != nil {
-		return nil, err
+func (r *repository) Create(db *gorm.DB, u *domain.UnitPrice) error {
+	m := model.FromUnitPriceDomain(u)
+	if err := db.Create(m).Error; err != nil {
+		return err
 	}
-	return m.ToDomain(), nil
+	*u = *m.ToDomain()
+	return nil
 }
 
-func (r *repository) FindByCode(code string, excludeID *uint) (*domain.UnitPrice, error) {
-	var m model.UnitPrice
-	query := r.db.Where("lower(code) = ?", strings.ToLower(code))
-	if excludeID != nil {
-		query = query.Where("id != ?", *excludeID)
+func (r *repository) Update(db *gorm.DB, u *domain.UnitPrice) error {
+	m := model.FromUnitPriceDomain(u)
+	if err := db.Save(m).Error; err != nil {
+		return err
 	}
-	if err := query.First(&m).Error; err != nil {
-		return nil, err
-	}
-	return m.ToDomain(), nil
+	*u = *m.ToDomain()
+	return nil
 }
 
-func (r *repository) CountAhspUsage(id uint) (int64, error) {
+func (r *repository) CountAhspUsage(db *gorm.DB, id uint) (int64, error) {
 	var count int64
-	err := r.db.Model(&model.AhspItem{}).Where("unit_price_id = ?", id).Count(&count).Error
+	err := db.Model(&model.AhspItem{}).Where("unit_price_id = ?", id).Count(&count).Error
 	return count, err
 }
 
-func (r *repository) Create(u *domain.UnitPrice) error {
-	m := model.FromUnitPriceDomain(u)
-	if err := r.db.Create(m).Error; err != nil {
-		return err
-	}
-	*u = *m.ToDomain()
-	return nil
-}
-
-func (r *repository) Update(u *domain.UnitPrice) error {
-	m := model.FromUnitPriceDomain(u)
-	if err := r.db.Save(m).Error; err != nil {
-		return err
-	}
-	*u = *m.ToDomain()
-	return nil
-}
-
-func (r *repository) Delete(id uint) (bool, error) {
-	res := r.db.Delete(&model.UnitPrice{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
+	res := db.Delete(&model.UnitPrice{}, id)
 	if res.Error != nil {
 		return false, res.Error
 	}

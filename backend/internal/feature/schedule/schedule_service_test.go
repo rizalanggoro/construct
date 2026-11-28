@@ -15,28 +15,28 @@ import (
 )
 
 type mockScheduleRepo struct {
-	findByProjectIDFn func(projectID uint) ([]domain.Schedule, error)
-	findByIDFn        func(id uint) (*domain.Schedule, error)
-	createFn          func(s *domain.Schedule) error
-	updateFn          func(s *domain.Schedule) error
-	deleteFn          func(id uint) (bool, error)
+	listFn   func(opts ListOptions) ([]domain.Schedule, error)
+	findFn   func(opts FindOptions) (*domain.Schedule, error)
+	createFn func(s *domain.Schedule) error
+	updateFn func(s *domain.Schedule) error
+	deleteFn func(id uint) (bool, error)
 }
 
-func (m *mockScheduleRepo) FindByProjectID(projectID uint) ([]domain.Schedule, error) {
-	if m.findByProjectIDFn != nil {
-		return m.findByProjectIDFn(projectID)
+func (m *mockScheduleRepo) List(db *gorm.DB, opts ListOptions) ([]domain.Schedule, error) {
+	if m.listFn != nil {
+		return m.listFn(opts)
 	}
 	return nil, nil
 }
 
-func (m *mockScheduleRepo) FindByID(id uint) (*domain.Schedule, error) {
-	if m.findByIDFn != nil {
-		return m.findByIDFn(id)
+func (m *mockScheduleRepo) Find(db *gorm.DB, opts FindOptions) (*domain.Schedule, error) {
+	if m.findFn != nil {
+		return m.findFn(opts)
 	}
 	return nil, gorm.ErrRecordNotFound
 }
 
-func (m *mockScheduleRepo) Create(s *domain.Schedule) error {
+func (m *mockScheduleRepo) Create(db *gorm.DB, s *domain.Schedule) error {
 	if m.createFn != nil {
 		return m.createFn(s)
 	}
@@ -44,14 +44,14 @@ func (m *mockScheduleRepo) Create(s *domain.Schedule) error {
 	return nil
 }
 
-func (m *mockScheduleRepo) Update(s *domain.Schedule) error {
+func (m *mockScheduleRepo) Update(db *gorm.DB, s *domain.Schedule) error {
 	if m.updateFn != nil {
 		return m.updateFn(s)
 	}
 	return nil
 }
 
-func (m *mockScheduleRepo) Delete(id uint) (bool, error) {
+func (m *mockScheduleRepo) Delete(db *gorm.DB, id uint) (bool, error) {
 	if m.deleteFn != nil {
 		return m.deleteFn(id)
 	}
@@ -64,13 +64,13 @@ func TestScheduleService(t *testing.T) {
 
 	t.Run("ListByProject", func(t *testing.T) {
 		repo := &mockScheduleRepo{
-			findByProjectIDFn: func(projectID uint) ([]domain.Schedule, error) {
+			listFn: func(opts ListOptions) ([]domain.Schedule, error) {
 				return []domain.Schedule{
-					{ID: 1, ProjectID: projectID, Code: "SCH-01", WorkItem: "Pekerjaan 1", StartDate: start, EndDate: end, Duration: 5},
+					{ID: 1, ProjectID: opts.ProjectID, Code: "SCH-01", WorkItem: "Pekerjaan 1", StartDate: start, EndDate: end, Duration: 5},
 				}, nil
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 		list, err := svc.ListByProject(1)
 		if err != nil || len(list) != 1 || list[0].Code != "SCH-01" {
 			t.Fatalf("unexpected list: %v, list: %+v", err, list)
@@ -78,7 +78,7 @@ func TestScheduleService(t *testing.T) {
 	})
 
 	t.Run("Create validation & success", func(t *testing.T) {
-		svc := NewService(&mockScheduleRepo{})
+		svc := NewService(nil, &mockScheduleRepo{})
 
 		// Missing required field
 		_, err := svc.Create(1, CreateScheduleInput{Code: "", WorkItem: "Item"})
@@ -113,14 +113,14 @@ func TestScheduleService(t *testing.T) {
 
 	t.Run("Update not found and success", func(t *testing.T) {
 		repo := &mockScheduleRepo{
-			findByIDFn: func(id uint) (*domain.Schedule, error) {
-				if id == 1 {
+			findFn: func(opts FindOptions) (*domain.Schedule, error) {
+				if opts.ID != nil && *opts.ID == 1 {
 					return &domain.Schedule{ID: 1, ProjectID: 10, Code: "OLD", WorkItem: "Old Item", StartDate: start, EndDate: end, Duration: 5}, nil
 				}
 				return nil, gorm.ErrRecordNotFound
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 
 		// Not found
 		_, err := svc.Update(99, UpdateScheduleInput{})
@@ -146,7 +146,7 @@ func TestScheduleService(t *testing.T) {
 				return id == 1, nil
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 
 		if err := svc.Delete(1); err != nil {
 			t.Fatalf("expected success, got %v", err)
@@ -161,13 +161,13 @@ func TestScheduleHandler(t *testing.T) {
 	start := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 	end := time.Date(2026, 6, 5, 0, 0, 0, 0, time.UTC)
 	repo := &mockScheduleRepo{
-		findByProjectIDFn: func(projectID uint) ([]domain.Schedule, error) {
+		listFn: func(opts ListOptions) ([]domain.Schedule, error) {
 			return []domain.Schedule{
-				{ID: 1, ProjectID: projectID, Code: "SCH-01", WorkItem: "Pondasi", StartDate: start, EndDate: end, Duration: 5},
+				{ID: 1, ProjectID: opts.ProjectID, Code: "SCH-01", WorkItem: "Pondasi", StartDate: start, EndDate: end, Duration: 5},
 			}, nil
 		},
 	}
-	svc := NewService(repo)
+	svc := NewService(nil, repo)
 	handler := NewHandler(svc)
 
 	app := fiber.New()
@@ -194,4 +194,3 @@ func TestScheduleHandler(t *testing.T) {
 		}
 	})
 }
-

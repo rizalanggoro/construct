@@ -11,35 +11,32 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/feature/boq"
 )
 
 type mockRabRepo struct {
-	listByProjectIDFn func(projectID uint, q string) ([]domain.RabItem, error)
-	findByIDFn        func(id uint) (*domain.RabItem, error)
-	createFn          func(item *domain.RabItem) error
-	updateFn          func(item *domain.RabItem) error
-	deleteFn          func(id uint) (bool, error)
+	listFn   func(opts ListOptions) ([]domain.RabItem, error)
+	findFn   func(id uint) (*domain.RabItem, error)
+	createFn func(item *domain.RabItem) error
+	updateFn func(item *domain.RabItem) error
+	deleteFn func(id uint) (bool, error)
 }
 
-func (m *mockRabRepo) ListByProjectID(projectID uint, q string) ([]domain.RabItem, error) {
-	if m.listByProjectIDFn != nil {
-		return m.listByProjectIDFn(projectID, q)
+func (m *mockRabRepo) List(_ *gorm.DB, opts ListOptions) ([]domain.RabItem, error) {
+	if m.listFn != nil {
+		return m.listFn(opts)
 	}
 	return nil, nil
 }
 
-func (m *mockRabRepo) FindByID(id uint) (*domain.RabItem, error) {
-	if m.findByIDFn != nil {
-		return m.findByIDFn(id)
+func (m *mockRabRepo) Find(_ *gorm.DB, opts FindOptions) (*domain.RabItem, error) {
+	if m.findFn != nil && opts.ID != nil {
+		return m.findFn(*opts.ID)
 	}
 	return nil, gorm.ErrRecordNotFound
 }
 
-func (m *mockRabRepo) FindBoqItemGroupByID(id uint) (string, error) {
-	return "", nil
-}
-
-func (m *mockRabRepo) Create(item *domain.RabItem) error {
+func (m *mockRabRepo) Create(_ *gorm.DB, item *domain.RabItem) error {
 	if m.createFn != nil {
 		return m.createFn(item)
 	}
@@ -47,17 +44,45 @@ func (m *mockRabRepo) Create(item *domain.RabItem) error {
 	return nil
 }
 
-func (m *mockRabRepo) Update(item *domain.RabItem) error {
+func (m *mockRabRepo) Update(_ *gorm.DB, item *domain.RabItem) error {
 	if m.updateFn != nil {
 		return m.updateFn(item)
 	}
 	return nil
 }
 
-func (m *mockRabRepo) Delete(id uint) (bool, error) {
+func (m *mockRabRepo) Delete(_ *gorm.DB, id uint) (bool, error) {
 	if m.deleteFn != nil {
 		return m.deleteFn(id)
 	}
+	return true, nil
+}
+
+type mockBoqItemRepo struct {
+	findFn func(opts boq.FindOptions) (*domain.BoqItem, error)
+}
+
+func (m *mockBoqItemRepo) Find(_ *gorm.DB, opts boq.FindOptions) (*domain.BoqItem, error) {
+	if m.findFn != nil {
+		return m.findFn(opts)
+	}
+	return nil, gorm.ErrRecordNotFound
+}
+
+func (m *mockBoqItemRepo) List(_ *gorm.DB, _ boq.ListOptions) ([]domain.BoqItem, error) {
+	return nil, nil
+}
+
+func (m *mockBoqItemRepo) Create(_ *gorm.DB, b *domain.BoqItem) error {
+	b.ID = 10
+	return nil
+}
+
+func (m *mockBoqItemRepo) Update(_ *gorm.DB, _ *domain.BoqItem) error {
+	return nil
+}
+
+func (m *mockBoqItemRepo) Delete(_ *gorm.DB, _ uint) (bool, error) {
 	return true, nil
 }
 
@@ -76,14 +101,14 @@ func TestRoundHalfUp(t *testing.T) {
 func TestRabService(t *testing.T) {
 	t.Run("GetProjectRab", func(t *testing.T) {
 		repo := &mockRabRepo{
-			listByProjectIDFn: func(projectID uint, q string) ([]domain.RabItem, error) {
+			listFn: func(opts ListOptions) ([]domain.RabItem, error) {
 				return []domain.RabItem{
-					{ID: 1, ProjectID: projectID, WorkItem: "Item 1", Unit: "m3", Volume: 10, UnitPrice: 50000, TotalCost: 500000},
-					{ID: 2, ProjectID: projectID, WorkItem: "Item 2", Unit: "m2", Volume: 20, UnitPrice: 10000, TotalCost: 200000},
+					{ID: 1, ProjectID: opts.ProjectID, WorkItem: "Item 1", Unit: "m3", Volume: 10, UnitPrice: 50000, TotalCost: 500000},
+					{ID: 2, ProjectID: opts.ProjectID, WorkItem: "Item 2", Unit: "m2", Volume: 20, UnitPrice: 10000, TotalCost: 200000},
 				}, nil
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo, &mockBoqItemRepo{})
 		res, err := svc.GetProjectRab(1, "")
 		if err != nil || res.TotalRab != "700000" || len(res.Items) != 2 {
 			t.Fatalf("unexpected rab result: %v, total: %s", err, res.TotalRab)
@@ -91,7 +116,7 @@ func TestRabService(t *testing.T) {
 	})
 
 	t.Run("Create validation & calculation", func(t *testing.T) {
-		svc := NewService(&mockRabRepo{})
+		svc := NewService(nil, &mockRabRepo{}, &mockBoqItemRepo{})
 
 		// Missing required field
 		_, err := svc.Create(1, CreateRabItemInput{WorkItem: "", Unit: "m3"})
@@ -111,16 +136,57 @@ func TestRabService(t *testing.T) {
 		}
 	})
 
+	t.Run("Create_BoqItemProvided_InheritsGroup", func(t *testing.T) {
+		var repoItem *domain.RabItem
+		repo := &mockRabRepo{
+			createFn: func(item *domain.RabItem) error {
+				repoItem = item
+				item.ID = 1
+				return nil
+			},
+		}
+		items := &mockBoqItemRepo{
+			findFn: func(opts boq.FindOptions) (*domain.BoqItem, error) {
+				if opts.ID != nil && *opts.ID == 10 {
+					return &domain.BoqItem{ID: 10, Group: "Pekerjaan Tanah"}, nil
+				}
+				return nil, gorm.ErrRecordNotFound
+			},
+		}
+		svc := NewService(nil, repo, items)
+
+		created, err := svc.Create(1, CreateRabItemInput{
+			BoqItemID: ptrString("10"),
+			Group:     "Fallback",
+			WorkItem:  "Galian",
+			Unit:      "m3",
+		})
+		if err != nil || created.Group != "Pekerjaan Tanah" || repoItem.Group != "Pekerjaan Tanah" {
+			t.Fatalf("unexpected create: %v, created: %+v, repoItem: %+v", err, created, repoItem)
+		}
+
+		// Missing BOQ item leaves the supplied group intact.
+		created, err = svc.Create(1, CreateRabItemInput{
+			BoqItemID: ptrString("99"),
+			Group:     "Fallback",
+			WorkItem:  "Galian",
+			Unit:      "m3",
+		})
+		if err != nil || created.Group != "Fallback" {
+			t.Fatalf("unexpected create: %v, created: %+v", err, created)
+		}
+	})
+
 	t.Run("Update not found and recalculation", func(t *testing.T) {
 		repo := &mockRabRepo{
-			findByIDFn: func(id uint) (*domain.RabItem, error) {
+			findFn: func(id uint) (*domain.RabItem, error) {
 				if id == 1 {
 					return &domain.RabItem{ID: 1, ProjectID: 10, WorkItem: "Galian", Unit: "m3", Volume: 10, UnitPrice: 100000, TotalCost: 1000000}, nil
 				}
 				return nil, gorm.ErrRecordNotFound
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo, &mockBoqItemRepo{})
 
 		// Not found
 		_, err := svc.Update(99, UpdateRabItemInput{})
@@ -146,7 +212,7 @@ func TestRabService(t *testing.T) {
 				return id == 1, nil
 			},
 		}
-		svc := NewService(repo)
+		svc := NewService(nil, repo, &mockBoqItemRepo{})
 
 		if err := svc.Delete(1); err != nil {
 			t.Fatalf("expected success, got %v", err)
@@ -157,13 +223,17 @@ func TestRabService(t *testing.T) {
 	})
 }
 
+func ptrString(s string) *string {
+	return &s
+}
+
 func TestRabHandler(t *testing.T) {
 	repo := &mockRabRepo{
-		listByProjectIDFn: func(projectID uint, q string) ([]domain.RabItem, error) {
-			return []domain.RabItem{{ID: 1, ProjectID: projectID, WorkItem: "Pondasi", Unit: "m3", Volume: 5, UnitPrice: 100000, TotalCost: 500000}}, nil
+		listFn: func(opts ListOptions) ([]domain.RabItem, error) {
+			return []domain.RabItem{{ID: 1, ProjectID: opts.ProjectID, WorkItem: "Pondasi", Unit: "m3", Volume: 5, UnitPrice: 100000, TotalCost: 500000}}, nil
 		},
 	}
-	svc := NewService(repo)
+	svc := NewService(nil, repo, &mockBoqItemRepo{})
 	handler := NewHandler(svc)
 
 	app := fiber.New()

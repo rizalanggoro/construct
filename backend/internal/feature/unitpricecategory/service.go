@@ -24,15 +24,16 @@ type Service interface {
 }
 
 type service struct {
+	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(repo Repository) Service {
-	return &service{repo: repo}
+func NewService(db *gorm.DB, repo Repository) Service {
+	return &service{db: db, repo: repo}
 }
 
 func (s *service) List() ([]UnitPriceCategoryDTO, error) {
-	items, err := s.repo.List()
+	items, err := s.repo.List(s.db, ListOptions{})
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +62,7 @@ func (s *service) Create(input CreateUnitPriceCategoryInput) (*UnitPriceCategory
 	if code == "" || name == "" {
 		return nil, ErrRequiredFields
 	}
-	if existing, err := s.repo.FindByCode(code, nil); err == nil && existing != nil {
+	if existing, err := s.repo.Find(s.db, FindOptions{Code: &code}); err == nil && existing != nil {
 		return nil, ErrCodeAlreadyExists
 	}
 
@@ -77,7 +78,7 @@ func (s *service) Create(input CreateUnitPriceCategoryInput) (*UnitPriceCategory
 		SortOrder:  input.SortOrder,
 		IsActive:   isActive,
 	}
-	if err := s.repo.Create(&c); err != nil {
+	if err := s.repo.Create(s.db, &c); err != nil {
 		return nil, err
 	}
 	dto := toDTO(&c)
@@ -85,7 +86,7 @@ func (s *service) Create(input CreateUnitPriceCategoryInput) (*UnitPriceCategory
 }
 
 func (s *service) Update(id uint, input UpdateUnitPriceCategoryInput) (*UnitPriceCategoryDTO, error) {
-	c, err := s.repo.FindByID(id)
+	c, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrCategoryNotFound
@@ -98,7 +99,7 @@ func (s *service) Update(id uint, input UpdateUnitPriceCategoryInput) (*UnitPric
 		if code == "" {
 			return nil, ErrRequiredFields
 		}
-		if existing, err := s.repo.FindByCode(code, &id); err == nil && existing != nil {
+		if existing, err := s.repo.Find(s.db, FindOptions{Code: &code, ExcludeID: &id}); err == nil && existing != nil {
 			return nil, ErrCodeAlreadyExists
 		}
 		c.Code = code
@@ -120,7 +121,7 @@ func (s *service) Update(id uint, input UpdateUnitPriceCategoryInput) (*UnitPric
 		c.IsActive = *input.IsActive
 	}
 
-	if err := s.repo.Update(c); err != nil {
+	if err := s.repo.Update(s.db, c); err != nil {
 		return nil, err
 	}
 	dto := toDTO(c)
@@ -128,21 +129,21 @@ func (s *service) Update(id uint, input UpdateUnitPriceCategoryInput) (*UnitPric
 }
 
 func (s *service) Delete(id uint) error {
-	c, err := s.repo.FindByID(id)
+	c, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return ErrCategoryNotFound
 		}
 		return err
 	}
-	count, err := s.repo.CountReferences(c.Code)
+	count, err := s.repo.CountReferences(s.db, c.Code)
 	if err != nil {
 		return err
 	}
 	if count > 0 {
 		return ErrCategoryInUse
 	}
-	deleted, err := s.repo.Delete(id)
+	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err
 	}
