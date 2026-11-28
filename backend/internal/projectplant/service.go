@@ -24,15 +24,18 @@ type Service interface {
 }
 
 type service struct {
+	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(repo Repository) Service {
-	return &service{repo: repo}
+func NewService(db *gorm.DB, repo Repository) Service {
+	return &service{db: db, repo: repo}
 }
 
 func (s *service) List(q string) ([]ProjectPlantDTO, error) {
-	items, err := s.repo.List(strings.TrimSpace(q))
+	items, err := s.repo.List(s.db, ListOptions{
+		Keyword: strings.TrimSpace(q),
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -49,12 +52,12 @@ func (s *service) Create(input CreateProjectPlantInput) (*ProjectPlantDTO, error
 	if code == "" || name == "" {
 		return nil, ErrRequiredFields
 	}
-	if existing, err := s.repo.FindByCode(code, nil); err == nil && existing != nil {
+	if existing, err := s.repo.Find(s.db, FindOptions{Code: &code}); err == nil && existing != nil {
 		return nil, ErrCodeAlreadyExists
 	}
 
 	plant := domain.ProjectPlantRecord{Code: code, Name: name}
-	if err := s.repo.Create(&plant); err != nil {
+	if err := s.repo.Create(s.db, &plant); err != nil {
 		return nil, err
 	}
 	dto := toDTO(&plant)
@@ -62,7 +65,7 @@ func (s *service) Create(input CreateProjectPlantInput) (*ProjectPlantDTO, error
 }
 
 func (s *service) Update(id uint, input UpdateProjectPlantInput) (*ProjectPlantDTO, error) {
-	plant, err := s.repo.FindByID(id)
+	plant, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrPlantNotFound
@@ -70,13 +73,12 @@ func (s *service) Update(id uint, input UpdateProjectPlantInput) (*ProjectPlantD
 		return nil, err
 	}
 
-	oldCode := plant.Code
 	if input.Code != nil {
 		code := strings.TrimSpace(*input.Code)
 		if code == "" {
 			return nil, ErrRequiredFields
 		}
-		if existing, err := s.repo.FindByCode(code, &id); err == nil && existing != nil {
+		if existing, err := s.repo.Find(s.db, FindOptions{Code: &code, ExcludeID: &id}); err == nil && existing != nil {
 			return nil, ErrCodeAlreadyExists
 		}
 		plant.Code = code
@@ -89,13 +91,8 @@ func (s *service) Update(id uint, input UpdateProjectPlantInput) (*ProjectPlantD
 		plant.Name = name
 	}
 
-	if err := s.repo.Update(plant); err != nil {
+	if err := s.repo.Update(s.db, plant); err != nil {
 		return nil, err
-	}
-	if plant.Code != oldCode {
-		if err := s.repo.RenameCode(oldCode, plant.Code); err != nil {
-			return nil, err
-		}
 	}
 
 	dto := toDTO(plant)
@@ -103,21 +100,21 @@ func (s *service) Update(id uint, input UpdateProjectPlantInput) (*ProjectPlantD
 }
 
 func (s *service) Delete(id uint) error {
-	plant, err := s.repo.FindByID(id)
+	plant, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return ErrPlantNotFound
 		}
 		return err
 	}
-	n, err := s.repo.CountReferences(plant.Code)
+	n, err := s.repo.CountReferences(s.db, plant.Code)
 	if err != nil {
 		return err
 	}
 	if n > 0 {
 		return ErrPlantInUse
 	}
-	deleted, err := s.repo.Delete(id)
+	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err
 	}

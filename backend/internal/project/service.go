@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/projectplant"
 	"musashi/backend/internal/projectsection"
 )
 
@@ -34,7 +35,7 @@ type SectionRepository interface {
 }
 
 type PlantRepository interface {
-	FindByCode(code string, excludeID *uint) (*domain.ProjectPlantRecord, error)
+	Find(db *gorm.DB, opts projectplant.FindOptions) (*domain.ProjectPlantRecord, error)
 }
 
 type service struct {
@@ -69,7 +70,7 @@ func (s *service) resolvePlant(code string) error {
 	if code == "" {
 		return ErrPlantNotFound
 	}
-	plant, err := s.plants.FindByCode(code, nil)
+	plant, err := s.plants.Find(s.db, projectplant.FindOptions{Code: &code})
 	if err != nil || plant == nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return ErrPlantNotFound

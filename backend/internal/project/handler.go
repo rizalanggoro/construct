@@ -202,7 +202,7 @@ func newServiceFromDB(db *gorm.DB) Service {
 		db,
 		NewRepository(db),
 		projectsection.NewRepository(),
-		projectplant.NewRepository(db),
+		projectplant.NewRepository(),
 	)
 }
 

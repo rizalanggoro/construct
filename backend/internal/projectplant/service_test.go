@@ -24,7 +24,8 @@ func newMockRepo() *mockRepo {
 	}
 }
 
-func (m *mockRepo) List(q string) ([]domain.ProjectPlantRecord, error) {
+func (m *mockRepo) List(_ *gorm.DB, opts ListOptions) ([]domain.ProjectPlantRecord, error) {
+	q := opts.Keyword
 	items := make([]domain.ProjectPlantRecord, 0, len(m.items))
 	for _, item := range m.items {
 		if q == "" || strings.Contains(strings.ToLower(item.Code), strings.ToLower(q)) ||
@@ -35,46 +36,47 @@ func (m *mockRepo) List(q string) ([]domain.ProjectPlantRecord, error) {
 	return items, nil
 }
 
-func (m *mockRepo) FindByID(id uint) (*domain.ProjectPlantRecord, error) {
-	if item, ok := m.items[id]; ok {
-		return item, nil
+func (m *mockRepo) Find(_ *gorm.DB, opts FindOptions) (*domain.ProjectPlantRecord, error) {
+	if opts.ID != nil && opts.Code != nil {
+		return nil, ErrFindAmbiguous
 	}
-	return nil, gorm.ErrRecordNotFound
-}
-
-func (m *mockRepo) FindByCode(code string, excludeID *uint) (*domain.ProjectPlantRecord, error) {
+	if opts.ID != nil {
+		if item, ok := m.items[*opts.ID]; ok {
+			return item, nil
+		}
+		return nil, gorm.ErrRecordNotFound
+	}
+	if opts.Code == nil {
+		return nil, ErrFindRequiresIDOrCode
+	}
 	for id, item := range m.items {
-		if excludeID != nil && id == *excludeID {
+		if opts.ExcludeID != nil && id == *opts.ExcludeID {
 			continue
 		}
-		if strings.EqualFold(item.Code, code) {
+		if strings.EqualFold(item.Code, *opts.Code) {
 			return item, nil
 		}
 	}
 	return nil, gorm.ErrRecordNotFound
 }
 
-func (m *mockRepo) Create(item *domain.ProjectPlantRecord) error {
+func (m *mockRepo) Create(_ *gorm.DB, item *domain.ProjectPlantRecord) error {
 	item.ID = m.nextID
 	m.nextID++
 	m.items[item.ID] = item
 	return nil
 }
 
-func (m *mockRepo) Update(item *domain.ProjectPlantRecord) error {
+func (m *mockRepo) Update(_ *gorm.DB, item *domain.ProjectPlantRecord) error {
 	m.items[item.ID] = item
 	return nil
 }
 
-func (m *mockRepo) RenameCode(oldCode, newCode string) error {
-	return nil
-}
-
-func (m *mockRepo) CountReferences(code string) (int64, error) {
+func (m *mockRepo) CountReferences(_ *gorm.DB, code string) (int64, error) {
 	return m.references, nil
 }
 
-func (m *mockRepo) Delete(id uint) (bool, error) {
+func (m *mockRepo) Delete(_ *gorm.DB, id uint) (bool, error) {
 	if _, ok := m.items[id]; !ok {
 		return false, nil
 	}
@@ -94,7 +96,7 @@ func parseTestID(t *testing.T, id string) uint {
 func TestProjectPlantService(t *testing.T) {
 	t.Run("create trims input and rejects duplicates", func(t *testing.T) {
 		repo := newMockRepo()
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 
 		created, err := svc.Create(CreateProjectPlantInput{Code: "  Cikarang  ", Name: " Cikarang "})
 		if err != nil || created.Code != "Cikarang" || created.Name != "Cikarang" {
@@ -114,7 +116,7 @@ func TestProjectPlantService(t *testing.T) {
 
 	t.Run("list and filter", func(t *testing.T) {
 		repo := newMockRepo()
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 		if _, err := svc.Create(CreateProjectPlantInput{Code: "Karawang", Name: "Karawang Plant"}); err != nil {
 			t.Fatal(err)
 		}
@@ -130,7 +132,7 @@ func TestProjectPlantService(t *testing.T) {
 
 	t.Run("update and not found", func(t *testing.T) {
 		repo := newMockRepo()
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 		created, err := svc.Create(CreateProjectPlantInput{Code: "Karawang", Name: "Karawang"})
 		if err != nil {
 			t.Fatal(err)
@@ -150,7 +152,7 @@ func TestProjectPlantService(t *testing.T) {
 
 	t.Run("delete guards references", func(t *testing.T) {
 		repo := newMockRepo()
-		svc := NewService(repo)
+		svc := NewService(nil, repo)
 		created, err := svc.Create(CreateProjectPlantInput{Code: "Karawang", Name: "Karawang"})
 		if err != nil {
 			t.Fatal(err)

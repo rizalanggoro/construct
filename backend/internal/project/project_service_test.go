@@ -12,6 +12,7 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/projectplant"
 	"musashi/backend/internal/projectsection"
 )
 
@@ -89,7 +90,11 @@ type mockPlantRepo struct {
 	codes map[string]bool
 }
 
-func (m *mockPlantRepo) FindByCode(code string, excludeID *uint) (*domain.ProjectPlantRecord, error) {
+func (m *mockPlantRepo) Find(_ *gorm.DB, opts projectplant.FindOptions) (*domain.ProjectPlantRecord, error) {
+	code := ""
+	if opts.Code != nil {
+		code = *opts.Code
+	}
 	if m != nil && m.codes[strings.ToLower(strings.TrimSpace(code))] {
 		return &domain.ProjectPlantRecord{Code: code}, nil
 	}

@@ -1,40 +1,99 @@
 package projectplant
 
 import (
+	"errors"
 	"strings"
 
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/model"
 )
 
+// Repository combines the shared CRUD contract with plant-specific queries.
 type Repository interface {
-	List(q string) ([]domain.ProjectPlantRecord, error)
-	FindByID(id uint) (*domain.ProjectPlantRecord, error)
-	FindByCode(code string, excludeID *uint) (*domain.ProjectPlantRecord, error)
-	Create(p *domain.ProjectPlantRecord) error
-	Update(p *domain.ProjectPlantRecord) error
-	RenameCode(oldCode, newCode string) error
-	CountReferences(code string) (int64, error)
-	Delete(id uint) (bool, error)
+	crud.Repository[domain.ProjectPlantRecord, FindOptions, ListOptions]
+
+	CountReferences(db *gorm.DB, code string) (int64, error)
 }
 
-type repository struct {
-	db *gorm.DB
+type repository struct{}
+
+func NewRepository() Repository {
+	return &repository{}
 }
 
-func NewRepository(db *gorm.DB) Repository {
-	return &repository{db: db}
+// FindOptions selects one plant by ID or by code. ExcludeID skips a row when
+// matching by code, used to detect duplicates during an update.
+type FindOptions struct {
+	ID        *uint
+	Code      *string
+	ExcludeID *uint
 }
 
-func (r *repository) List(q string) ([]domain.ProjectPlantRecord, error) {
+var (
+	ErrFindRequiresIDOrCode = errors.New("provide id or code")
+	ErrFindAmbiguous        = errors.New("provide only one of id or code")
+)
+
+func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.ProjectPlantRecord, error) {
+	if opts.ID == nil && opts.Code == nil {
+		return nil, ErrFindRequiresIDOrCode
+	}
+	if opts.ID != nil && opts.Code != nil {
+		return nil, ErrFindAmbiguous
+	}
+
+	var m model.ProjectPlant
+	if opts.ID != nil {
+		if err := db.First(&m, *opts.ID).Error; err != nil {
+			return nil, err
+		}
+		return m.ToDomain(), nil
+	}
+
+	query := db.Where("lower(code) = lower(?)", *opts.Code)
+	if opts.ExcludeID != nil {
+		query = query.Where("id <> ?", *opts.ExcludeID)
+	}
+	if err := query.First(&m).Error; err != nil {
+		return nil, err
+	}
+	return m.ToDomain(), nil
+}
+
+// ListOptions is the plant-specific list query.
+type ListOptions struct {
+	Keyword  string
+	SortBy   string
+	SortDir  string
+	Includes []string
+}
+
+func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.ProjectPlantRecord, error) {
 	var models []model.ProjectPlant
-	query := r.db.Order("code ASC")
-	if q != "" {
-		like := "%" + strings.ToLower(q) + "%"
+	query := db.Model(&model.ProjectPlant{})
+
+	if opts.Keyword != "" {
+		like := "%" + strings.ToLower(opts.Keyword) + "%"
 		query = query.Where("lower(code) LIKE ? OR lower(name) LIKE ?", like, like)
 	}
+
+	// Whitelist: values from callers must never reach GORM's Order unvalidated.
+	column := "code"
+	switch opts.SortBy {
+	case "code", "name":
+		column = opts.SortBy
+	}
+	direction := "ASC"
+	if strings.EqualFold(opts.SortDir, "desc") {
+		direction = "DESC"
+	}
+	query = query.Order(column + " " + direction)
+
+	// Includes belum dipakai: ProjectPlant belum punya relasi untuk di-preload.
+
 	if err := query.Find(&models).Error; err != nil {
 		return nil, err
 	}
@@ -45,61 +104,35 @@ func (r *repository) List(q string) ([]domain.ProjectPlantRecord, error) {
 	return items, nil
 }
 
-func (r *repository) FindByID(id uint) (*domain.ProjectPlantRecord, error) {
-	var m model.ProjectPlant
-	if err := r.db.First(&m, id).Error; err != nil {
-		return nil, err
-	}
-	return m.ToDomain(), nil
-}
-
-func (r *repository) FindByCode(code string, excludeID *uint) (*domain.ProjectPlantRecord, error) {
-	var m model.ProjectPlant
-	query := r.db.Where("lower(code) = lower(?)", code)
-	if excludeID != nil {
-		query = query.Where("id <> ?", *excludeID)
-	}
-	if err := query.First(&m).Error; err != nil {
-		return nil, err
-	}
-	return m.ToDomain(), nil
-}
-
-func (r *repository) Create(p *domain.ProjectPlantRecord) error {
+func (r *repository) Create(db *gorm.DB, p *domain.ProjectPlantRecord) error {
 	m := model.FromProjectPlantDomain(p)
-	if err := r.db.Create(m).Error; err != nil {
+	if err := db.Create(m).Error; err != nil {
 		return err
 	}
 	*p = *m.ToDomain()
 	return nil
 }
 
-func (r *repository) Update(p *domain.ProjectPlantRecord) error {
+func (r *repository) Update(db *gorm.DB, p *domain.ProjectPlantRecord) error {
 	m := model.FromProjectPlantDomain(p)
-	if err := r.db.Save(m).Error; err != nil {
+	if err := db.Save(m).Error; err != nil {
 		return err
 	}
 	*p = *m.ToDomain()
 	return nil
 }
 
-func (r *repository) RenameCode(oldCode, newCode string) error {
-	return r.db.Table("projects").
-		Where("lower(plant) = lower(?)", oldCode).
-		Update("plant", newCode).Error
-}
-
-func (r *repository) CountReferences(code string) (int64, error) {
+func (r *repository) CountReferences(db *gorm.DB, code string) (int64, error) {
 	var count int64
-	err := r.db.Table("projects").
+	err := db.Table("projects").
 		Where("lower(plant) = lower(?)", code).
 		Where("deleted_at IS NULL").
 		Count(&count).Error
 	return count, err
 }
 
-func (r *repository) Delete(id uint) (bool, error) {
-	res := r.db.Delete(&model.ProjectPlant{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
+	res := db.Delete(&model.ProjectPlant{}, id)
 	if res.Error != nil {
 		return false, res.Error
 	}
