@@ -11,14 +11,13 @@ import (
 	"github.com/gofiber/fiber/v3/middleware/requestid"
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/domain"
 	"musashi/backend/internal/feature/ahsp"
 	"musashi/backend/internal/feature/auth"
 	"musashi/backend/internal/feature/boq"
 	"musashi/backend/internal/feature/costestimate"
-	"musashi/backend/internal/domain"
 	"musashi/backend/internal/feature/export"
 	"musashi/backend/internal/feature/group"
-	"musashi/backend/internal/platform/config"
 	"musashi/backend/internal/feature/project"
 	"musashi/backend/internal/feature/projectplant"
 	"musashi/backend/internal/feature/projectsection"
@@ -27,6 +26,7 @@ import (
 	"musashi/backend/internal/feature/unitprice"
 	"musashi/backend/internal/feature/unitpricecategory"
 	"musashi/backend/internal/feature/volume"
+	"musashi/backend/internal/platform/config"
 	"musashi/backend/utils"
 )
 
@@ -89,7 +89,7 @@ func New(db *gorm.DB, cfg config.Config) *fiber.App {
 	unitPriceCategoryHandler := unitpricecategory.NewHandler(unitpricecategory.NewService(unitPriceCategoryRepo))
 	ahspHandler := ahsp.NewHandler(ahsp.NewService(ahsp.NewRepository(db)))
 	boqHandler := boq.NewHandler(boq.NewService(boq.NewRepository(db)))
-	volumeHandler := volume.NewHandler(volume.NewService(db, volume.NewRepository()))
+	volumeHandler := volume.NewHandler(volume.NewService(db, volume.NewRepository(), boq.NewItemRepository()))
 	rabHandler := rab.NewHandler(rab.NewService(rab.NewRepository(db)))
 	costEstimateHandler := costestimate.NewHandler(costestimate.NewService(costestimate.NewRepository(db)))
 	exportHandler := export.NewHandler(export.NewService(export.NewRepository(db)))

@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/feature/boq"
 	"musashi/backend/utils"
 )
 
@@ -27,12 +28,13 @@ type Service interface {
 }
 
 type service struct {
-	db   *gorm.DB
-	repo Repository
+	db    *gorm.DB
+	repo  Repository
+	items boq.ItemRepository
 }
 
-func NewService(db *gorm.DB, repo Repository) Service {
-	return &service{db: db, repo: repo}
+func NewService(db *gorm.DB, repo Repository, items boq.ItemRepository) Service {
+	return &service{db: db, repo: repo, items: items}
 }
 
 func calcQuantities(formula, unit string, length, width, height *float64, plannedVolume float64, unitWeight float64, customQty *float64) (float64, float64) {
@@ -181,7 +183,7 @@ func (s *service) List(projectID uint, q string) ([]VolumeRowDTO, error) {
 		return nil, err
 	}
 
-	boqItems, err := s.repo.FindBoqItemsByIDs(s.db, boqItemIDs(volumes))
+	boqItems, err := s.items.List(s.db, boq.ListOptions{IDs: boqItemIDs(volumes)})
 	if err != nil {
 		return nil, err
 	}
@@ -219,7 +221,7 @@ func (s *service) Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO
 		if err != nil {
 			return nil, ErrBoqItemNotFound
 		}
-		item, err := s.repo.FindBoqItemInProject(s.db, bID, projectID)
+		item, err := s.items.Find(s.db, boq.FindOptions{ID: &bID, ProjectID: &projectID})
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return nil, ErrBoqItemNotFound
@@ -248,7 +250,7 @@ func (s *service) Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO
 			Unit:          input.Unit,
 			PlannedVolume: plannedVol,
 		}
-		if err := s.repo.CreateBoqItem(s.db, &boqItem); err != nil {
+		if err := s.items.Create(s.db, &boqItem); err != nil {
 			return nil, err
 		}
 	}
@@ -325,7 +327,8 @@ func (s *service) Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error
 		return nil, err
 	}
 
-	boqItem, err := s.repo.FindBoqItemByID(s.db, vol.BoqItemID)
+	boqItemID := vol.BoqItemID
+	boqItem, err := s.items.Find(s.db, boq.FindOptions{ID: &boqItemID})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrBoqItemNotFound
@@ -334,10 +337,10 @@ func (s *service) Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error
 	}
 
 	if input.Group != nil {
-		if err := s.repo.UpdateBoqItemGroup(s.db, vol.BoqItemID, *input.Group); err != nil {
+		boqItem.Group = *input.Group
+		if err := s.items.Update(s.db, boqItem); err != nil {
 			return nil, err
 		}
-		boqItem.Group = *input.Group
 	}
 	if input.Date != nil {
 		if *input.Date != "" {

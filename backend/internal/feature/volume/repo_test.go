@@ -15,6 +15,7 @@ import (
 	"gorm.io/gorm/logger"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/feature/boq"
 	"musashi/backend/internal/model"
 )
 
@@ -133,7 +134,7 @@ func createTestBoqItem(t *testing.T, db *gorm.DB, projectID uint, workItem, unit
 		Unit:          unit,
 		PlannedVolume: plannedVolume,
 	}
-	if err := NewRepository().CreateBoqItem(db, &item); err != nil {
+	if err := boq.NewItemRepository().Create(db, &item); err != nil {
 		t.Fatalf("create boq item: %v", err)
 	}
 	return item
@@ -320,12 +321,13 @@ func TestVolumeRepository_List_MultipleBoqItems_OrdersByBoqCreatedAt(t *testing.
 	earlier := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	later := earlier.Add(time.Hour)
 
+	items := boq.NewItemRepository()
 	first := domain.BoqItem{ProjectID: 110, WorkItem: "First", Unit: "m3", CreatedAt: earlier}
-	if err := repo.CreateBoqItem(db, &first); err != nil {
+	if err := items.Create(db, &first); err != nil {
 		t.Fatalf("create first boq item: %v", err)
 	}
 	second := domain.BoqItem{ProjectID: 110, WorkItem: "Second", Unit: "m3", CreatedAt: later}
-	if err := repo.CreateBoqItem(db, &second); err != nil {
+	if err := items.Create(db, &second); err != nil {
 		t.Fatalf("create second boq item: %v", err)
 	}
 	createTestVolume(t, db, first.ID, "first volume")
@@ -337,64 +339,5 @@ func TestVolumeRepository_List_MultipleBoqItems_OrdersByBoqCreatedAt(t *testing.
 	// Assert
 	if err != nil || len(result) != 2 || result[0].BoqItemID != first.ID || result[1].BoqItemID != second.ID {
 		t.Fatalf("unexpected List order: %+v, err: %v", result, err)
-	}
-}
-
-func TestVolumeRepository_FindBoqItemsByIDs_MixedIDs_ReturnsOnlyMatches(t *testing.T) {
-	// Arrange
-	db := openTestDB(t)
-	repo := NewRepository()
-	first := createTestBoqItem(t, db, 111, "Galian", "m3", "Pekerjaan Tanah", 10)
-	second := createTestBoqItem(t, db, 111, "Pengecoran", "m3", "Pekerjaan Beton", 20)
-
-	// Act
-	result, err := repo.FindBoqItemsByIDs(db, []uint{first.ID, second.ID, 999999})
-
-	// Assert
-	if err != nil || len(result) != 2 {
-		t.Fatalf("unexpected FindBoqItemsByIDs result: %+v, err: %v", result, err)
-	}
-}
-
-func TestVolumeRepository_FindBoqItemsByIDs_EmptyIDs_ReturnsEmpty(t *testing.T) {
-	// Arrange
-	repo := NewRepository()
-
-	// Act
-	result, err := repo.FindBoqItemsByIDs(nil, nil)
-
-	// Assert
-	if err != nil || len(result) != 0 {
-		t.Fatalf("expected empty result, got %+v, err: %v", result, err)
-	}
-}
-
-func TestVolumeRepository_FindBoqItemInProject_WrongProject_ReturnsNotFound(t *testing.T) {
-	// Arrange
-	db := openTestDB(t)
-	item := createTestBoqItem(t, db, 112, "Galian", "m3", "Pekerjaan Tanah", 10)
-
-	// Act
-	_, err := NewRepository().FindBoqItemInProject(db, item.ID, 113)
-
-	// Assert
-	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Fatalf("expected ErrRecordNotFound, got %v", err)
-	}
-}
-
-func TestVolumeRepository_UpdateBoqItemGroup_ExistingItem_PersistsGroup(t *testing.T) {
-	// Arrange
-	db := openTestDB(t)
-	repo := NewRepository()
-	item := createTestBoqItem(t, db, 114, "Galian", "m3", "Pekerjaan Tanah", 10)
-
-	// Act
-	err := repo.UpdateBoqItemGroup(db, item.ID, "Pekerjaan Struktur")
-	found, findErr := repo.FindBoqItemByID(db, item.ID)
-
-	// Assert
-	if err != nil || findErr != nil || found.Group != "Pekerjaan Struktur" {
-		t.Fatalf("unexpected UpdateBoqItemGroup result: %+v, err: %v, findErr: %v", found, err, findErr)
 	}
 }

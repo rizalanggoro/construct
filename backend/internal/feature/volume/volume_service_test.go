@@ -13,19 +13,55 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/feature/boq"
 )
 
 type mockVolumeRepo struct {
-	listFn                 func(opts ListOptions) ([]domain.Volume, error)
-	findFn                 func(id uint) (*domain.Volume, error)
-	findBoqItemByIDFn      func(id uint) (*domain.BoqItem, error)
-	findBoqItemInProjectFn func(id uint, projectID uint) (*domain.BoqItem, error)
-	findBoqItemsByIDsFn    func(ids []uint) ([]domain.BoqItem, error)
-	createBoqItemFn        func(b *domain.BoqItem) error
-	updateBoqItemGroupFn   func(id uint, group string) error
-	createFn               func(v *domain.Volume) error
-	updateFn               func(v *domain.Volume) error
-	deleteFn               func(id uint) (bool, error)
+	listFn   func(opts ListOptions) ([]domain.Volume, error)
+	findFn   func(id uint) (*domain.Volume, error)
+	createFn func(v *domain.Volume) error
+	updateFn func(v *domain.Volume) error
+	deleteFn func(id uint) (bool, error)
+}
+
+type mockBoqItemRepo struct {
+	findFn   func(opts boq.FindOptions) (*domain.BoqItem, error)
+	listFn   func(opts boq.ListOptions) ([]domain.BoqItem, error)
+	createFn func(b *domain.BoqItem) error
+	updateFn func(b *domain.BoqItem) error
+}
+
+func (m *mockBoqItemRepo) Find(_ *gorm.DB, opts boq.FindOptions) (*domain.BoqItem, error) {
+	if m.findFn != nil {
+		return m.findFn(opts)
+	}
+	return nil, gorm.ErrRecordNotFound
+}
+
+func (m *mockBoqItemRepo) List(_ *gorm.DB, opts boq.ListOptions) ([]domain.BoqItem, error) {
+	if m.listFn != nil {
+		return m.listFn(opts)
+	}
+	return nil, nil
+}
+
+func (m *mockBoqItemRepo) Create(_ *gorm.DB, b *domain.BoqItem) error {
+	if m.createFn != nil {
+		return m.createFn(b)
+	}
+	b.ID = 10
+	return nil
+}
+
+func (m *mockBoqItemRepo) Update(_ *gorm.DB, b *domain.BoqItem) error {
+	if m.updateFn != nil {
+		return m.updateFn(b)
+	}
+	return nil
+}
+
+func (m *mockBoqItemRepo) Delete(_ *gorm.DB, _ uint) (bool, error) {
+	return true, nil
 }
 
 func (m *mockVolumeRepo) List(_ *gorm.DB, opts ListOptions) ([]domain.Volume, error) {
@@ -40,42 +76,6 @@ func (m *mockVolumeRepo) Find(_ *gorm.DB, opts FindOptions) (*domain.Volume, err
 		return m.findFn(*opts.ID)
 	}
 	return nil, gorm.ErrRecordNotFound
-}
-
-func (m *mockVolumeRepo) FindBoqItemByID(_ *gorm.DB, id uint) (*domain.BoqItem, error) {
-	if m.findBoqItemByIDFn != nil {
-		return m.findBoqItemByIDFn(id)
-	}
-	return nil, gorm.ErrRecordNotFound
-}
-
-func (m *mockVolumeRepo) FindBoqItemInProject(_ *gorm.DB, id uint, projectID uint) (*domain.BoqItem, error) {
-	if m.findBoqItemInProjectFn != nil {
-		return m.findBoqItemInProjectFn(id, projectID)
-	}
-	return nil, gorm.ErrRecordNotFound
-}
-
-func (m *mockVolumeRepo) FindBoqItemsByIDs(_ *gorm.DB, ids []uint) ([]domain.BoqItem, error) {
-	if m.findBoqItemsByIDsFn != nil {
-		return m.findBoqItemsByIDsFn(ids)
-	}
-	return nil, nil
-}
-
-func (m *mockVolumeRepo) CreateBoqItem(_ *gorm.DB, b *domain.BoqItem) error {
-	if m.createBoqItemFn != nil {
-		return m.createBoqItemFn(b)
-	}
-	b.ID = 10
-	return nil
-}
-
-func (m *mockVolumeRepo) UpdateBoqItemGroup(_ *gorm.DB, id uint, group string) error {
-	if m.updateBoqItemGroupFn != nil {
-		return m.updateBoqItemGroupFn(id, group)
-	}
-	return nil
 }
 
 func (m *mockVolumeRepo) Create(_ *gorm.DB, v *domain.Volume) error {
@@ -178,13 +178,15 @@ func TestVolumeService(t *testing.T) {
 					},
 				}, nil
 			},
-			findBoqItemsByIDsFn: func(ids []uint) ([]domain.BoqItem, error) {
+		}
+		items := &mockBoqItemRepo{
+			listFn: func(opts boq.ListOptions) ([]domain.BoqItem, error) {
 				return []domain.BoqItem{
 					{ID: 10, WorkItem: "Galian", Unit: "m3", PlannedVolume: 10},
 				}, nil
 			},
 		}
-		svc := NewService(nil, repo)
+		svc := NewService(nil, repo, items)
 		rows, err := svc.List(1, "")
 		if err != nil || len(rows) != 1 || rows[0].WorkItem != "Galian" {
 			t.Fatalf("unexpected rows: %v, rows: %+v", err, rows)
@@ -192,15 +194,16 @@ func TestVolumeService(t *testing.T) {
 	})
 
 	t.Run("Create with existing boq item", func(t *testing.T) {
-		repo := &mockVolumeRepo{
-			findBoqItemInProjectFn: func(id uint, projectID uint) (*domain.BoqItem, error) {
-				if id == 10 {
-					return &domain.BoqItem{ID: 10, ProjectID: projectID, WorkItem: "Galian", Unit: "m3"}, nil
+		repo := &mockVolumeRepo{}
+		items := &mockBoqItemRepo{
+			findFn: func(opts boq.FindOptions) (*domain.BoqItem, error) {
+				if opts.ID != nil && *opts.ID == 10 && opts.ProjectID != nil && *opts.ProjectID == 1 {
+					return &domain.BoqItem{ID: 10, ProjectID: 1, WorkItem: "Galian", Unit: "m3"}, nil
 				}
 				return nil, gorm.ErrRecordNotFound
 			},
 		}
-		svc := NewService(nil, repo)
+		svc := NewService(nil, repo, items)
 
 		// Non-existent boq item
 		_, err := svc.Create(1, CreateVolumeInput{BoqItemID: strPtr("99")})
@@ -222,7 +225,7 @@ func TestVolumeService(t *testing.T) {
 	})
 
 	t.Run("Create with new boq item", func(t *testing.T) {
-		svc := NewService(nil, &mockVolumeRepo{})
+		svc := NewService(nil, &mockVolumeRepo{}, &mockBoqItemRepo{})
 
 		// Missing required field
 		_, err := svc.Create(1, CreateVolumeInput{WorkItem: "", Unit: "m3"})
@@ -249,11 +252,13 @@ func TestVolumeService(t *testing.T) {
 				}
 				return nil, gorm.ErrRecordNotFound
 			},
-			findBoqItemByIDFn: func(id uint) (*domain.BoqItem, error) {
+		}
+		items := &mockBoqItemRepo{
+			findFn: func(opts boq.FindOptions) (*domain.BoqItem, error) {
 				return &domain.BoqItem{ID: 10, WorkItem: "Galian", Unit: "m3"}, nil
 			},
 		}
-		svc := NewService(nil, repo)
+		svc := NewService(nil, repo, items)
 
 		// Not found
 		_, err := svc.Update(99, UpdateVolumeInput{})
@@ -277,7 +282,7 @@ func TestVolumeService(t *testing.T) {
 				return id == 1, nil
 			},
 		}
-		svc := NewService(nil, repo)
+		svc := NewService(nil, repo, &mockBoqItemRepo{})
 
 		if err := svc.Delete(1); err != nil {
 			t.Fatalf("expected success, got %v", err)
@@ -293,11 +298,13 @@ func TestVolumeHandler(t *testing.T) {
 		listFn: func(opts ListOptions) ([]domain.Volume, error) {
 			return []domain.Volume{{ID: 1, BoqItemID: 10}}, nil
 		},
-		findBoqItemsByIDsFn: func(ids []uint) ([]domain.BoqItem, error) {
+	}
+	items := &mockBoqItemRepo{
+		listFn: func(opts boq.ListOptions) ([]domain.BoqItem, error) {
 			return []domain.BoqItem{{ID: 10, WorkItem: "Galian", Unit: "m3"}}, nil
 		},
 	}
-	svc := NewService(nil, repo)
+	svc := NewService(nil, repo, items)
 	handler := NewHandler(svc)
 
 	app := fiber.New()

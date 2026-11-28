@@ -69,13 +69,5 @@ func (r *repository) GetProjectCounts(projectID uint) (ProjectCounts, error) {
 }
 
 func (r *repository) GetBoqItems(projectID uint) ([]domain.BoqItem, error) {
-	var models []model.BoqItem
-	if err := r.db.Where("project_id = ?", projectID).Order("created_at ASC").Find(&models).Error; err != nil {
-		return nil, err
-	}
-	items := make([]domain.BoqItem, len(models))
-	for i := range models {
-		items[i] = *models[i].ToDomain()
-	}
-	return items, nil
+	return NewItemRepository().List(r.db, ListOptions{ProjectID: projectID})
 }

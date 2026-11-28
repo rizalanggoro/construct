@@ -14,12 +14,6 @@ import (
 // Repository combines the shared CRUD contract with volume-specific queries.
 type Repository interface {
 	crud.Repository[domain.Volume, FindOptions, ListOptions]
-
-	FindBoqItemByID(db *gorm.DB, id uint) (*domain.BoqItem, error)
-	FindBoqItemInProject(db *gorm.DB, id, projectID uint) (*domain.BoqItem, error)
-	FindBoqItemsByIDs(db *gorm.DB, ids []uint) ([]domain.BoqItem, error)
-	CreateBoqItem(db *gorm.DB, b *domain.BoqItem) error
-	UpdateBoqItemGroup(db *gorm.DB, id uint, group string) error
 }
 
 type repository struct{}
@@ -102,50 +96,4 @@ func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
 		return false, res.Error
 	}
 	return res.RowsAffected > 0, nil
-}
-
-func (r *repository) FindBoqItemByID(db *gorm.DB, id uint) (*domain.BoqItem, error) {
-	var m model.BoqItem
-	if err := db.First(&m, id).Error; err != nil {
-		return nil, err
-	}
-	return m.ToDomain(), nil
-}
-
-func (r *repository) FindBoqItemInProject(db *gorm.DB, id, projectID uint) (*domain.BoqItem, error) {
-	var m model.BoqItem
-	if err := db.Where("id = ? AND project_id = ?", id, projectID).First(&m).Error; err != nil {
-		return nil, err
-	}
-	return m.ToDomain(), nil
-}
-
-func (r *repository) FindBoqItemsByIDs(db *gorm.DB, ids []uint) ([]domain.BoqItem, error) {
-	if len(ids) == 0 {
-		return nil, nil
-	}
-
-	var models []model.BoqItem
-	if err := db.Where("id IN ?", ids).Find(&models).Error; err != nil {
-		return nil, err
-	}
-
-	items := make([]domain.BoqItem, len(models))
-	for i := range models {
-		items[i] = *models[i].ToDomain()
-	}
-	return items, nil
-}
-
-func (r *repository) CreateBoqItem(db *gorm.DB, b *domain.BoqItem) error {
-	m := model.FromBoqItemDomain(b)
-	if err := db.Create(m).Error; err != nil {
-		return err
-	}
-	*b = *m.ToDomain()
-	return nil
-}
-
-func (r *repository) UpdateBoqItemGroup(db *gorm.DB, id uint, group string) error {
-	return db.Model(&model.BoqItem{}).Where("id = ?", id).Update("item_group", group).Error
 }
