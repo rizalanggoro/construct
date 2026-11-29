@@ -129,8 +129,12 @@ func calculateAndBuild(input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, 
 	return ahsp, items, nil
 }
 
-func (s *Service) List(q string) ([]AhspDTO, error) {
-	ahsps, err := s.repo.List(s.db, ListOptions{Keyword: strings.TrimSpace(q)})
+type ListParams struct {
+	Keyword string
+}
+
+func (s *Service) List(params ListParams) ([]AhspDTO, error) {
+	ahsps, err := s.repo.List(s.db, ListOptions{Keyword: strings.TrimSpace(params.Keyword)})
 	if err != nil {
 		return nil, err
 	}
@@ -142,8 +146,12 @@ func (s *Service) List(q string) ([]AhspDTO, error) {
 	return data, nil
 }
 
-func (s *Service) Get(id uint) (*AhspDetailDTO, error) {
-	a, err := s.repo.FindWithItems(s.db, id)
+type GetParams struct {
+	ID uint
+}
+
+func (s *Service) Get(params GetParams) (*AhspDetailDTO, error) {
+	a, err := s.repo.FindWithItems(s.db, params.ID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrAhspNotFound
@@ -162,7 +170,12 @@ func (s *Service) Get(id uint) (*AhspDetailDTO, error) {
 	}, nil
 }
 
-func (s *Service) Create(input CreateAhspInput) (*AhspDetailDTO, error) {
+type CreateParams struct {
+	Body CreateAhspInput
+}
+
+func (s *Service) Create(params CreateParams) (*AhspDetailDTO, error) {
+	input := params.Body
 	ahsp, items, err := calculateAndBuild(input)
 	if err != nil {
 		return nil, err
@@ -193,7 +206,14 @@ func (s *Service) Create(input CreateAhspInput) (*AhspDetailDTO, error) {
 	}, nil
 }
 
-func (s *Service) Update(id uint, input CreateAhspInput) (*AhspDetailDTO, error) {
+type UpdateParams struct {
+	ID   uint
+	Body CreateAhspInput
+}
+
+func (s *Service) Update(params UpdateParams) (*AhspDetailDTO, error) {
+	input := params.Body
+	id := params.ID
 	ahsp, items, err := calculateAndBuild(input)
 	if err != nil {
 		return nil, err
@@ -233,8 +253,12 @@ func (s *Service) Update(id uint, input CreateAhspInput) (*AhspDetailDTO, error)
 	}, nil
 }
 
-func (s *Service) Delete(id uint) error {
-	deleted, err := s.repo.Delete(s.db, id)
+type DeleteParams struct {
+	ID uint
+}
+
+func (s *Service) Delete(params DeleteParams) error {
+	deleted, err := s.repo.Delete(s.db, params.ID)
 	if err != nil {
 		return err
 	}

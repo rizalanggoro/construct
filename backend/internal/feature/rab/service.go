@@ -43,10 +43,16 @@ func roundHalfUp(val float64) int64 {
 	return int64(math.Floor(val + 0.5))
 }
 
-func (s *Service) GetProjectRab(projectID uint, q string) (*RabResponseDTO, error) {
+type GetProjectRabParams struct {
+	ProjectID uint
+	Keyword   string
+}
+
+func (s *Service) GetProjectRab(params GetProjectRabParams) (*RabResponseDTO, error) {
+	projectID := params.ProjectID
 	items, err := s.repo.List(s.db, ListOptions{
-		ProjectID: projectID,
-		Keyword:   strings.TrimSpace(q),
+		ProjectID: params.ProjectID,
+		Keyword:   strings.TrimSpace(params.Keyword),
 	})
 	if err != nil {
 		return nil, err
@@ -66,7 +72,15 @@ func (s *Service) GetProjectRab(projectID uint, q string) (*RabResponseDTO, erro
 	}, nil
 }
 
-func (s *Service) Create(projectID uint, input CreateRabItemInput) (*RabItemDTO, error) {
+type CreateParams struct {
+	ProjectID uint
+	Body      CreateRabItemInput
+}
+
+func (s *Service) Create(params CreateParams) (*RabItemDTO, error) {
+	input := params.Body
+	projectID := params.ProjectID
+
 	if strings.TrimSpace(input.WorkItem) == "" || strings.TrimSpace(input.Unit) == "" {
 		return nil, ErrRequiredRabField
 	}
@@ -105,7 +119,15 @@ func (s *Service) Create(projectID uint, input CreateRabItemInput) (*RabItemDTO,
 	return &dto, nil
 }
 
-func (s *Service) Update(id uint, input UpdateRabItemInput) (*RabItemDTO, error) {
+type UpdateParams struct {
+	ID   uint
+	Body UpdateRabItemInput
+}
+
+func (s *Service) Update(params UpdateParams) (*RabItemDTO, error) {
+	input := params.Body
+	id := params.ID
+
 	item, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -141,7 +163,13 @@ func (s *Service) Update(id uint, input UpdateRabItemInput) (*RabItemDTO, error)
 	return &dto, nil
 }
 
-func (s *Service) Delete(id uint) error {
+type DeleteParams struct {
+	ID uint
+}
+
+func (s *Service) Delete(params DeleteParams) error {
+	id := params.ID
+
 	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err

@@ -34,7 +34,7 @@ func (h *Handler) GetSummary(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	dto, err := h.svc.GetSummary(projectID)
+	dto, err := h.svc.GetSummary(GetSummaryParams{ProjectID: projectID})
 	if err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")

@@ -25,8 +25,9 @@ func NewHandler(svc *Service) *Handler {
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /boq/summary [get]
 func (h *Handler) ListSummary(c fiber.Ctx) error {
-	q := c.Query("q")
-	data, err := h.svc.ListSummary(q)
+	data, err := h.svc.ListSummary(ListSummaryParams{
+		Keyword: c.Query("q"),
+	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch projects")
 	}
@@ -49,7 +50,9 @@ func (h *Handler) GetProjectBoq(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	dto, err := h.svc.GetProjectBoq(projectID)
+	dto, err := h.svc.GetProjectBoq(GetProjectBoqParams{
+		ProjectID: projectID,
+	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch BOQ items")
 	}

@@ -57,10 +57,10 @@ func TestAuthService_Login(t *testing.T) {
 		}
 
 		svc := NewService(nil, repo)
-		user, token, err := svc.Login(LoginInput{
+		user, token, err := svc.Login(LoginParams{Body: LoginInput{
 			Email:    "admin@musashi.local",
 			Password: "secret123",
-		})
+		}})
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -69,7 +69,7 @@ func TestAuthService_Login(t *testing.T) {
 		}
 
 		// Token should be parsable
-		payload, err := svc.ParseToken(token)
+		payload, err := svc.ParseToken(ParseTokenParams{Token: token})
 		if err != nil {
 			t.Fatalf("failed to parse generated token: %v", err)
 		}
@@ -86,10 +86,10 @@ func TestAuthService_Login(t *testing.T) {
 		}
 
 		svc := NewService(nil, repo)
-		_, _, err := svc.Login(LoginInput{
+		_, _, err := svc.Login(LoginParams{Body: LoginInput{
 			Email:    "unknown@musashi.local",
 			Password: "secret123",
-		})
+		}})
 		if !errors.Is(err, ErrInvalidCredentials) {
 			t.Fatalf("expected ErrInvalidCredentials, got %v", err)
 		}
@@ -103,10 +103,10 @@ func TestAuthService_Login(t *testing.T) {
 		}
 
 		svc := NewService(nil, repo)
-		_, _, err := svc.Login(LoginInput{
+		_, _, err := svc.Login(LoginParams{Body: LoginInput{
 			Email:    "admin@musashi.local",
 			Password: "wrongpassword",
-		})
+		}})
 		if !errors.Is(err, ErrInvalidCredentials) {
 			t.Fatalf("expected ErrInvalidCredentials, got %v", err)
 		}
@@ -117,7 +117,7 @@ func TestAuthService_ParseToken(t *testing.T) {
 	svc := NewService(nil, &mockAuthRepo{})
 
 	t.Run("malformed token", func(t *testing.T) {
-		_, err := svc.ParseToken("not-a-valid-token")
+		_, err := svc.ParseToken(ParseTokenParams{Token: "not-a-valid-token"})
 		if !errors.Is(err, ErrInvalidToken) {
 			t.Errorf("expected ErrInvalidToken, got %v", err)
 		}
@@ -132,7 +132,7 @@ func TestAuthService_ParseToken(t *testing.T) {
 		parts := strings.Split(token, ".")
 		tampered := parts[0] + ".invalidsignature"
 
-		_, err = svc.ParseToken(tampered)
+		_, err = svc.ParseToken(ParseTokenParams{Token: tampered})
 		if !errors.Is(err, ErrInvalidSignature) {
 			t.Errorf("expected ErrInvalidSignature, got %v", err)
 		}
@@ -149,7 +149,7 @@ func TestAuthService_ParseToken(t *testing.T) {
 		encoded := base64URLEncode(bytes)
 		signed := encoded + "." + sign([]byte(encoded))
 
-		_, err := svc.ParseToken(signed)
+		_, err := svc.ParseToken(ParseTokenParams{Token: signed})
 		if !errors.Is(err, ErrTokenExpired) {
 			t.Errorf("expected ErrTokenExpired, got %v", err)
 		}

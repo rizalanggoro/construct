@@ -175,10 +175,15 @@ func calcQuantities(formula, unit string, length, width, height *float64, planne
 	return qty, totalQty
 }
 
-func (s *Service) List(projectID uint, q string) ([]VolumeRowDTO, error) {
+type ListParams struct {
+	ProjectID uint
+	Keyword   string
+}
+
+func (s *Service) List(params ListParams) ([]VolumeRowDTO, error) {
 	volumes, err := s.repo.List(s.db, ListOptions{
-		ProjectID: projectID,
-		Keyword:   strings.TrimSpace(q),
+		ProjectID: params.ProjectID,
+		Keyword:   strings.TrimSpace(params.Keyword),
 	})
 	if err != nil {
 		return nil, err
@@ -215,7 +220,15 @@ func boqItemIDs(volumes []domain.Volume) []uint {
 	return ids
 }
 
-func (s *Service) Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO, error) {
+type CreateParams struct {
+	ProjectID uint
+	Body      CreateVolumeInput
+}
+
+func (s *Service) Create(params CreateParams) (*VolumeRowDTO, error) {
+	input := params.Body
+	projectID := params.ProjectID
+
 	var boqItem domain.BoqItem
 	if input.BoqItemID != nil && *input.BoqItemID != "" {
 		bID, err := utils.ParseID(*input.BoqItemID)
@@ -319,7 +332,15 @@ func (s *Service) Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO
 	return &dto, nil
 }
 
-func (s *Service) Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error) {
+type UpdateParams struct {
+	ID   uint
+	Body UpdateVolumeInput
+}
+
+func (s *Service) Update(params UpdateParams) (*VolumeRowDTO, error) {
+	input := params.Body
+	id := params.ID
+
 	vol, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -407,7 +428,13 @@ func (s *Service) Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error
 	return &dto, nil
 }
 
-func (s *Service) Delete(id uint) error {
+type DeleteParams struct {
+	ID uint
+}
+
+func (s *Service) Delete(params DeleteParams) error {
+	id := params.ID
+
 	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err

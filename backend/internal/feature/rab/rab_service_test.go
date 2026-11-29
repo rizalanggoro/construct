@@ -109,7 +109,7 @@ func TestRabService(t *testing.T) {
 			},
 		}
 		svc := NewService(nil, repo, &mockBoqItemRepo{})
-		res, err := svc.GetProjectRab(1, "")
+		res, err := svc.GetProjectRab(GetProjectRabParams{ProjectID: 1, Keyword: ""})
 		if err != nil || res.TotalRab != "700000" || len(res.Items) != 2 {
 			t.Fatalf("unexpected rab result: %v, total: %s", err, res.TotalRab)
 		}
@@ -119,17 +119,23 @@ func TestRabService(t *testing.T) {
 		svc := NewService(nil, &mockRabRepo{}, &mockBoqItemRepo{})
 
 		// Missing required field
-		_, err := svc.Create(1, CreateRabItemInput{WorkItem: "", Unit: "m3"})
+		_, err := svc.Create(CreateParams{
+			ProjectID: 1,
+			Body:      CreateRabItemInput{WorkItem: "", Unit: "m3"},
+		})
 		if !errors.Is(err, ErrRequiredRabField) {
 			t.Fatalf("expected ErrRequiredRabField, got %v", err)
 		}
 
 		// Success
-		created, err := svc.Create(1, CreateRabItemInput{
-			WorkItem:  "Galian",
-			Unit:      "m3",
-			Volume:    "12.5",
-			UnitPrice: "100000",
+		created, err := svc.Create(CreateParams{
+			ProjectID: 1,
+			Body: CreateRabItemInput{
+				WorkItem:  "Galian",
+				Unit:      "m3",
+				Volume:    "12.5",
+				UnitPrice: "100000",
+			},
 		})
 		if err != nil || created.TotalCost != "1250000" {
 			t.Fatalf("unexpected create: %v, created: %+v", err, created)
@@ -155,22 +161,28 @@ func TestRabService(t *testing.T) {
 		}
 		svc := NewService(nil, repo, items)
 
-		created, err := svc.Create(1, CreateRabItemInput{
-			BoqItemID: ptrString("10"),
-			Group:     "Fallback",
-			WorkItem:  "Galian",
-			Unit:      "m3",
+		created, err := svc.Create(CreateParams{
+			ProjectID: 1,
+			Body: CreateRabItemInput{
+				BoqItemID: ptrString("10"),
+				Group:     "Fallback",
+				WorkItem:  "Galian",
+				Unit:      "m3",
+			},
 		})
 		if err != nil || created.Group != "Pekerjaan Tanah" || repoItem.Group != "Pekerjaan Tanah" {
 			t.Fatalf("unexpected create: %v, created: %+v, repoItem: %+v", err, created, repoItem)
 		}
 
 		// Missing BOQ item leaves the supplied group intact.
-		created, err = svc.Create(1, CreateRabItemInput{
-			BoqItemID: ptrString("99"),
-			Group:     "Fallback",
-			WorkItem:  "Galian",
-			Unit:      "m3",
+		created, err = svc.Create(CreateParams{
+			ProjectID: 1,
+			Body: CreateRabItemInput{
+				BoqItemID: ptrString("99"),
+				Group:     "Fallback",
+				WorkItem:  "Galian",
+				Unit:      "m3",
+			},
 		})
 		if err != nil || created.Group != "Fallback" {
 			t.Fatalf("unexpected create: %v, created: %+v", err, created)
@@ -189,7 +201,7 @@ func TestRabService(t *testing.T) {
 		svc := NewService(nil, repo, &mockBoqItemRepo{})
 
 		// Not found
-		_, err := svc.Update(99, UpdateRabItemInput{})
+		_, err := svc.Update(UpdateParams{ID: 99, Body: UpdateRabItemInput{}})
 		if !errors.Is(err, ErrRabItemNotFound) {
 			t.Fatalf("expected ErrRabItemNotFound, got %v", err)
 		}
@@ -197,9 +209,12 @@ func TestRabService(t *testing.T) {
 		// Success with recalculation
 		newVol := "20"
 		newPrice := "150000"
-		updated, err := svc.Update(1, UpdateRabItemInput{
-			Volume:    &newVol,
-			UnitPrice: &newPrice,
+		updated, err := svc.Update(UpdateParams{
+			ID: 1,
+			Body: UpdateRabItemInput{
+				Volume:    &newVol,
+				UnitPrice: &newPrice,
+			},
 		})
 		if err != nil || updated.TotalCost != "3000000" {
 			t.Fatalf("unexpected update: %v, updated: %+v", err, updated)
@@ -214,10 +229,10 @@ func TestRabService(t *testing.T) {
 		}
 		svc := NewService(nil, repo, &mockBoqItemRepo{})
 
-		if err := svc.Delete(1); err != nil {
+		if err := svc.Delete(DeleteParams{ID: 1}); err != nil {
 			t.Fatalf("expected success, got %v", err)
 		}
-		if err := svc.Delete(99); !errors.Is(err, ErrRabItemNotFound) {
+		if err := svc.Delete(DeleteParams{ID: 99}); !errors.Is(err, ErrRabItemNotFound) {
 			t.Fatalf("expected ErrRabItemNotFound, got %v", err)
 		}
 	})

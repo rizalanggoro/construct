@@ -98,7 +98,7 @@ func TestUnitPriceService(t *testing.T) {
 			},
 		}
 		svc := NewService(nil, repo, newMockCategoryRepo())
-		list, err := svc.List("", "")
+		list, err := svc.List(ListParams{Keyword: "", Category: ""})
 		if err != nil || len(list) != 1 || list[0].Code != "UP-01" {
 			t.Fatalf("unexpected list: %v, list: %+v", err, list)
 		}
@@ -116,37 +116,37 @@ func TestUnitPriceService(t *testing.T) {
 		svc := NewService(nil, repo, newMockCategoryRepo())
 
 		// Required fields (workItem and unit are required)
-		_, err := svc.Create(CreateUnitPriceInput{Code: "UP-01", WorkItem: "", Unit: "m3"})
+		_, err := svc.Create(CreateParams{Body: CreateUnitPriceInput{Code: "UP-01", WorkItem: "", Unit: "m3"}})
 		if !errors.Is(err, ErrRequiredFields) {
 			t.Fatalf("expected ErrRequiredFields, got %v", err)
 		}
 
 		// Duplicate code
-		_, err = svc.Create(CreateUnitPriceInput{Code: "DUP-01", Category: "LABOR", WorkItem: "Item", Unit: "m3"})
+		_, err = svc.Create(CreateParams{Body: CreateUnitPriceInput{Code: "DUP-01", Category: "LABOR", WorkItem: "Item", Unit: "m3"}})
 		if !errors.Is(err, ErrCodeAlreadyExists) {
 			t.Fatalf("expected ErrCodeAlreadyExists, got %v", err)
 		}
 
 		// Auto generate code when code is empty
-		autoCreated, err := svc.Create(CreateUnitPriceInput{
+		autoCreated, err := svc.Create(CreateParams{Body: CreateUnitPriceInput{
 			Code:      "",
 			Category:  "MATERIALS",
 			WorkItem:  "Pasir",
 			Unit:      "m3",
 			UnitPrice: "200000",
-		})
+		}})
 		if err != nil || autoCreated.Code != "MTR-001" {
 			t.Fatalf("expected auto code MTR-001, got %v, err: %v", autoCreated, err)
 		}
 
 		// Success with provided code
-		created, err := svc.Create(CreateUnitPriceInput{
+		created, err := svc.Create(CreateParams{Body: CreateUnitPriceInput{
 			Code:      "UP-NEW",
 			Category:  "LABOR",
 			WorkItem:  "Mandor",
 			Unit:      "OH",
 			UnitPrice: "150000",
-		})
+		}})
 		if err != nil || created.Code != "UP-NEW" {
 			t.Fatalf("unexpected create: %v, created: %+v", err, created)
 		}
@@ -167,14 +167,14 @@ func TestUnitPriceService(t *testing.T) {
 		svc := NewService(nil, repo, newMockCategoryRepo())
 
 		// Not found
-		_, err := svc.Update(99, UpdateUnitPriceInput{})
+		_, err := svc.Update(UpdateParams{ID: 99, Body: UpdateUnitPriceInput{}})
 		if !errors.Is(err, ErrUnitPriceNotFound) {
 			t.Fatalf("expected ErrUnitPriceNotFound, got %v", err)
 		}
 
 		// Duplicate code
 		dup := "EXISTING"
-		_, err = svc.Update(1, UpdateUnitPriceInput{Code: &dup})
+		_, err = svc.Update(UpdateParams{ID: 1, Body: UpdateUnitPriceInput{Code: &dup}})
 		if !errors.Is(err, ErrCodeAlreadyExists) {
 			t.Fatalf("expected ErrCodeAlreadyExists, got %v", err)
 		}
@@ -182,10 +182,10 @@ func TestUnitPriceService(t *testing.T) {
 		// Success update
 		newItem := "Tukang Kayu"
 		newPrice := "120000"
-		updated, err := svc.Update(1, UpdateUnitPriceInput{
+		updated, err := svc.Update(UpdateParams{ID: 1, Body: UpdateUnitPriceInput{
 			WorkItem:  &newItem,
 			UnitPrice: &newPrice,
-		})
+		}})
 		if err != nil || updated.WorkItem != "Tukang Kayu" || updated.UnitPrice != "120000" {
 			t.Fatalf("unexpected update error: %v", err)
 		}
@@ -206,19 +206,19 @@ func TestUnitPriceService(t *testing.T) {
 		svc := NewService(nil, repo, newMockCategoryRepo())
 
 		// In use
-		err := svc.Delete(10)
+		err := svc.Delete(DeleteParams{ID: 10})
 		if !errors.Is(err, ErrReferencedByAhspItem) {
 			t.Fatalf("expected ErrReferencedByAhspItem, got %v", err)
 		}
 
 		// Not found
-		err = svc.Delete(99)
+		err = svc.Delete(DeleteParams{ID: 99})
 		if !errors.Is(err, ErrUnitPriceNotFound) {
 			t.Fatalf("expected ErrUnitPriceNotFound, got %v", err)
 		}
 
 		// Success
-		err = svc.Delete(1)
+		err = svc.Delete(DeleteParams{ID: 1})
 		if err != nil {
 			t.Fatalf("expected success, got %v", err)
 		}

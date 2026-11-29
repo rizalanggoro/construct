@@ -76,27 +76,27 @@ func TestUnitPriceCategoryService(t *testing.T) {
 	repo := newMockRepo()
 	svc := NewService(nil, repo)
 
-	created, err := svc.Create(CreateUnitPriceCategoryInput{Code: " labor ", Name: "Tenaga Kerja", CodePrefix: "lbr"})
+	created, err := svc.Create(CreateParams{Body: CreateUnitPriceCategoryInput{Code: " labor ", Name: "Tenaga Kerja", CodePrefix: "lbr"}})
 	if err != nil || created.Code != "LABOR" || created.CodePrefix != "LBR" || !created.IsActive {
 		t.Fatalf("unexpected create: %+v, err: %v", created, err)
 	}
 
-	if _, err := svc.Create(CreateUnitPriceCategoryInput{Code: "LABOR", Name: "Duplicate"}); !errors.Is(err, ErrCodeAlreadyExists) {
+	if _, err := svc.Create(CreateParams{Body: CreateUnitPriceCategoryInput{Code: "LABOR", Name: "Duplicate"}}); !errors.Is(err, ErrCodeAlreadyExists) {
 		t.Fatalf("expected ErrCodeAlreadyExists, got %v", err)
 	}
 
-	defaultPrefix, err := svc.Create(CreateUnitPriceCategoryInput{Code: "SUBCON", Name: "Subkon"})
+	defaultPrefix, err := svc.Create(CreateParams{Body: CreateUnitPriceCategoryInput{Code: "SUBCON", Name: "Subkon"}})
 	if err != nil || defaultPrefix.CodePrefix != "UP" {
 		t.Fatalf("expected default prefix UP, got %+v, err: %v", defaultPrefix, err)
 	}
 
 	repo.references = 2
-	if err := svc.Delete(1); !errors.Is(err, ErrCategoryInUse) {
+	if err := svc.Delete(DeleteParams{ID: 1}); !errors.Is(err, ErrCategoryInUse) {
 		t.Fatalf("expected ErrCategoryInUse, got %v", err)
 	}
 
 	repo.references = 0
-	if err := svc.Delete(1); err != nil {
+	if err := svc.Delete(DeleteParams{ID: 1}); err != nil {
 		t.Fatalf("expected success, got %v", err)
 	}
 }

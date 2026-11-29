@@ -37,7 +37,7 @@ func (h *Handler) Login(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Email and password are required", nil)
 	}
 
-	user, token, err := h.svc.Login(input)
+	user, token, err := h.svc.Login(LoginParams{Body: input})
 	if err != nil {
 		if errors.Is(err, ErrInvalidCredentials) {
 			return httperr.Unauthorized(c, "Invalid email or password")

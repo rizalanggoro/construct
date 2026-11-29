@@ -31,7 +31,10 @@ func (h *Handler) List(c fiber.Ctx) error {
 	q := c.Query("q")
 	category := c.Query("category")
 
-	data, err := h.svc.List(q, category)
+	data, err := h.svc.List(ListParams{
+		Keyword:  q,
+		Category: category,
+	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch unit prices")
 	}
@@ -57,7 +60,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	dto, err := h.svc.Create(input)
+	dto, err := h.svc.Create(CreateParams{Body: input})
 	if err != nil {
 		if errors.Is(err, ErrRequiredFields) {
 			return httperr.BadRequest(c, err.Error(), nil)
@@ -99,7 +102,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	dto, err := h.svc.Update(id, input)
+	dto, err := h.svc.Update(UpdateParams{ID: id, Body: input})
 	if err != nil {
 		if errors.Is(err, ErrUnitPriceNotFound) {
 			return httperr.NotFound(c, "Unit price not found")
@@ -132,7 +135,7 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid unit price ID", nil)
 	}
 
-	if err := h.svc.Delete(id); err != nil {
+	if err := h.svc.Delete(DeleteParams{ID: id}); err != nil {
 		if errors.Is(err, ErrReferencedByAhspItem) {
 			return httperr.Conflict(c, err.Error())
 		}

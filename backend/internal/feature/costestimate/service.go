@@ -29,7 +29,12 @@ func NewService(
 	}
 }
 
-func (s *Service) GetSummary(projectID uint) (*CostEstimateDTO, error) {
+type GetSummaryParams struct {
+	ProjectID uint
+}
+
+func (s *Service) GetSummary(params GetSummaryParams) (*CostEstimateDTO, error) {
+	projectID := params.ProjectID
 	project, err := s.repo.GetProject(s.db, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

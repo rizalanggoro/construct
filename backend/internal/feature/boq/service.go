@@ -48,8 +48,12 @@ func calculateStatuses(p domain.Project, counts ProjectCounts) (string, string) 
 	return volumeStatus, rabStatus
 }
 
-func (s *Service) ListSummary(q string) ([]BoqProjectSummaryDTO, error) {
-	projects, err := s.repo.ListProjects(s.db, strings.TrimSpace(q))
+type ListSummaryParams struct {
+	Keyword string
+}
+
+func (s *Service) ListSummary(params ListSummaryParams) ([]BoqProjectSummaryDTO, error) {
+	projects, err := s.repo.ListProjects(s.db, strings.TrimSpace(params.Keyword))
 	if err != nil {
 		return nil, err
 	}
@@ -76,8 +80,12 @@ func (s *Service) ListSummary(q string) ([]BoqProjectSummaryDTO, error) {
 	return results, nil
 }
 
-func (s *Service) GetProjectBoq(projectID uint) ([]BoqItemDTO, error) {
-	items, err := s.repo.GetBoqItems(s.db, projectID)
+type GetProjectBoqParams struct {
+	ProjectID uint
+}
+
+func (s *Service) GetProjectBoq(params GetProjectBoqParams) ([]BoqItemDTO, error) {
+	items, err := s.repo.GetBoqItems(s.db, params.ProjectID)
 	if err != nil {
 		return nil, err
 	}

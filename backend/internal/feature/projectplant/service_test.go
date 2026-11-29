@@ -98,17 +98,17 @@ func TestProjectPlantService(t *testing.T) {
 		repo := newMockRepo()
 		svc := NewService(nil, repo)
 
-		created, err := svc.Create(CreateProjectPlantInput{Code: "  Cikarang  ", Name: " Cikarang "})
+		created, err := svc.Create(CreateParams{Body: CreateProjectPlantInput{Code: "  Cikarang  ", Name: " Cikarang "}})
 		if err != nil || created.Code != "Cikarang" || created.Name != "Cikarang" {
 			t.Fatalf("unexpected create result: %+v, err: %v", created, err)
 		}
 
-		_, err = svc.Create(CreateProjectPlantInput{Code: "cikarang", Name: "Duplicate"})
+		_, err = svc.Create(CreateParams{Body: CreateProjectPlantInput{Code: "cikarang", Name: "Duplicate"}})
 		if !errors.Is(err, ErrCodeAlreadyExists) {
 			t.Fatalf("expected ErrCodeAlreadyExists, got %v", err)
 		}
 
-		_, err = svc.Create(CreateProjectPlantInput{Code: " ", Name: "Empty"})
+		_, err = svc.Create(CreateParams{Body: CreateProjectPlantInput{Code: " ", Name: "Empty"}})
 		if !errors.Is(err, ErrRequiredFields) {
 			t.Fatalf("expected ErrRequiredFields, got %v", err)
 		}
@@ -117,14 +117,14 @@ func TestProjectPlantService(t *testing.T) {
 	t.Run("list and filter", func(t *testing.T) {
 		repo := newMockRepo()
 		svc := NewService(nil, repo)
-		if _, err := svc.Create(CreateProjectPlantInput{Code: "Karawang", Name: "Karawang Plant"}); err != nil {
+		if _, err := svc.Create(CreateParams{Body: CreateProjectPlantInput{Code: "Karawang", Name: "Karawang Plant"}}); err != nil {
 			t.Fatal(err)
 		}
-		all, err := svc.List("")
+		all, err := svc.List(ListParams{Keyword: ""})
 		if err != nil || len(all) != 1 {
 			t.Fatalf("unexpected list: %+v, err: %v", all, err)
 		}
-		filtered, err := svc.List("plant")
+		filtered, err := svc.List(ListParams{Keyword: "plant"})
 		if err != nil || len(filtered) != 1 || filtered[0].Code != "Karawang" {
 			t.Fatalf("unexpected filter: %+v, err: %v", filtered, err)
 		}
@@ -133,18 +133,18 @@ func TestProjectPlantService(t *testing.T) {
 	t.Run("update and not found", func(t *testing.T) {
 		repo := newMockRepo()
 		svc := NewService(nil, repo)
-		created, err := svc.Create(CreateProjectPlantInput{Code: "Karawang", Name: "Karawang"})
+		created, err := svc.Create(CreateParams{Body: CreateProjectPlantInput{Code: "Karawang", Name: "Karawang"}})
 		if err != nil {
 			t.Fatal(err)
 		}
 
 		name := "Karawang Plant"
-		updated, err := svc.Update(parseTestID(t, created.ID), UpdateProjectPlantInput{Name: &name})
+		updated, err := svc.Update(UpdateParams{ID: parseTestID(t, created.ID), Body: UpdateProjectPlantInput{Name: &name}})
 		if err != nil || updated.Name != name {
 			t.Fatalf("unexpected update: %+v, err: %v", updated, err)
 		}
 
-		_, err = svc.Update(999, UpdateProjectPlantInput{Name: &name})
+		_, err = svc.Update(UpdateParams{ID: 999, Body: UpdateProjectPlantInput{Name: &name}})
 		if !errors.Is(err, ErrPlantNotFound) {
 			t.Fatalf("expected ErrPlantNotFound, got %v", err)
 		}
@@ -153,21 +153,21 @@ func TestProjectPlantService(t *testing.T) {
 	t.Run("delete guards references", func(t *testing.T) {
 		repo := newMockRepo()
 		svc := NewService(nil, repo)
-		created, err := svc.Create(CreateProjectPlantInput{Code: "Karawang", Name: "Karawang"})
+		created, err := svc.Create(CreateParams{Body: CreateProjectPlantInput{Code: "Karawang", Name: "Karawang"}})
 		if err != nil {
 			t.Fatal(err)
 		}
 
 		repo.references = 1
-		if err := svc.Delete(parseTestID(t, created.ID)); !errors.Is(err, ErrPlantInUse) {
+		if err := svc.Delete(DeleteParams{ID: parseTestID(t, created.ID)}); !errors.Is(err, ErrPlantInUse) {
 			t.Fatalf("expected ErrPlantInUse, got %v", err)
 		}
 
 		repo.references = 0
-		if err := svc.Delete(parseTestID(t, created.ID)); err != nil {
+		if err := svc.Delete(DeleteParams{ID: parseTestID(t, created.ID)}); err != nil {
 			t.Fatalf("unexpected delete error: %v", err)
 		}
-		if err := svc.Delete(parseTestID(t, created.ID)); !errors.Is(err, ErrPlantNotFound) {
+		if err := svc.Delete(DeleteParams{ID: parseTestID(t, created.ID)}); !errors.Is(err, ErrPlantNotFound) {
 			t.Fatalf("expected ErrPlantNotFound, got %v", err)
 		}
 	})

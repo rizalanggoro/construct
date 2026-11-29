@@ -40,8 +40,12 @@ func calcDuration(start, end time.Time) int {
 	return days
 }
 
-func (s *Service) ListByProject(projectID uint) ([]ScheduleDTO, error) {
-	schedules, err := s.repo.List(s.db, ListOptions{ProjectID: projectID})
+type ListByProjectParams struct {
+	ProjectID uint
+}
+
+func (s *Service) ListByProject(params ListByProjectParams) ([]ScheduleDTO, error) {
+	schedules, err := s.repo.List(s.db, ListOptions{ProjectID: params.ProjectID})
 	if err != nil {
 		return nil, err
 	}
@@ -53,7 +57,15 @@ func (s *Service) ListByProject(projectID uint) ([]ScheduleDTO, error) {
 	return data, nil
 }
 
-func (s *Service) Create(projectID uint, input CreateScheduleInput) (*ScheduleDTO, error) {
+type CreateParams struct {
+	ProjectID uint
+	Body      CreateScheduleInput
+}
+
+func (s *Service) Create(params CreateParams) (*ScheduleDTO, error) {
+	projectID := params.ProjectID
+	input := params.Body
+
 	if strings.TrimSpace(input.Code) == "" || strings.TrimSpace(input.WorkItem) == "" || input.StartDate == "" || input.EndDate == "" {
 		return nil, ErrRequiredFields
 	}
@@ -96,7 +108,15 @@ func (s *Service) Create(projectID uint, input CreateScheduleInput) (*ScheduleDT
 	return &dto, nil
 }
 
-func (s *Service) Update(id uint, input UpdateScheduleInput) (*ScheduleDTO, error) {
+type UpdateParams struct {
+	ID   uint
+	Body UpdateScheduleInput
+}
+
+func (s *Service) Update(params UpdateParams) (*ScheduleDTO, error) {
+	id := params.ID
+	input := params.Body
+
 	sched, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -145,7 +165,13 @@ func (s *Service) Update(id uint, input UpdateScheduleInput) (*ScheduleDTO, erro
 	return &dto, nil
 }
 
-func (s *Service) Delete(id uint) error {
+type DeleteParams struct {
+	ID uint
+}
+
+func (s *Service) Delete(params DeleteParams) error {
+	id := params.ID
+
 	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err

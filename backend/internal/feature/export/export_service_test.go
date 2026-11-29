@@ -107,36 +107,36 @@ func TestExportService(t *testing.T) {
 	svc := NewService(nil, repo)
 
 	t.Run("GenerateVolumeExcel success & not found", func(t *testing.T) {
-		name, bytes, err := svc.GenerateVolumeExcel(1)
+		name, bytes, err := svc.GenerateVolumeExcel(GenerateVolumeExcelParams{ProjectID: 1})
 		if err != nil || len(bytes) == 0 || name == "" {
 			t.Fatalf("unexpected excel export: %v, len: %d, name: %s", err, len(bytes), name)
 		}
 
-		_, _, err = svc.GenerateVolumeExcel(99)
+		_, _, err = svc.GenerateVolumeExcel(GenerateVolumeExcelParams{ProjectID: 99})
 		if !errors.Is(err, ErrProjectNotFound) {
 			t.Fatalf("expected ErrProjectNotFound, got %v", err)
 		}
 	})
 
 	t.Run("GenerateRabExcel success & not found", func(t *testing.T) {
-		name, bytes, err := svc.GenerateRabExcel(1)
+		name, bytes, err := svc.GenerateRabExcel(GenerateRabExcelParams{ProjectID: 1})
 		if err != nil || len(bytes) == 0 || name == "" {
 			t.Fatalf("unexpected rab excel export: %v, len: %d", err, len(bytes))
 		}
 
-		_, _, err = svc.GenerateRabExcel(99)
+		_, _, err = svc.GenerateRabExcel(GenerateRabExcelParams{ProjectID: 99})
 		if !errors.Is(err, ErrProjectNotFound) {
 			t.Fatalf("expected ErrProjectNotFound, got %v", err)
 		}
 	})
 
 	t.Run("GenerateRabPdf success & not found", func(t *testing.T) {
-		name, bytes, err := svc.GenerateRabPdf(1)
+		name, bytes, err := svc.GenerateRabPdf(GenerateRabPdfParams{ProjectID: 1})
 		if err != nil || len(bytes) == 0 || name == "" {
 			t.Fatalf("unexpected rab pdf export: %v, len: %d", err, len(bytes))
 		}
 
-		_, _, err = svc.GenerateRabPdf(99)
+		_, _, err = svc.GenerateRabPdf(GenerateRabPdfParams{ProjectID: 99})
 		if !errors.Is(err, ErrProjectNotFound) {
 			t.Fatalf("expected ErrProjectNotFound, got %v", err)
 		}

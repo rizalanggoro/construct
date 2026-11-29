@@ -26,7 +26,9 @@ func NewHandler(svc *Service) *Handler {
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /groups [get]
 func (h *Handler) List(c fiber.Ctx) error {
-	data, err := h.svc.List(c.Query("q"))
+	data, err := h.svc.List(ListParams{
+		Keyword: c.Query("q"),
+	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch groups")
 	}
@@ -50,7 +52,9 @@ func (h *Handler) Create(c fiber.Ctx) error {
 	if err := c.Bind().Body(&input); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
-	dto, err := h.svc.Create(input)
+	dto, err := h.svc.Create(CreateParams{
+		Body: input,
+	})
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrRequiredFields):
@@ -87,7 +91,10 @@ func (h *Handler) Update(c fiber.Ctx) error {
 	if err := c.Bind().Body(&input); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
-	dto, err := h.svc.Update(id, input)
+	dto, err := h.svc.Update(UpdateParams{
+		ID:   id,
+		Body: input,
+	})
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrRequiredFields):
@@ -118,7 +125,7 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid group ID", nil)
 	}
-	if err := h.svc.Delete(id); err != nil {
+	if err := h.svc.Delete(DeleteParams{ID: id}); err != nil {
 		switch {
 		case errors.Is(err, ErrGroupNotFound):
 			return httperr.NotFound(c, err.Error())

@@ -94,7 +94,7 @@ func TestAhspService(t *testing.T) {
 			},
 		}
 		svc := NewService(nil, repo)
-		list, err := svc.List("")
+		list, err := svc.List(ListParams{Keyword: ""})
 		if err != nil || len(list) != 1 || list[0].Code != "AHSP-01" {
 			t.Fatalf("unexpected list: %v, list: %+v", err, list)
 		}
@@ -111,12 +111,12 @@ func TestAhspService(t *testing.T) {
 		}
 		svc := NewService(nil, repo)
 
-		got, err := svc.Get(1)
+		got, err := svc.Get(GetParams{ID: 1})
 		if err != nil || got.Code != "AHSP-01" {
 			t.Fatalf("unexpected get: %v, got: %+v", err, got)
 		}
 
-		_, err = svc.Get(99)
+		_, err = svc.Get(GetParams{ID: 99})
 		if !errors.Is(err, ErrAhspNotFound) {
 			t.Fatalf("expected ErrAhspNotFound, got %v", err)
 		}
@@ -134,23 +134,23 @@ func TestAhspService(t *testing.T) {
 		svc := NewService(nil, repo)
 
 		// Required fields
-		_, err := svc.Create(CreateAhspInput{Code: "", WorkItem: "Item", Unit: "m3"})
+		_, err := svc.Create(CreateParams{Body: CreateAhspInput{Code: "", WorkItem: "Item", Unit: "m3"}})
 		if !errors.Is(err, ErrRequiredFields) {
 			t.Fatalf("expected ErrRequiredFields, got %v", err)
 		}
 
 		// Duplicate code
-		_, err = svc.Create(CreateAhspInput{Code: "EXISTING", WorkItem: "Item", Unit: "m3"})
+		_, err = svc.Create(CreateParams{Body: CreateAhspInput{Code: "EXISTING", WorkItem: "Item", Unit: "m3"}})
 		if !errors.Is(err, ErrCodeAlreadyExists) {
 			t.Fatalf("expected ErrCodeAlreadyExists, got %v", err)
 		}
 
 		// Success
-		created, err := svc.Create(CreateAhspInput{
+		created, err := svc.Create(CreateParams{Body: CreateAhspInput{
 			Code:     "NEW-AHSP",
 			WorkItem: "Pengecatan",
 			Unit:     "m2",
-		})
+		}})
 		if err != nil || created.Code != "NEW-AHSP" {
 			t.Fatalf("unexpected create: %v, created: %+v", err, created)
 		}
@@ -174,19 +174,19 @@ func TestAhspService(t *testing.T) {
 		svc := NewService(nil, repo)
 
 		// Not found
-		_, err := svc.Update(99, CreateAhspInput{Code: "A", WorkItem: "B", Unit: "C"})
+		_, err := svc.Update(UpdateParams{ID: 99, Body: CreateAhspInput{Code: "A", WorkItem: "B", Unit: "C"}})
 		if !errors.Is(err, ErrAhspNotFound) {
 			t.Fatalf("expected ErrAhspNotFound, got %v", err)
 		}
 
 		// Duplicate code
-		_, err = svc.Update(1, CreateAhspInput{Code: "DUP", WorkItem: "B", Unit: "C"})
+		_, err = svc.Update(UpdateParams{ID: 1, Body: CreateAhspInput{Code: "DUP", WorkItem: "B", Unit: "C"}})
 		if !errors.Is(err, ErrCodeAlreadyExists) {
 			t.Fatalf("expected ErrCodeAlreadyExists, got %v", err)
 		}
 
 		// Success update
-		updated, err := svc.Update(1, CreateAhspInput{Code: "UPDATED", WorkItem: "Item 2", Unit: "m3"})
+		updated, err := svc.Update(UpdateParams{ID: 1, Body: CreateAhspInput{Code: "UPDATED", WorkItem: "Item 2", Unit: "m3"}})
 		if err != nil || updated.Code != "UPDATED" {
 			t.Fatalf("unexpected update: %v, updated: %+v", err, updated)
 		}
@@ -200,10 +200,10 @@ func TestAhspService(t *testing.T) {
 		}
 		svc := NewService(nil, repo)
 
-		if err := svc.Delete(1); err != nil {
+		if err := svc.Delete(DeleteParams{ID: 1}); err != nil {
 			t.Fatalf("expected success, got %v", err)
 		}
-		if err := svc.Delete(99); !errors.Is(err, ErrAhspNotFound) {
+		if err := svc.Delete(DeleteParams{ID: 99}); !errors.Is(err, ErrAhspNotFound) {
 			t.Fatalf("expected ErrAhspNotFound, got %v", err)
 		}
 	})

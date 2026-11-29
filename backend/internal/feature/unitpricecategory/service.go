@@ -55,7 +55,12 @@ func normalizePrefix(prefix string) string {
 	return prefix
 }
 
-func (s *Service) Create(input CreateUnitPriceCategoryInput) (*UnitPriceCategoryDTO, error) {
+type CreateParams struct {
+	Body CreateUnitPriceCategoryInput
+}
+
+func (s *Service) Create(params CreateParams) (*UnitPriceCategoryDTO, error) {
+	input := params.Body
 	code := normalizeCode(input.Code)
 	name := strings.TrimSpace(input.Name)
 	if code == "" || name == "" {
@@ -84,7 +89,14 @@ func (s *Service) Create(input CreateUnitPriceCategoryInput) (*UnitPriceCategory
 	return &dto, nil
 }
 
-func (s *Service) Update(id uint, input UpdateUnitPriceCategoryInput) (*UnitPriceCategoryDTO, error) {
+type UpdateParams struct {
+	ID   uint
+	Body UpdateUnitPriceCategoryInput
+}
+
+func (s *Service) Update(params UpdateParams) (*UnitPriceCategoryDTO, error) {
+	input := params.Body
+	id := params.ID
 	c, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -127,7 +139,12 @@ func (s *Service) Update(id uint, input UpdateUnitPriceCategoryInput) (*UnitPric
 	return &dto, nil
 }
 
-func (s *Service) Delete(id uint) error {
+type DeleteParams struct {
+	ID uint
+}
+
+func (s *Service) Delete(params DeleteParams) error {
+	id := params.ID
 	c, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

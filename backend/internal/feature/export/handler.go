@@ -35,7 +35,7 @@ func (h *Handler) VolumeExcel(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	filename, data, err := h.svc.GenerateVolumeExcel(projectID)
+	filename, data, err := h.svc.GenerateVolumeExcel(GenerateVolumeExcelParams{ProjectID: projectID})
 	if err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")
@@ -65,7 +65,7 @@ func (h *Handler) RabExcel(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	filename, data, err := h.svc.GenerateRabExcel(projectID)
+	filename, data, err := h.svc.GenerateRabExcel(GenerateRabExcelParams{ProjectID: projectID})
 	if err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")
@@ -95,7 +95,7 @@ func (h *Handler) RabPdf(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	filename, data, err := h.svc.GenerateRabPdf(projectID)
+	filename, data, err := h.svc.GenerateRabPdf(GenerateRabPdfParams{ProjectID: projectID})
 	if err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")

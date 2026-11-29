@@ -38,10 +38,15 @@ func NewService(
 	}
 }
 
-func (s *Service) List(q, category string) ([]UnitPriceDTO, error) {
+type ListParams struct {
+	Keyword  string
+	Category string
+}
+
+func (s *Service) List(params ListParams) ([]UnitPriceDTO, error) {
 	items, err := s.repo.List(s.db, ListOptions{
-		Keyword:  strings.TrimSpace(q),
-		Category: strings.TrimSpace(category),
+		Keyword:  strings.TrimSpace(params.Keyword),
+		Category: strings.TrimSpace(params.Category),
 	})
 	if err != nil {
 		return nil, err
@@ -65,7 +70,12 @@ func (s *Service) resolveCategory(code string) (*domain.UnitPriceCategoryRecord,
 	return category, nil
 }
 
-func (s *Service) Create(input CreateUnitPriceInput) (*UnitPriceDTO, error) {
+type CreateParams struct {
+	Body CreateUnitPriceInput
+}
+
+func (s *Service) Create(params CreateParams) (*UnitPriceDTO, error) {
+	input := params.Body
 	code := strings.TrimSpace(input.Code)
 	if input.WorkItem == "" || input.Unit == "" {
 		return nil, ErrRequiredFields
@@ -115,7 +125,14 @@ func (s *Service) Create(input CreateUnitPriceInput) (*UnitPriceDTO, error) {
 	return &dto, nil
 }
 
-func (s *Service) Update(id uint, input UpdateUnitPriceInput) (*UnitPriceDTO, error) {
+type UpdateParams struct {
+	ID   uint
+	Body UpdateUnitPriceInput
+}
+
+func (s *Service) Update(params UpdateParams) (*UnitPriceDTO, error) {
+	input := params.Body
+	id := params.ID
 	item, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -163,8 +180,12 @@ func (s *Service) Update(id uint, input UpdateUnitPriceInput) (*UnitPriceDTO, er
 	return &dto, nil
 }
 
-func (s *Service) Delete(id uint) error {
-	count, err := s.repo.CountAhspUsage(s.db, id)
+type DeleteParams struct {
+	ID uint
+}
+
+func (s *Service) Delete(params DeleteParams) error {
+	count, err := s.repo.CountAhspUsage(s.db, params.ID)
 	if err != nil {
 		return err
 	}
@@ -172,7 +193,7 @@ func (s *Service) Delete(id uint) error {
 		return ErrReferencedByAhspItem
 	}
 
-	deleted, err := s.repo.Delete(s.db, id)
+	deleted, err := s.repo.Delete(s.db, params.ID)
 	if err != nil {
 		return err
 	}

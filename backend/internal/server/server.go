@@ -95,12 +95,15 @@ func New(db *gorm.DB, cfg config.Config) *fiber.App {
 	exportHandler := export.NewHandler(export.NewService(db, export.NewRepository()))
 
 	// Auth
+	parseToken := func(token string) (*auth.SessionPayload, error) {
+		return authSvc.ParseToken(auth.ParseTokenParams{Token: token})
+	}
 	api.Post("/auth/login", authHandler.Login)
 	api.Post("/auth/logout", authHandler.Logout)
-	api.Get("/auth/me", utils.AuthMiddleware(authSvc.ParseToken), authHandler.Me)
+	api.Get("/auth/me", utils.AuthMiddleware(parseToken), authHandler.Me)
 
 	// Protected routes
-	authReq := utils.AuthMiddleware(authSvc.ParseToken)
+	authReq := utils.AuthMiddleware(parseToken)
 	adminOnly := utils.RequireRole(domain.RoleAdmin)
 
 	// Groups

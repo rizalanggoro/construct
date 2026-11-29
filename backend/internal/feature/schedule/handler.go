@@ -33,7 +33,9 @@ func (h *Handler) ListByProject(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	data, err := h.svc.ListByProject(projectID)
+	data, err := h.svc.ListByProject(ListByProjectParams{
+		ProjectID: projectID,
+	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch schedules")
 	}
@@ -64,7 +66,10 @@ func (h *Handler) Create(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	dto, err := h.svc.Create(projectID, input)
+	dto, err := h.svc.Create(CreateParams{
+		ProjectID: projectID,
+		Body:      input,
+	})
 	if err != nil {
 		if errors.Is(err, ErrRequiredFields) || errors.Is(err, ErrInvalidDate) {
 			return httperr.BadRequest(c, err.Error(), nil)
@@ -99,7 +104,10 @@ func (h *Handler) Update(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	dto, err := h.svc.Update(id, input)
+	dto, err := h.svc.Update(UpdateParams{
+		ID:   id,
+		Body: input,
+	})
 	if err != nil {
 		if errors.Is(err, ErrScheduleNotFound) {
 			return httperr.NotFound(c, "Schedule not found")
@@ -126,7 +134,7 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid schedule ID", nil)
 	}
 
-	if err := h.svc.Delete(id); err != nil {
+	if err := h.svc.Delete(DeleteParams{ID: id}); err != nil {
 		if errors.Is(err, ErrScheduleNotFound) {
 			return httperr.NotFound(c, "Schedule not found")
 		}

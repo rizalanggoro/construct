@@ -31,9 +31,13 @@ func NewService(
 	}
 }
 
-func (s *Service) List(q string) ([]ProjectPlantDTO, error) {
+type ListParams struct {
+	Keyword string
+}
+
+func (s *Service) List(params ListParams) ([]ProjectPlantDTO, error) {
 	items, err := s.repo.List(s.db, ListOptions{
-		Keyword: strings.TrimSpace(q),
+		Keyword: strings.TrimSpace(params.Keyword),
 	})
 	if err != nil {
 		return nil, err
@@ -45,7 +49,13 @@ func (s *Service) List(q string) ([]ProjectPlantDTO, error) {
 	return data, nil
 }
 
-func (s *Service) Create(input CreateProjectPlantInput) (*ProjectPlantDTO, error) {
+type CreateParams struct {
+	Body CreateProjectPlantInput
+}
+
+func (s *Service) Create(params CreateParams) (*ProjectPlantDTO, error) {
+	input := params.Body
+
 	code := strings.TrimSpace(input.Code)
 	name := strings.TrimSpace(input.Name)
 	if code == "" || name == "" {
@@ -63,7 +73,15 @@ func (s *Service) Create(input CreateProjectPlantInput) (*ProjectPlantDTO, error
 	return &dto, nil
 }
 
-func (s *Service) Update(id uint, input UpdateProjectPlantInput) (*ProjectPlantDTO, error) {
+type UpdateParams struct {
+	ID   uint
+	Body UpdateProjectPlantInput
+}
+
+func (s *Service) Update(params UpdateParams) (*ProjectPlantDTO, error) {
+	input := params.Body
+	id := params.ID
+
 	plant, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -98,7 +116,13 @@ func (s *Service) Update(id uint, input UpdateProjectPlantInput) (*ProjectPlantD
 	return &dto, nil
 }
 
-func (s *Service) Delete(id uint) error {
+type DeleteParams struct {
+	ID uint
+}
+
+func (s *Service) Delete(params DeleteParams) error {
+	id := params.ID
+
 	plant, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

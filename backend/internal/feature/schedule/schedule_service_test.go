@@ -71,7 +71,7 @@ func TestScheduleService(t *testing.T) {
 			},
 		}
 		svc := NewService(nil, repo)
-		list, err := svc.ListByProject(1)
+		list, err := svc.ListByProject(ListByProjectParams{ProjectID: 1})
 		if err != nil || len(list) != 1 || list[0].Code != "SCH-01" {
 			t.Fatalf("unexpected list: %v, list: %+v", err, list)
 		}
@@ -81,30 +81,42 @@ func TestScheduleService(t *testing.T) {
 		svc := NewService(nil, &mockScheduleRepo{})
 
 		// Missing required field
-		_, err := svc.Create(1, CreateScheduleInput{Code: "", WorkItem: "Item"})
+		_, err := svc.Create(CreateParams{
+			ProjectID: 1,
+			Body: CreateScheduleInput{
+				Code:     "",
+				WorkItem: "Item",
+			},
+		})
 		if !errors.Is(err, ErrRequiredFields) {
 			t.Fatalf("expected ErrRequiredFields, got %v", err)
 		}
 
 		// Invalid date format
-		_, err = svc.Create(1, CreateScheduleInput{
-			Code:      "SCH-01",
-			WorkItem:  "Galian",
-			StartDate: "invalid-date",
-			EndDate:   "2026-06-05",
+		_, err = svc.Create(CreateParams{
+			ProjectID: 1,
+			Body: CreateScheduleInput{
+				Code:      "SCH-01",
+				WorkItem:  "Galian",
+				StartDate: "invalid-date",
+				EndDate:   "2026-06-05",
+			},
 		})
 		if !errors.Is(err, ErrInvalidDate) {
 			t.Fatalf("expected ErrInvalidDate, got %v", err)
 		}
 
 		// Success
-		created, err := svc.Create(1, CreateScheduleInput{
-			Code:      "SCH-01",
-			WorkItem:  "Galian",
-			StartDate: "2026-06-01",
-			EndDate:   "2026-06-05",
-			Weight:    "10.5",
-			Progress:  "20",
+		created, err := svc.Create(CreateParams{
+			ProjectID: 1,
+			Body: CreateScheduleInput{
+				Code:      "SCH-01",
+				WorkItem:  "Galian",
+				StartDate: "2026-06-01",
+				EndDate:   "2026-06-05",
+				Weight:    "10.5",
+				Progress:  "20",
+			},
 		})
 		if err != nil || created.Duration != 5 {
 			t.Fatalf("unexpected create result: %v, created: %+v", err, created)
@@ -123,7 +135,10 @@ func TestScheduleService(t *testing.T) {
 		svc := NewService(nil, repo)
 
 		// Not found
-		_, err := svc.Update(99, UpdateScheduleInput{})
+		_, err := svc.Update(UpdateParams{
+			ID:   99,
+			Body: UpdateScheduleInput{},
+		})
 		if !errors.Is(err, ErrScheduleNotFound) {
 			t.Fatalf("expected ErrScheduleNotFound, got %v", err)
 		}
@@ -131,9 +146,12 @@ func TestScheduleService(t *testing.T) {
 		// Success
 		newCode := "NEW-01"
 		newWork := "New Item"
-		updated, err := svc.Update(1, UpdateScheduleInput{
-			Code:     &newCode,
-			WorkItem: &newWork,
+		updated, err := svc.Update(UpdateParams{
+			ID: 1,
+			Body: UpdateScheduleInput{
+				Code:     &newCode,
+				WorkItem: &newWork,
+			},
 		})
 		if err != nil || updated.Code != "NEW-01" || updated.WorkItem != "New Item" {
 			t.Fatalf("unexpected update result: %v, updated: %+v", err, updated)
@@ -148,10 +166,10 @@ func TestScheduleService(t *testing.T) {
 		}
 		svc := NewService(nil, repo)
 
-		if err := svc.Delete(1); err != nil {
+		if err := svc.Delete(DeleteParams{ID: 1}); err != nil {
 			t.Fatalf("expected success, got %v", err)
 		}
-		if err := svc.Delete(99); !errors.Is(err, ErrScheduleNotFound) {
+		if err := svc.Delete(DeleteParams{ID: 99}); !errors.Is(err, ErrScheduleNotFound) {
 			t.Fatalf("expected ErrScheduleNotFound, got %v", err)
 		}
 	})

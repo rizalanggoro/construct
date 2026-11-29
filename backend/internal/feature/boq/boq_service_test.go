@@ -86,7 +86,7 @@ func TestBoqService(t *testing.T) {
 			},
 		}
 		svc := NewService(nil, repo)
-		list, err := svc.ListSummary("")
+		list, err := svc.ListSummary(ListSummaryParams{Keyword: ""})
 		if err != nil || len(list) != 1 || list[0].VolumeStatus != "complete" {
 			t.Fatalf("unexpected summary: %v, list: %+v", err, list)
 		}
@@ -101,7 +101,7 @@ func TestBoqService(t *testing.T) {
 			},
 		}
 		svc := NewService(nil, repo)
-		items, err := svc.GetProjectBoq(1)
+		items, err := svc.GetProjectBoq(GetProjectBoqParams{ProjectID: 1})
 		if err != nil || len(items) != 1 || items[0].WorkItem != "Galian" {
 			t.Fatalf("unexpected boq items: %v, items: %+v", err, items)
 		}

@@ -35,7 +35,10 @@ func (h *Handler) List(c fiber.Ctx) error {
 	}
 
 	q := c.Query("q")
-	data, err := h.svc.List(projectID, q)
+	data, err := h.svc.List(ListParams{
+		ProjectID: projectID,
+		Keyword:   q,
+	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch volume take-offs")
 	}
@@ -66,7 +69,10 @@ func (h *Handler) Create(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	dto, err := h.svc.Create(projectID, input)
+	dto, err := h.svc.Create(CreateParams{
+		ProjectID: projectID,
+		Body:      input,
+	})
 	if err != nil {
 		if errors.Is(err, ErrBoqItemNotFound) {
 			return httperr.NotFound(c, "BOQ item not found")
@@ -104,7 +110,10 @@ func (h *Handler) Update(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	dto, err := h.svc.Update(id, input)
+	dto, err := h.svc.Update(UpdateParams{
+		ID:   id,
+		Body: input,
+	})
 	if err != nil {
 		if errors.Is(err, ErrVolumeNotFound) {
 			return httperr.NotFound(c, "Volume row not found")
@@ -134,7 +143,7 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid volume ID", nil)
 	}
 
-	if err := h.svc.Delete(id); err != nil {
+	if err := h.svc.Delete(DeleteParams{ID: id}); err != nil {
 		if errors.Is(err, ErrVolumeNotFound) {
 			return httperr.NotFound(c, "Volume row not found")
 		}

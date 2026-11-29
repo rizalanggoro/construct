@@ -34,7 +34,7 @@ func (m *mockCostEstimateRepo) GetTotalRab(db *gorm.DB, projectID uint) (int64, 
 func TestCostEstimateService(t *testing.T) {
 	t.Run("project not found", func(t *testing.T) {
 		svc := NewService(nil, &mockCostEstimateRepo{})
-		_, err := svc.GetSummary(99)
+		_, err := svc.GetSummary(GetSummaryParams{ProjectID: 99})
 		if !errors.Is(err, ErrProjectNotFound) {
 			t.Fatalf("expected ErrProjectNotFound, got %v", err)
 		}
@@ -54,7 +54,7 @@ func TestCostEstimateService(t *testing.T) {
 			},
 		}
 		svc := NewService(nil, repo)
-		summary, err := svc.GetSummary(1)
+		summary, err := svc.GetSummary(GetSummaryParams{ProjectID: 1})
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -77,7 +77,7 @@ func TestCostEstimateService(t *testing.T) {
 			},
 		}
 		svc := NewService(nil, repo)
-		summary, err := svc.GetSummary(1)
+		summary, err := svc.GetSummary(GetSummaryParams{ProjectID: 1})
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}

@@ -44,7 +44,12 @@ func formatNumber(n int64) string {
 	return string(out)
 }
 
-func (s *Service) GenerateVolumeExcel(projectID uint) (string, []byte, error) {
+type GenerateVolumeExcelParams struct {
+	ProjectID uint
+}
+
+func (s *Service) GenerateVolumeExcel(params GenerateVolumeExcelParams) (string, []byte, error) {
+	projectID := params.ProjectID
 	project, err := s.repo.GetProject(s.db, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -110,7 +115,12 @@ func (s *Service) GenerateVolumeExcel(projectID uint) (string, []byte, error) {
 	return filename, buf.Bytes(), nil
 }
 
-func (s *Service) GenerateRabExcel(projectID uint) (string, []byte, error) {
+type GenerateRabExcelParams struct {
+	ProjectID uint
+}
+
+func (s *Service) GenerateRabExcel(params GenerateRabExcelParams) (string, []byte, error) {
+	projectID := params.ProjectID
 	project, err := s.repo.GetProject(s.db, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -171,7 +181,12 @@ func (s *Service) GenerateRabExcel(projectID uint) (string, []byte, error) {
 	return filename, buf.Bytes(), nil
 }
 
-func (s *Service) GenerateRabPdf(projectID uint) (string, []byte, error) {
+type GenerateRabPdfParams struct {
+	ProjectID uint
+}
+
+func (s *Service) GenerateRabPdf(params GenerateRabPdfParams) (string, []byte, error) {
+	projectID := params.ProjectID
 	project, err := s.repo.GetProject(s.db, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

@@ -187,7 +187,7 @@ func TestVolumeService(t *testing.T) {
 			},
 		}
 		svc := NewService(nil, repo, items)
-		rows, err := svc.List(1, "")
+		rows, err := svc.List(ListParams{ProjectID: 1, Keyword: ""})
 		if err != nil || len(rows) != 1 || rows[0].WorkItem != "Galian" {
 			t.Fatalf("unexpected rows: %v, rows: %+v", err, rows)
 		}
@@ -206,18 +206,24 @@ func TestVolumeService(t *testing.T) {
 		svc := NewService(nil, repo, items)
 
 		// Non-existent boq item
-		_, err := svc.Create(1, CreateVolumeInput{BoqItemID: strPtr("99")})
+		_, err := svc.Create(CreateParams{
+			ProjectID: 1,
+			Body:      CreateVolumeInput{BoqItemID: strPtr("99")},
+		})
 		if !errors.Is(err, ErrBoqItemNotFound) {
 			t.Fatalf("expected ErrBoqItemNotFound, got %v", err)
 		}
 
 		// Valid boq item
-		created, err := svc.Create(1, CreateVolumeInput{
-			BoqItemID:  strPtr("10"),
-			Length:     strPtr("5"),
-			Width:      strPtr("2"),
-			Height:     strPtr("1"),
-			UnitWeight: "1",
+		created, err := svc.Create(CreateParams{
+			ProjectID: 1,
+			Body: CreateVolumeInput{
+				BoqItemID:  strPtr("10"),
+				Length:     strPtr("5"),
+				Width:      strPtr("2"),
+				Height:     strPtr("1"),
+				UnitWeight: "1",
+			},
 		})
 		if err != nil || created.Quantity != "10.0000" {
 			t.Fatalf("unexpected create: %v, created: %+v", err, created)
@@ -228,16 +234,22 @@ func TestVolumeService(t *testing.T) {
 		svc := NewService(nil, &mockVolumeRepo{}, &mockBoqItemRepo{})
 
 		// Missing required field
-		_, err := svc.Create(1, CreateVolumeInput{WorkItem: "", Unit: "m3"})
+		_, err := svc.Create(CreateParams{
+			ProjectID: 1,
+			Body:      CreateVolumeInput{WorkItem: "", Unit: "m3"},
+		})
 		if !errors.Is(err, ErrRequiredBoqField) {
 			t.Fatalf("expected ErrRequiredBoqField, got %v", err)
 		}
 
 		// Success
-		created, err := svc.Create(1, CreateVolumeInput{
-			WorkItem:      "Pengecoran",
-			Unit:          "m3",
-			PlannedVolume: "25",
+		created, err := svc.Create(CreateParams{
+			ProjectID: 1,
+			Body: CreateVolumeInput{
+				WorkItem:      "Pengecoran",
+				Unit:          "m3",
+				PlannedVolume: "25",
+			},
 		})
 		if err != nil || created.WorkItem != "Pengecoran" {
 			t.Fatalf("unexpected create: %v, created: %+v", err, created)
@@ -261,15 +273,18 @@ func TestVolumeService(t *testing.T) {
 		svc := NewService(nil, repo, items)
 
 		// Not found
-		_, err := svc.Update(99, UpdateVolumeInput{})
+		_, err := svc.Update(UpdateParams{ID: 99, Body: UpdateVolumeInput{}})
 		if !errors.Is(err, ErrVolumeNotFound) {
 			t.Fatalf("expected ErrVolumeNotFound, got %v", err)
 		}
 
 		// Success
 		newDesc := "Updated Desc"
-		updated, err := svc.Update(1, UpdateVolumeInput{
-			Description: &newDesc,
+		updated, err := svc.Update(UpdateParams{
+			ID: 1,
+			Body: UpdateVolumeInput{
+				Description: &newDesc,
+			},
 		})
 		if err != nil || updated.Description != "Updated Desc" {
 			t.Fatalf("unexpected update: %v, updated: %+v", err, updated)
@@ -284,10 +299,10 @@ func TestVolumeService(t *testing.T) {
 		}
 		svc := NewService(nil, repo, &mockBoqItemRepo{})
 
-		if err := svc.Delete(1); err != nil {
+		if err := svc.Delete(DeleteParams{ID: 1}); err != nil {
 			t.Fatalf("expected success, got %v", err)
 		}
-		if err := svc.Delete(99); !errors.Is(err, ErrVolumeNotFound) {
+		if err := svc.Delete(DeleteParams{ID: 99}); !errors.Is(err, ErrVolumeNotFound) {
 			t.Fatalf("expected ErrVolumeNotFound, got %v", err)
 		}
 	})

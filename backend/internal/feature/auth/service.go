@@ -90,7 +90,12 @@ func parseToken(token string) (*SessionPayload, error) {
 	return &payload, nil
 }
 
-func (s *Service) Login(input LoginInput) (*domain.User, string, error) {
+type LoginParams struct {
+	Body LoginInput
+}
+
+func (s *Service) Login(params LoginParams) (*domain.User, string, error) {
+	input := params.Body
 	user, err := s.repo.FindByEmail(s.db, input.Email)
 	if err != nil {
 		return nil, "", ErrInvalidCredentials
@@ -108,6 +113,10 @@ func (s *Service) Login(input LoginInput) (*domain.User, string, error) {
 	return user, token, nil
 }
 
-func (s *Service) ParseToken(token string) (*SessionPayload, error) {
-	return parseToken(token)
+type ParseTokenParams struct {
+	Token string
+}
+
+func (s *Service) ParseToken(params ParseTokenParams) (*SessionPayload, error) {
+	return parseToken(params.Token)
 }

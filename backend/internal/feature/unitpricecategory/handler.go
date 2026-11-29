@@ -50,7 +50,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 	if err := c.Bind().Body(&input); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
-	dto, err := h.svc.Create(input)
+	dto, err := h.svc.Create(CreateParams{Body: input})
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrRequiredFields):
@@ -87,7 +87,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 	if err := c.Bind().Body(&input); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
-	dto, err := h.svc.Update(id, input)
+	dto, err := h.svc.Update(UpdateParams{ID: id, Body: input})
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrRequiredFields):
@@ -118,7 +118,7 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid category ID", nil)
 	}
-	if err := h.svc.Delete(id); err != nil {
+	if err := h.svc.Delete(DeleteParams{ID: id}); err != nil {
 		switch {
 		case errors.Is(err, ErrCategoryNotFound):
 			return httperr.NotFound(c, err.Error())
