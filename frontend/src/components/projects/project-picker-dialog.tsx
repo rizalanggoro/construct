@@ -75,7 +75,7 @@ export function ProjectPickerDialog({
                   variant="ghost"
                   className="w-full justify-start"
                   onClick={() => {
-                    onSelect(p.id);
+                    onSelect(String(p.id));
                     handleOpenChange(false);
                   }}
                 >

@@ -119,6 +119,40 @@ definitions:
     - unit_price
     - unit_price_id
     type: object
+  BoqItem:
+    properties:
+      ahsp_id:
+        type: integer
+      created_at:
+        type: string
+      group:
+        type: string
+      id:
+        type: integer
+      planned_volume:
+        type: number
+      project_id:
+        type: integer
+      unit:
+        type: string
+      updated_at:
+        type: string
+      volumes:
+        items:
+          $ref: '#/definitions/Volume'
+        type: array
+      work_item:
+        type: string
+    required:
+    - created_at
+    - group
+    - id
+    - planned_volume
+    - project_id
+    - unit
+    - updated_at
+    - work_item
+    type: object
   BoqItemDTO:
     properties:
       ahsp_id:
@@ -254,47 +288,6 @@ definitions:
     - code
     - name
     type: object
-  CreateProjectInput:
-    properties:
-      budget:
-        type: string
-      implementation_plan:
-        type: string
-      name:
-        type: string
-      note:
-        type: string
-      plant:
-        type: string
-      progress_bast:
-        type: string
-      progress_construction:
-        type: string
-      progress_drawing:
-        type: string
-      progress_po:
-        type: string
-      progress_ppt:
-        type: string
-      progress_pr:
-        type: string
-      progress_rab:
-        type: string
-      progress_ringi:
-        type: string
-      progress_spb:
-        type: string
-      progress_vendor:
-        type: string
-      section:
-        type: string
-    required:
-    - budget
-    - name
-    - note
-    - plant
-    - section
-    type: object
   CreateProjectPlantInput:
     properties:
       code:
@@ -338,6 +331,54 @@ definitions:
     - unit_price
     - volume
     - work_item
+    type: object
+  CreateReq:
+    properties:
+      budget:
+        type: string
+      implementation_plan:
+        type: string
+      name:
+        type: string
+      note:
+        type: string
+      plant:
+        type: string
+      progress_bast:
+        type: string
+      progress_construction:
+        type: string
+      progress_drawing:
+        type: string
+      progress_po:
+        type: string
+      progress_ppt:
+        type: string
+      progress_pr:
+        type: string
+      progress_rab:
+        type: string
+      progress_ringi:
+        type: string
+      progress_spb:
+        type: string
+      progress_vendor:
+        type: string
+      section:
+        type: string
+    required:
+    - budget
+    - name
+    - note
+    - plant
+    - section
+    type: object
+  CreateRes:
+    properties:
+      data:
+        $ref: '#/definitions/Project'
+    required:
+    - data
     type: object
   CreateScheduleInput:
     properties:
@@ -446,6 +487,13 @@ definitions:
     - unit_weight
     - work_item
     type: object
+  DeleteRes:
+    properties:
+      message:
+        type: string
+    required:
+    - message
+    type: object
   ErrorDetail:
     properties:
       code:
@@ -466,6 +514,13 @@ definitions:
         $ref: '#/definitions/ErrorDetail'
     required:
     - error
+    type: object
+  GetRes:
+    properties:
+      data:
+        $ref: '#/definitions/Project'
+    required:
+    - data
     type: object
   GroupDTO:
     properties:
@@ -495,6 +550,24 @@ definitions:
     - database
     - status
     type: object
+  ListRes:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/Project'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    required:
+    - data
+    - page
+    - page_size
+    - total
+    type: object
   LoginInput:
     properties:
       email:
@@ -505,27 +578,26 @@ definitions:
     - email
     - password
     type: object
-  PaginationMeta:
-    properties:
-      page:
-        type: integer
-      per_page:
-        type: integer
-      total:
-        type: integer
-    required:
-    - page
-    - per_page
-    - total
-    type: object
+  ProgressStatus:
+    enum:
+    - pending
+    - done
+    type: string
+    x-enum-varnames:
+    - ProgressPending
+    - ProgressDone
   Project:
     properties:
+      boq_items:
+        items:
+          $ref: '#/definitions/BoqItem'
+        type: array
       budget:
-        type: string
+        type: integer
       created_at:
         type: string
       id:
-        type: string
+        type: integer
       implementation_plan:
         type: string
       name:
@@ -535,29 +607,37 @@ definitions:
       plant:
         type: string
       progress_bast:
-        type: string
+        $ref: '#/definitions/ProgressStatus'
       progress_construction:
-        type: string
+        $ref: '#/definitions/ProgressStatus'
       progress_drawing:
-        type: string
+        $ref: '#/definitions/ProgressStatus'
       progress_po:
-        type: string
+        $ref: '#/definitions/ProgressStatus'
       progress_ppt:
-        type: string
+        $ref: '#/definitions/ProgressStatus'
       progress_pr:
-        type: string
+        $ref: '#/definitions/ProgressStatus'
       progress_rab:
-        type: string
+        $ref: '#/definitions/ProgressStatus'
       progress_ringi:
-        type: string
+        $ref: '#/definitions/ProgressStatus'
       progress_spb:
-        type: string
+        $ref: '#/definitions/ProgressStatus'
       progress_vendor:
-        type: string
+        $ref: '#/definitions/ProgressStatus'
+      rab_items:
+        items:
+          $ref: '#/definitions/RabItem'
+        type: array
+      schedules:
+        items:
+          $ref: '#/definitions/Schedule'
+        type: array
       section:
         type: string
       status:
-        type: string
+        $ref: '#/definitions/ProjectStatus'
       updated_at:
         type: string
     required:
@@ -581,18 +661,6 @@ definitions:
     - section
     - status
     - updated_at
-    type: object
-  ProjectListResponse:
-    properties:
-      data:
-        items:
-          $ref: '#/definitions/Project'
-        type: array
-      meta:
-        $ref: '#/definitions/PaginationMeta'
-    required:
-    - data
-    - meta
     type: object
   ProjectPlantDTO:
     properties:
@@ -619,6 +687,54 @@ definitions:
     - code
     - id
     - name
+    type: object
+  ProjectStatus:
+    enum:
+    - planning
+    - on_going
+    - completed
+    - cancelled
+    type: string
+    x-enum-varnames:
+    - ProjectStatusPlanning
+    - ProjectStatusOnGoing
+    - ProjectStatusCompleted
+    - ProjectStatusCancelled
+  RabItem:
+    properties:
+      boq_item_id:
+        type: integer
+      created_at:
+        type: string
+      group:
+        type: string
+      id:
+        type: integer
+      project_id:
+        type: integer
+      total_cost:
+        type: integer
+      unit:
+        type: string
+      unit_price:
+        type: integer
+      updated_at:
+        type: string
+      volume:
+        type: number
+      work_item:
+        type: string
+    required:
+    - created_at
+    - group
+    - id
+    - project_id
+    - total_cost
+    - unit
+    - unit_price
+    - updated_at
+    - volume
+    - work_item
     type: object
   RabItemDTO:
     properties:
@@ -666,6 +782,46 @@ definitions:
     - project_id
     - total_rab
     type: object
+  Schedule:
+    properties:
+      code:
+        type: string
+      created_at:
+        type: string
+      duration:
+        type: integer
+      end_date:
+        type: string
+      id:
+        type: integer
+      progress:
+        type: number
+      project_id:
+        type: integer
+      start_date:
+        type: string
+      status:
+        $ref: '#/definitions/ScheduleStatus'
+      updated_at:
+        type: string
+      weight:
+        type: number
+      work_item:
+        type: string
+    required:
+    - code
+    - created_at
+    - duration
+    - end_date
+    - id
+    - progress
+    - project_id
+    - start_date
+    - status
+    - updated_at
+    - weight
+    - work_item
+    type: object
   ScheduleDTO:
     properties:
       code:
@@ -700,6 +856,18 @@ definitions:
     - weight
     - work_item
     type: object
+  ScheduleStatus:
+    enum:
+    - planning
+    - on_going
+    - done
+    - late
+    type: string
+    x-enum-varnames:
+    - SchedulePlanning
+    - ScheduleOnGoing
+    - ScheduleDone
+    - ScheduleLate
   UnitPriceCategoryDTO:
     properties:
       code:
@@ -756,7 +924,38 @@ definitions:
         example: Pekerjaan Finishing
         type: string
     type: object
-  UpdateProjectInput:
+  UpdateProjectPlantInput:
+    properties:
+      code:
+        example: Cikarang
+        type: string
+      name:
+        example: Cikarang
+        type: string
+    type: object
+  UpdateProjectSectionInput:
+    properties:
+      code:
+        example: GA Building
+        type: string
+      name:
+        example: GA Building
+        type: string
+    type: object
+  UpdateRabItemInput:
+    properties:
+      group:
+        type: string
+      unit:
+        type: string
+      unit_price:
+        type: string
+      volume:
+        type: string
+      work_item:
+        type: string
+    type: object
+  UpdateReq:
     properties:
       budget:
         type: string
@@ -793,36 +992,12 @@ definitions:
       status:
         type: string
     type: object
-  UpdateProjectPlantInput:
+  UpdateRes:
     properties:
-      code:
-        example: Cikarang
-        type: string
-      name:
-        example: Cikarang
-        type: string
-    type: object
-  UpdateProjectSectionInput:
-    properties:
-      code:
-        example: GA Building
-        type: string
-      name:
-        example: GA Building
-        type: string
-    type: object
-  UpdateRabItemInput:
-    properties:
-      group:
-        type: string
-      unit:
-        type: string
-      unit_price:
-        type: string
-      volume:
-        type: string
-      work_item:
-        type: string
+      data:
+        $ref: '#/definitions/Project'
+    required:
+    - data
     type: object
   UpdateScheduleInput:
     properties:
@@ -921,6 +1096,49 @@ definitions:
     x-enum-varnames:
     - RoleAdmin
     - RoleStaff
+  Volume:
+    properties:
+      boq_item_id:
+        type: integer
+      created_at:
+        type: string
+      date:
+        type: string
+      description:
+        type: string
+      formula:
+        type: string
+      height:
+        type: number
+      id:
+        type: integer
+      length:
+        type: number
+      quantity:
+        type: number
+      total_quantity:
+        type: number
+      unit_weight:
+        type: number
+      updated_at:
+        type: string
+      width:
+        type: number
+    required:
+    - boq_item_id
+    - created_at
+    - date
+    - description
+    - formula
+    - height
+    - id
+    - length
+    - quantity
+    - total_quantity
+    - unit_weight
+    - updated_at
+    - width
+    type: object
   VolumeRowDTO:
     properties:
       boq_item_id:
@@ -1623,7 +1841,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ProjectListResponse'
+            $ref: '#/definitions/ListRes'
         "500":
           description: Internal Server Error
           schema:
@@ -1641,14 +1859,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/CreateProjectInput'
+          $ref: '#/definitions/CreateReq'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/Project'
+            $ref: '#/definitions/CreateRes'
         "400":
           description: Bad Request
           schema:
@@ -1674,8 +1892,10 @@ paths:
         required: true
         type: string
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DeleteRes'
         "400":
           description: Bad Request
           schema:
@@ -1705,7 +1925,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/Project'
+            $ref: '#/definitions/GetRes'
         "400":
           description: Bad Request
           schema:
@@ -1736,14 +1956,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/UpdateProjectInput'
+          $ref: '#/definitions/UpdateReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/Project'
+            $ref: '#/definitions/UpdateRes'
         "400":
           description: Bad Request
           schema:

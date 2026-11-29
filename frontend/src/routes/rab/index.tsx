@@ -94,11 +94,11 @@ function RabPage() {
     ...listGroupsOptions(),
   });
   const projectItems = projects.map((p) => ({
-    value: p.id,
+    value: String(p.id),
     label: `${p.name} ${p.section ? `(${p.section})` : ""}`,
   }));
   const activeProjectId =
-    projectId || (projects.length > 0 ? projects[0].id : "");
+    projectId || (projects.length > 0 ? String(projects[0].id) : "");
 
   // Fetch RAB items & total
   const { data: rabData, isLoading } = useQuery({

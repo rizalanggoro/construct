@@ -83,7 +83,7 @@ function VolumeNewPage() {
   })
 
   // Default projectId from search query or first project
-  const initialProjectId = searchParams.projectId || (projects.length > 0 ? projects[0].id : '')
+  const initialProjectId = searchParams.projectId || (projects.length > 0 ? String(projects[0].id) : '')
 
   // React Hook Form with Zod validation
   const {
@@ -126,7 +126,7 @@ function VolumeNewPage() {
   const unitWeight = watch('unitWeight')
   const plannedVolume = watch('plannedVolume')
 
-  const activeProject = projects.find((p) => p.id === activeProjectId)
+  const activeProject = projects.find((p) => String(p.id) === activeProjectId)
 
   // Fetch existing BoQ items of this project
   const { data: projectBoqItems = [] } = useQuery({
@@ -142,7 +142,7 @@ function VolumeNewPage() {
   const projectItems = useMemo(
     () =>
       projects.map((p) => ({
-        value: p.id,
+        value: String(p.id),
         label: `${p.name} (${p.plant} - ${p.section})`,
       })),
     [projects]

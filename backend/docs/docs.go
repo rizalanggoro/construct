@@ -995,7 +995,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ProjectListResponse"
+                            "$ref": "#/definitions/ListRes"
                         }
                     },
                     "500": {
@@ -1025,7 +1025,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/CreateProjectInput"
+                            "$ref": "#/definitions/CreateReq"
                         }
                     }
                 ],
@@ -1033,7 +1033,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/Project"
+                            "$ref": "#/definitions/CreateRes"
                         }
                     },
                     "400": {
@@ -1080,7 +1080,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/Project"
+                            "$ref": "#/definitions/GetRes"
                         }
                     },
                     "400": {
@@ -1129,7 +1129,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/UpdateProjectInput"
+                            "$ref": "#/definitions/UpdateReq"
                         }
                     }
                 ],
@@ -1137,7 +1137,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/Project"
+                            "$ref": "#/definitions/UpdateRes"
                         }
                     },
                     "400": {
@@ -1182,8 +1182,11 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No Content"
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DeleteRes"
+                        }
                     },
                     "400": {
                         "description": "Bad Request",
@@ -2572,6 +2575,54 @@ const docTemplate = `{
                 }
             }
         },
+        "BoqItem": {
+            "type": "object",
+            "required": [
+                "created_at",
+                "group",
+                "id",
+                "planned_volume",
+                "project_id",
+                "unit",
+                "updated_at",
+                "work_item"
+            ],
+            "properties": {
+                "ahsp_id": {
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "group": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "planned_volume": {
+                    "type": "number"
+                },
+                "project_id": {
+                    "type": "integer"
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "volumes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/Volume"
+                    }
+                },
+                "work_item": {
+                    "type": "string"
+                }
+            }
+        },
         "BoqItemDTO": {
             "type": "object",
             "required": [
@@ -2762,66 +2813,6 @@ const docTemplate = `{
                 }
             }
         },
-        "CreateProjectInput": {
-            "type": "object",
-            "required": [
-                "budget",
-                "name",
-                "note",
-                "plant",
-                "section"
-            ],
-            "properties": {
-                "budget": {
-                    "type": "string"
-                },
-                "implementation_plan": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "note": {
-                    "type": "string"
-                },
-                "plant": {
-                    "type": "string"
-                },
-                "progress_bast": {
-                    "type": "string"
-                },
-                "progress_construction": {
-                    "type": "string"
-                },
-                "progress_drawing": {
-                    "type": "string"
-                },
-                "progress_po": {
-                    "type": "string"
-                },
-                "progress_ppt": {
-                    "type": "string"
-                },
-                "progress_pr": {
-                    "type": "string"
-                },
-                "progress_rab": {
-                    "type": "string"
-                },
-                "progress_ringi": {
-                    "type": "string"
-                },
-                "progress_spb": {
-                    "type": "string"
-                },
-                "progress_vendor": {
-                    "type": "string"
-                },
-                "section": {
-                    "type": "string"
-                }
-            }
-        },
         "CreateProjectPlantInput": {
             "type": "object",
             "required": [
@@ -2882,6 +2873,77 @@ const docTemplate = `{
                 },
                 "work_item": {
                     "type": "string"
+                }
+            }
+        },
+        "CreateReq": {
+            "type": "object",
+            "required": [
+                "budget",
+                "name",
+                "note",
+                "plant",
+                "section"
+            ],
+            "properties": {
+                "budget": {
+                    "type": "string"
+                },
+                "implementation_plan": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "plant": {
+                    "type": "string"
+                },
+                "progress_bast": {
+                    "type": "string"
+                },
+                "progress_construction": {
+                    "type": "string"
+                },
+                "progress_drawing": {
+                    "type": "string"
+                },
+                "progress_po": {
+                    "type": "string"
+                },
+                "progress_ppt": {
+                    "type": "string"
+                },
+                "progress_pr": {
+                    "type": "string"
+                },
+                "progress_rab": {
+                    "type": "string"
+                },
+                "progress_ringi": {
+                    "type": "string"
+                },
+                "progress_spb": {
+                    "type": "string"
+                },
+                "progress_vendor": {
+                    "type": "string"
+                },
+                "section": {
+                    "type": "string"
+                }
+            }
+        },
+        "CreateRes": {
+            "type": "object",
+            "required": [
+                "data"
+            ],
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/Project"
                 }
             }
         },
@@ -3036,6 +3098,17 @@ const docTemplate = `{
                 }
             }
         },
+        "DeleteRes": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
         "ErrorDetail": {
             "type": "object",
             "required": [
@@ -3065,6 +3138,17 @@ const docTemplate = `{
             "properties": {
                 "error": {
                     "$ref": "#/definitions/ErrorDetail"
+                }
+            }
+        },
+        "GetRes": {
+            "type": "object",
+            "required": [
+                "data"
+            ],
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/Project"
                 }
             }
         },
@@ -3108,6 +3192,32 @@ const docTemplate = `{
                 }
             }
         },
+        "ListRes": {
+            "type": "object",
+            "required": [
+                "data",
+                "page",
+                "page_size",
+                "total"
+            ],
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/Project"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "LoginInput": {
             "type": "object",
             "required": [
@@ -3123,24 +3233,16 @@ const docTemplate = `{
                 }
             }
         },
-        "PaginationMeta": {
-            "type": "object",
-            "required": [
-                "page",
-                "per_page",
-                "total"
+        "ProgressStatus": {
+            "type": "string",
+            "enum": [
+                "pending",
+                "done"
             ],
-            "properties": {
-                "page": {
-                    "type": "integer"
-                },
-                "per_page": {
-                    "type": "integer"
-                },
-                "total": {
-                    "type": "integer"
-                }
-            }
+            "x-enum-varnames": [
+                "ProgressPending",
+                "ProgressDone"
+            ]
         },
         "Project": {
             "type": "object",
@@ -3167,14 +3269,20 @@ const docTemplate = `{
                 "updated_at"
             ],
             "properties": {
+                "boq_items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/BoqItem"
+                    }
+                },
                 "budget": {
-                    "type": "string"
+                    "type": "integer"
                 },
                 "created_at": {
                     "type": "string"
                 },
                 "id": {
-                    "type": "string"
+                    "type": "integer"
                 },
                 "implementation_plan": {
                     "type": "string"
@@ -3189,61 +3297,55 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "progress_bast": {
-                    "type": "string"
+                    "$ref": "#/definitions/ProgressStatus"
                 },
                 "progress_construction": {
-                    "type": "string"
+                    "$ref": "#/definitions/ProgressStatus"
                 },
                 "progress_drawing": {
-                    "type": "string"
+                    "$ref": "#/definitions/ProgressStatus"
                 },
                 "progress_po": {
-                    "type": "string"
+                    "$ref": "#/definitions/ProgressStatus"
                 },
                 "progress_ppt": {
-                    "type": "string"
+                    "$ref": "#/definitions/ProgressStatus"
                 },
                 "progress_pr": {
-                    "type": "string"
+                    "$ref": "#/definitions/ProgressStatus"
                 },
                 "progress_rab": {
-                    "type": "string"
+                    "$ref": "#/definitions/ProgressStatus"
                 },
                 "progress_ringi": {
-                    "type": "string"
+                    "$ref": "#/definitions/ProgressStatus"
                 },
                 "progress_spb": {
-                    "type": "string"
+                    "$ref": "#/definitions/ProgressStatus"
                 },
                 "progress_vendor": {
-                    "type": "string"
+                    "$ref": "#/definitions/ProgressStatus"
+                },
+                "rab_items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/RabItem"
+                    }
+                },
+                "schedules": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/Schedule"
+                    }
                 },
                 "section": {
                     "type": "string"
                 },
                 "status": {
-                    "type": "string"
+                    "$ref": "#/definitions/ProjectStatus"
                 },
                 "updated_at": {
                     "type": "string"
-                }
-            }
-        },
-        "ProjectListResponse": {
-            "type": "object",
-            "required": [
-                "data",
-                "meta"
-            ],
-            "properties": {
-                "data": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/Project"
-                    }
-                },
-                "meta": {
-                    "$ref": "#/definitions/PaginationMeta"
                 }
             }
         },
@@ -3281,6 +3383,71 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "ProjectStatus": {
+            "type": "string",
+            "enum": [
+                "planning",
+                "on_going",
+                "completed",
+                "cancelled"
+            ],
+            "x-enum-varnames": [
+                "ProjectStatusPlanning",
+                "ProjectStatusOnGoing",
+                "ProjectStatusCompleted",
+                "ProjectStatusCancelled"
+            ]
+        },
+        "RabItem": {
+            "type": "object",
+            "required": [
+                "created_at",
+                "group",
+                "id",
+                "project_id",
+                "total_cost",
+                "unit",
+                "unit_price",
+                "updated_at",
+                "volume",
+                "work_item"
+            ],
+            "properties": {
+                "boq_item_id": {
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "group": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "project_id": {
+                    "type": "integer"
+                },
+                "total_cost": {
+                    "type": "integer"
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "unit_price": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "volume": {
+                    "type": "number"
+                },
+                "work_item": {
                     "type": "string"
                 }
             }
@@ -3350,6 +3517,61 @@ const docTemplate = `{
                 }
             }
         },
+        "Schedule": {
+            "type": "object",
+            "required": [
+                "code",
+                "created_at",
+                "duration",
+                "end_date",
+                "id",
+                "progress",
+                "project_id",
+                "start_date",
+                "status",
+                "updated_at",
+                "weight",
+                "work_item"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "duration": {
+                    "type": "integer"
+                },
+                "end_date": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "progress": {
+                    "type": "number"
+                },
+                "project_id": {
+                    "type": "integer"
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/ScheduleStatus"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "weight": {
+                    "type": "number"
+                },
+                "work_item": {
+                    "type": "string"
+                }
+            }
+        },
         "ScheduleDTO": {
             "type": "object",
             "required": [
@@ -3396,6 +3618,21 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
+        },
+        "ScheduleStatus": {
+            "type": "string",
+            "enum": [
+                "planning",
+                "on_going",
+                "done",
+                "late"
+            ],
+            "x-enum-varnames": [
+                "SchedulePlanning",
+                "ScheduleOnGoing",
+                "ScheduleDone",
+                "ScheduleLate"
+            ]
         },
         "UnitPriceCategoryDTO": {
             "type": "object",
@@ -3476,7 +3713,53 @@ const docTemplate = `{
                 }
             }
         },
-        "UpdateProjectInput": {
+        "UpdateProjectPlantInput": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "Cikarang"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Cikarang"
+                }
+            }
+        },
+        "UpdateProjectSectionInput": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "GA Building"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "GA Building"
+                }
+            }
+        },
+        "UpdateRabItemInput": {
+            "type": "object",
+            "properties": {
+                "group": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "unit_price": {
+                    "type": "string"
+                },
+                "volume": {
+                    "type": "string"
+                },
+                "work_item": {
+                    "type": "string"
+                }
+            }
+        },
+        "UpdateReq": {
             "type": "object",
             "properties": {
                 "budget": {
@@ -3532,49 +3815,14 @@ const docTemplate = `{
                 }
             }
         },
-        "UpdateProjectPlantInput": {
+        "UpdateRes": {
             "type": "object",
+            "required": [
+                "data"
+            ],
             "properties": {
-                "code": {
-                    "type": "string",
-                    "example": "Cikarang"
-                },
-                "name": {
-                    "type": "string",
-                    "example": "Cikarang"
-                }
-            }
-        },
-        "UpdateProjectSectionInput": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "type": "string",
-                    "example": "GA Building"
-                },
-                "name": {
-                    "type": "string",
-                    "example": "GA Building"
-                }
-            }
-        },
-        "UpdateRabItemInput": {
-            "type": "object",
-            "properties": {
-                "group": {
-                    "type": "string"
-                },
-                "unit": {
-                    "type": "string"
-                },
-                "unit_price": {
-                    "type": "string"
-                },
-                "volume": {
-                    "type": "string"
-                },
-                "work_item": {
-                    "type": "string"
+                "data": {
+                    "$ref": "#/definitions/Project"
                 }
             }
         },
@@ -3720,6 +3968,65 @@ const docTemplate = `{
                 "RoleAdmin",
                 "RoleStaff"
             ]
+        },
+        "Volume": {
+            "type": "object",
+            "required": [
+                "boq_item_id",
+                "created_at",
+                "date",
+                "description",
+                "formula",
+                "height",
+                "id",
+                "length",
+                "quantity",
+                "total_quantity",
+                "unit_weight",
+                "updated_at",
+                "width"
+            ],
+            "properties": {
+                "boq_item_id": {
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "formula": {
+                    "type": "string"
+                },
+                "height": {
+                    "type": "number"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "length": {
+                    "type": "number"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "total_quantity": {
+                    "type": "number"
+                },
+                "unit_weight": {
+                    "type": "number"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "width": {
+                    "type": "number"
+                }
+            }
         },
         "VolumeRowDTO": {
             "type": "object",

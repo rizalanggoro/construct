@@ -36,7 +36,7 @@ export function DeleteProjectDialog({
     if (!project) return;
     setErrorMessage("");
     try {
-      await deleteMut.mutateAsync({ path: { id: project.id } });
+      await deleteMut.mutateAsync({ path: { id: String(project.id) } });
       await queryClient.invalidateQueries();
       onOpenChange(false);
       onDeleted?.();

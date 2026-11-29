@@ -48,6 +48,19 @@ export type AhspItemDto = {
     unit_price_id: string;
 };
 
+export type BoqItem = {
+    ahsp_id?: number;
+    created_at: string;
+    group: string;
+    id: number;
+    planned_volume: number;
+    project_id: number;
+    unit: string;
+    updated_at: string;
+    volumes?: Array<Volume>;
+    work_item: string;
+};
+
 export type BoqItemDto = {
     ahsp_id: string;
     group: string;
@@ -102,7 +115,26 @@ export type CreateGroupInput = {
     name: string;
 };
 
-export type CreateProjectInput = {
+export type CreateProjectPlantInput = {
+    code: string;
+    name: string;
+};
+
+export type CreateProjectSectionInput = {
+    code: string;
+    name: string;
+};
+
+export type CreateRabItemInput = {
+    boq_item_id?: string;
+    group?: string;
+    unit: string;
+    unit_price: string;
+    volume: string;
+    work_item: string;
+};
+
+export type CreateReq = {
     budget: string;
     implementation_plan?: string;
     name: string;
@@ -121,23 +153,8 @@ export type CreateProjectInput = {
     section: string;
 };
 
-export type CreateProjectPlantInput = {
-    code: string;
-    name: string;
-};
-
-export type CreateProjectSectionInput = {
-    code: string;
-    name: string;
-};
-
-export type CreateRabItemInput = {
-    boq_item_id?: string;
-    group?: string;
-    unit: string;
-    unit_price: string;
-    volume: string;
-    work_item: string;
+export type CreateRes = {
+    data: Project;
 };
 
 export type CreateScheduleInput = {
@@ -184,6 +201,10 @@ export type CreateVolumeInput = {
     work_item: string;
 };
 
+export type DeleteRes = {
+    message: string;
+};
+
 export type ErrorDetail = {
     code: string;
     fields?: {
@@ -194,6 +215,10 @@ export type ErrorDetail = {
 
 export type ErrorResponse = {
     error: ErrorDetail;
+};
+
+export type GetRes = {
+    data: Project;
 };
 
 export type GroupDto = {
@@ -208,43 +233,44 @@ export type HealthResponse = {
     time?: string;
 };
 
+export type ListRes = {
+    data: Array<Project>;
+    page: number;
+    page_size: number;
+    total: number;
+};
+
 export type LoginInput = {
     email: string;
     password: string;
 };
 
-export type PaginationMeta = {
-    page: number;
-    per_page: number;
-    total: number;
-};
+export type ProgressStatus = 'pending' | 'done';
 
 export type Project = {
-    budget: string;
+    boq_items?: Array<BoqItem>;
+    budget: number;
     created_at: string;
-    id: string;
+    id: number;
     implementation_plan: string;
     name: string;
     note: string;
     plant: string;
-    progress_bast: string;
-    progress_construction: string;
-    progress_drawing: string;
-    progress_po: string;
-    progress_ppt: string;
-    progress_pr: string;
-    progress_rab: string;
-    progress_ringi: string;
-    progress_spb: string;
-    progress_vendor: string;
+    progress_bast: ProgressStatus;
+    progress_construction: ProgressStatus;
+    progress_drawing: ProgressStatus;
+    progress_po: ProgressStatus;
+    progress_ppt: ProgressStatus;
+    progress_pr: ProgressStatus;
+    progress_rab: ProgressStatus;
+    progress_ringi: ProgressStatus;
+    progress_spb: ProgressStatus;
+    progress_vendor: ProgressStatus;
+    rab_items?: Array<RabItem>;
+    schedules?: Array<Schedule>;
     section: string;
-    status: string;
+    status: ProjectStatus;
     updated_at: string;
-};
-
-export type ProjectListResponse = {
-    data: Array<Project>;
-    meta: PaginationMeta;
 };
 
 export type ProjectPlantDto = {
@@ -257,6 +283,22 @@ export type ProjectSectionDto = {
     code: string;
     id: string;
     name: string;
+};
+
+export type ProjectStatus = 'planning' | 'on_going' | 'completed' | 'cancelled';
+
+export type RabItem = {
+    boq_item_id?: number;
+    created_at: string;
+    group: string;
+    id: number;
+    project_id: number;
+    total_cost: number;
+    unit: string;
+    unit_price: number;
+    updated_at: string;
+    volume: number;
+    work_item: string;
 };
 
 export type RabItemDto = {
@@ -277,6 +319,21 @@ export type RabResponseDto = {
     total_rab: string;
 };
 
+export type Schedule = {
+    code: string;
+    created_at: string;
+    duration: number;
+    end_date: string;
+    id: number;
+    progress: number;
+    project_id: number;
+    start_date: string;
+    status: ScheduleStatus;
+    updated_at: string;
+    weight: number;
+    work_item: string;
+};
+
 export type ScheduleDto = {
     code: string;
     duration: number;
@@ -289,6 +346,8 @@ export type ScheduleDto = {
     weight: string;
     work_item: string;
 };
+
+export type ScheduleStatus = 'planning' | 'on_going' | 'done' | 'late';
 
 export type UnitPriceCategoryDto = {
     code: string;
@@ -314,7 +373,25 @@ export type UpdateGroupInput = {
     name?: string;
 };
 
-export type UpdateProjectInput = {
+export type UpdateProjectPlantInput = {
+    code?: string;
+    name?: string;
+};
+
+export type UpdateProjectSectionInput = {
+    code?: string;
+    name?: string;
+};
+
+export type UpdateRabItemInput = {
+    group?: string;
+    unit?: string;
+    unit_price?: string;
+    volume?: string;
+    work_item?: string;
+};
+
+export type UpdateReq = {
     budget?: string;
     implementation_plan?: string;
     name?: string;
@@ -334,22 +411,8 @@ export type UpdateProjectInput = {
     status?: string;
 };
 
-export type UpdateProjectPlantInput = {
-    code?: string;
-    name?: string;
-};
-
-export type UpdateProjectSectionInput = {
-    code?: string;
-    name?: string;
-};
-
-export type UpdateRabItemInput = {
-    group?: string;
-    unit?: string;
-    unit_price?: string;
-    volume?: string;
-    work_item?: string;
+export type UpdateRes = {
+    data: Project;
 };
 
 export type UpdateScheduleInput = {
@@ -400,6 +463,22 @@ export type User = {
 };
 
 export type UserRole = 'admin' | 'staff';
+
+export type Volume = {
+    boq_item_id: number;
+    created_at: string;
+    date: string;
+    description: string;
+    formula: string;
+    height: number;
+    id: number;
+    length: number;
+    quantity: number;
+    total_quantity: number;
+    unit_weight: number;
+    updated_at: string;
+    width: number;
+};
 
 export type VolumeRowDto = {
     boq_item_id: string;
@@ -1193,7 +1272,7 @@ export type ListProjectsResponses = {
     /**
      * OK
      */
-    200: ProjectListResponse;
+    200: ListRes;
 };
 
 export type ListProjectsResponse = ListProjectsResponses[keyof ListProjectsResponses];
@@ -1202,7 +1281,7 @@ export type CreateProjectData = {
     /**
      * Project input
      */
-    body: CreateProjectInput;
+    body: CreateReq;
     path?: never;
     query?: never;
     url: '/projects';
@@ -1229,7 +1308,7 @@ export type CreateProjectResponses = {
     /**
      * Created
      */
-    201: Project;
+    201: CreateRes;
 };
 
 export type CreateProjectResponse = CreateProjectResponses[keyof CreateProjectResponses];
@@ -1265,10 +1344,12 @@ export type DeleteProjectError = DeleteProjectErrors[keyof DeleteProjectErrors];
 
 export type DeleteProjectResponses = {
     /**
-     * No Content
+     * OK
      */
-    204: unknown;
+    200: DeleteRes;
 };
+
+export type DeleteProjectResponse = DeleteProjectResponses[keyof DeleteProjectResponses];
 
 export type GetProjectData = {
     body?: never;
@@ -1303,7 +1384,7 @@ export type GetProjectResponses = {
     /**
      * OK
      */
-    200: Project;
+    200: GetRes;
 };
 
 export type GetProjectResponse = GetProjectResponses[keyof GetProjectResponses];
@@ -1312,7 +1393,7 @@ export type UpdateProjectData = {
     /**
      * Project update data
      */
-    body: UpdateProjectInput;
+    body: UpdateReq;
     path: {
         /**
          * Project ID
@@ -1348,7 +1429,7 @@ export type UpdateProjectResponses = {
     /**
      * OK
      */
-    200: Project;
+    200: UpdateRes;
 };
 
 export type UpdateProjectResponse = UpdateProjectResponses[keyof UpdateProjectResponses];

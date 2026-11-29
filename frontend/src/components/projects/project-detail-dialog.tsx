@@ -29,7 +29,7 @@ export function ProjectDetailDialog({
   onNavigate,
 }: ProjectDetailDialogProps) {
   const { data: cost } = useQuery({
-    ...getCostEstimateOptions({ path: { id: project.id } }),
+    ...getCostEstimateOptions({ path: { id: String(project.id) } }),
     enabled: open,
   });
 

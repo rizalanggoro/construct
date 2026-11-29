@@ -28,7 +28,7 @@ func NewHandler(svc *Service) *Handler {
 // @Param       keyword query string false "Search query"
 // @Param       page query int false "Page number" default(1)
 // @Param       page_size query int false "Items per page" default(25)
-// @Success     200 {object} ProjectListResponse
+// @Success     200 {object} ListRes
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects [get]
 func (h *Handler) List(c fiber.Ctx) error {
@@ -36,7 +36,7 @@ func (h *Handler) List(c fiber.Ctx) error {
 	page, _ := strconv.Atoi(c.Query("page", "1"))
 	pageSize, _ := strconv.Atoi(c.Query("page_size", "25"))
 
-	data, total, err := h.svc.List(ListParams{
+	res, err := h.svc.List(ListParams{
 		Keyword: keyword,
 		Pagination: &crud.PaginationParams{
 			Page:     page,
@@ -47,21 +47,7 @@ func (h *Handler) List(c fiber.Ctx) error {
 		return httperr.Internal(c, "Failed to fetch projects")
 	}
 
-	if page < 1 {
-		page = 1
-	}
-	if pageSize < 1 || pageSize > 100 {
-		pageSize = 25
-	}
-
-	return c.JSON(fiber.Map{
-		"data": data,
-		"meta": fiber.Map{
-			"page":     page,
-			"per_page": pageSize,
-			"total":    total,
-		},
-	})
+	return c.JSON(res)
 }
 
 // Create godoc
@@ -70,19 +56,19 @@ func (h *Handler) List(c fiber.Ctx) error {
 // @Tags        projects
 // @Accept      json
 // @Produce     json
-// @Param       body body CreateProjectInput true "Project input"
-// @Success     201 {object} Project
+// @Param       body body CreateReq true "Project input"
+// @Success     201 {object} CreateRes
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     409 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects [post]
 func (h *Handler) Create(c fiber.Ctx) error {
-	var input CreateProjectInput
-	if err := c.Bind().Body(&input); err != nil {
+	req := CreateReq{}
+	if err := c.Bind().Body(&req); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	dto, err := h.svc.Create(CreateParams{Body: input})
+	res, err := h.svc.Create(CreateParams{Body: req})
 	if err != nil {
 		if errors.Is(err, ErrProjectNameRequired) {
 			return httperr.BadRequest(c, "Project name is required", map[string]string{"name": "Project name is required"})
@@ -99,7 +85,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 		return httperr.Internal(c, "Failed to create project")
 	}
 
-	return c.Status(fiber.StatusCreated).JSON(dto)
+	return c.Status(fiber.StatusCreated).JSON(res)
 }
 
 // Get godoc
@@ -108,7 +94,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 // @Tags        projects
 // @Produce     json
 // @Param       id path string true "Project ID"
-// @Success     200 {object} Project
+// @Success     200 {object} GetRes
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     404 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
@@ -119,7 +105,7 @@ func (h *Handler) Get(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	dto, err := h.svc.Get(GetParams{ID: id})
+	res, err := h.svc.Get(GetParams{ID: id})
 	if err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")
@@ -127,7 +113,7 @@ func (h *Handler) Get(c fiber.Ctx) error {
 		return httperr.Internal(c, "Failed to fetch project")
 	}
 
-	return c.JSON(dto)
+	return c.JSON(res)
 }
 
 // Update godoc
@@ -137,8 +123,8 @@ func (h *Handler) Get(c fiber.Ctx) error {
 // @Accept      json
 // @Produce     json
 // @Param       id path string true "Project ID"
-// @Param       body body UpdateProjectInput true "Project update data"
-// @Success     200 {object} Project
+// @Param       body body UpdateReq true "Project update data"
+// @Success     200 {object} UpdateRes
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     404 {object} httperr.ErrorResponse
 // @Failure     409 {object} httperr.ErrorResponse
@@ -150,12 +136,12 @@ func (h *Handler) Update(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	var input UpdateProjectInput
-	if err := c.Bind().Body(&input); err != nil {
+	req := UpdateReq{}
+	if err := c.Bind().Body(&req); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	dto, err := h.svc.Update(UpdateParams{ID: id, Body: input})
+	res, err := h.svc.Update(UpdateParams{ID: id, Body: req})
 	if err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")
@@ -172,7 +158,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 		return httperr.Internal(c, "Failed to update project")
 	}
 
-	return c.JSON(dto)
+	return c.JSON(res)
 }
 
 // Delete godoc
@@ -180,7 +166,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 // @Summary     Delete project
 // @Tags        projects
 // @Param       id path string true "Project ID"
-// @Success     204 "No Content"
+// @Success     200 {object} DeleteRes
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     404 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
@@ -191,12 +177,13 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	if err := h.svc.Delete(DeleteParams{ID: id}); err != nil {
+	res, err := h.svc.Delete(DeleteParams{ID: id})
+	if err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")
 		}
 		return httperr.Internal(c, "Failed to delete project")
 	}
 
-	return c.SendStatus(fiber.StatusNoContent)
+	return c.JSON(res)
 }

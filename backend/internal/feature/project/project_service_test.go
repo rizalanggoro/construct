@@ -136,9 +136,9 @@ func TestProjectService(t *testing.T) {
 		}
 		sections, plants := masterRepos()
 		svc := NewService(nil, repo, sections, plants)
-		list, total, err := svc.List(ListParams{Pagination: &crud.PaginationParams{}})
-		if err != nil || total != 2 || len(list) != 2 {
-			t.Fatalf("unexpected list result: %v, total: %d", err, total)
+		res, err := svc.List(ListParams{Pagination: &crud.PaginationParams{}})
+		if err != nil || res.Total != 2 || len(res.Data) != 2 {
+			t.Fatalf("unexpected list result: %v, total: %d", err, res.Total)
 		}
 	})
 
@@ -153,9 +153,9 @@ func TestProjectService(t *testing.T) {
 		}
 		sections, plants := masterRepos()
 		svc := NewService(nil, repo, sections, plants)
-		list, total, err := svc.List(ListParams{Keyword: "Proj", Pagination: nil})
-		if err != nil || total != 1 || len(list) != 1 {
-			t.Fatalf("unexpected list result: %v, total: %d", err, total)
+		res, err := svc.List(ListParams{Keyword: "Proj", Pagination: nil})
+		if err != nil || res.Total != 1 || len(res.Data) != 1 {
+			t.Fatalf("unexpected list result: %v, total: %d", err, res.Total)
 		}
 	})
 
@@ -172,7 +172,7 @@ func TestProjectService(t *testing.T) {
 		svc := NewService(nil, repo, sections, plants)
 
 		got, err := svc.Get(GetParams{ID: 1})
-		if err != nil || got.Name != "Proj 1" {
+		if err != nil || got.Data.Name != "Proj 1" {
 			t.Fatalf("unexpected get: %v, got: %+v", err, got)
 		}
 
@@ -195,25 +195,25 @@ func TestProjectService(t *testing.T) {
 		svc := NewService(nil, repo, sections, plants)
 
 		// Empty name
-		_, err := svc.Create(CreateParams{Body: CreateProjectInput{Name: "   "}})
+		_, err := svc.Create(CreateParams{Body: CreateReq{Name: "   "}})
 		if !errors.Is(err, ErrProjectNameRequired) {
 			t.Fatalf("expected ErrProjectNameRequired, got %v", err)
 		}
 
 		// Duplicate name
-		_, err = svc.Create(CreateParams{Body: CreateProjectInput{Name: "Duplicate"}})
+		_, err = svc.Create(CreateParams{Body: CreateReq{Name: "Duplicate"}})
 		if !errors.Is(err, ErrProjectAlreadyExists) {
 			t.Fatalf("expected ErrProjectAlreadyExists, got %v", err)
 		}
 
 		// Invalid section
-		_, err = svc.Create(CreateParams{Body: CreateProjectInput{Name: "New Proj", Section: "InvalidSec"}})
+		_, err = svc.Create(CreateParams{Body: CreateReq{Name: "New Proj", Section: "InvalidSec"}})
 		if !errors.Is(err, ErrSectionNotFound) {
 			t.Fatalf("expected ErrSectionNotFound, got %v", err)
 		}
 
 		// Invalid plant
-		_, err = svc.Create(CreateParams{Body: CreateProjectInput{Name: "New Proj", Section: "GA Building", Plant: "InvalidPlant"}})
+		_, err = svc.Create(CreateParams{Body: CreateReq{Name: "New Proj", Section: "GA Building", Plant: "InvalidPlant"}})
 		if !errors.Is(err, ErrPlantNotFound) {
 			t.Fatalf("expected ErrPlantNotFound, got %v", err)
 		}
@@ -221,7 +221,7 @@ func TestProjectService(t *testing.T) {
 		// Success
 		plan := "2026-06-01"
 		created, err := svc.Create(CreateParams{
-			Body: CreateProjectInput{
+			Body: CreateReq{
 				Name:               "New Project",
 				Section:            "GA Building",
 				Plant:              "Cikarang",
@@ -229,7 +229,7 @@ func TestProjectService(t *testing.T) {
 				ImplementationPlan: &plan,
 			},
 		})
-		if err != nil || created.Name != "New Project" {
+		if err != nil || created.Data.Name != "New Project" {
 			t.Fatalf("unexpected error creating project: %v", err)
 		}
 	})
@@ -253,25 +253,25 @@ func TestProjectService(t *testing.T) {
 		svc := NewService(nil, repo, sections, plants)
 
 		// Not found
-		_, err := svc.Update(UpdateParams{ID: 99, Body: UpdateProjectInput{Name: strPtr("New")}})
+		_, err := svc.Update(UpdateParams{ID: 99, Body: UpdateReq{Name: strPtr("New")}})
 		if !errors.Is(err, ErrProjectNotFound) {
 			t.Fatalf("expected ErrProjectNotFound, got %v", err)
 		}
 
 		// Duplicate name
-		_, err = svc.Update(UpdateParams{ID: 1, Body: UpdateProjectInput{Name: strPtr("Existing Other")}})
+		_, err = svc.Update(UpdateParams{ID: 1, Body: UpdateReq{Name: strPtr("Existing Other")}})
 		if !errors.Is(err, ErrProjectAlreadyExists) {
 			t.Fatalf("expected ErrProjectAlreadyExists, got %v", err)
 		}
 
 		// Invalid section update
-		_, err = svc.Update(UpdateParams{ID: 1, Body: UpdateProjectInput{Section: strPtr("Wrong")}})
+		_, err = svc.Update(UpdateParams{ID: 1, Body: UpdateReq{Section: strPtr("Wrong")}})
 		if !errors.Is(err, ErrSectionNotFound) {
 			t.Fatalf("expected ErrSectionNotFound, got %v", err)
 		}
 
 		// Invalid plant update
-		_, err = svc.Update(UpdateParams{ID: 1, Body: UpdateProjectInput{Plant: strPtr("Wrong")}})
+		_, err = svc.Update(UpdateParams{ID: 1, Body: UpdateReq{Plant: strPtr("Wrong")}})
 		if !errors.Is(err, ErrPlantNotFound) {
 			t.Fatalf("expected ErrPlantNotFound, got %v", err)
 		}
@@ -279,7 +279,7 @@ func TestProjectService(t *testing.T) {
 		// Success update
 		updated, err := svc.Update(UpdateParams{
 			ID: 1,
-			Body: UpdateProjectInput{
+			Body: UpdateReq{
 				Name:        strPtr("Updated Name"),
 				Section:     strPtr("EHS"),
 				Plant:       strPtr("Karawang"),
@@ -288,7 +288,7 @@ func TestProjectService(t *testing.T) {
 				Status:      strPtr("on_going"),
 			},
 		})
-		if err != nil || updated.Name != "Updated Name" || updated.Section != "EHS" || updated.Plant != "Karawang" || updated.ProgressSPB != "done" {
+		if err != nil || updated.Data.Name != "Updated Name" || updated.Data.Section != "EHS" || updated.Data.Plant != "Karawang" || updated.Data.ProgressSPB != "done" {
 			t.Fatalf("unexpected update error: %v", err)
 		}
 	})
@@ -302,11 +302,11 @@ func TestProjectService(t *testing.T) {
 		sections, plants := masterRepos()
 		svc := NewService(nil, repo, sections, plants)
 
-		if err := svc.Delete(DeleteParams{ID: 1}); err != nil {
+		if _, err := svc.Delete(DeleteParams{ID: 1}); err != nil {
 			t.Fatalf("expected success, got %v", err)
 		}
 
-		if err := svc.Delete(DeleteParams{ID: 99}); !errors.Is(err, ErrProjectNotFound) {
+		if _, err := svc.Delete(DeleteParams{ID: 99}); !errors.Is(err, ErrProjectNotFound) {
 			t.Fatalf("expected ErrProjectNotFound, got %v", err)
 		}
 	})

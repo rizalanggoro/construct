@@ -83,37 +83,36 @@ type ListParams struct {
 	Pagination *crud.PaginationParams
 }
 
-func (s *Service) List(params ListParams) ([]ProjectDTO, int64, error) {
+func (s *Service) List(params ListParams) (*ListRes, error) {
 	opts := ListOptions{
 		Keyword: strings.TrimSpace(params.Keyword),
 	}
+	page, pageSize := 0, 0
 	if params.Pagination != nil {
 		p := params.Pagination.Normalize()
 		opts.Paginate = true
 		opts.Page = p.Page
 		opts.PerPage = p.PageSize
+		page, pageSize = p.Page, p.PageSize
 	}
 	projects, err := s.repo.List(s.db, opts)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	total, err := s.repo.Count(s.db, opts)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
-	data := make([]ProjectDTO, len(projects))
-	for i := range projects {
-		data[i] = toDTO(&projects[i])
-	}
-	return data, total, nil
+	res := toListRes(projects, page, pageSize, total)
+	return &res, nil
 }
 
 type GetParams struct {
 	ID uint
 }
 
-func (s *Service) Get(params GetParams) (*ProjectDTO, error) {
+func (s *Service) Get(params GetParams) (*GetRes, error) {
 	p, err := s.repo.Find(s.db, FindOptions{ID: &params.ID})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -121,15 +120,15 @@ func (s *Service) Get(params GetParams) (*ProjectDTO, error) {
 		}
 		return nil, err
 	}
-	dto := toDTO(p)
-	return &dto, nil
+	res := toGetRes(p)
+	return &res, nil
 }
 
 type CreateParams struct {
-	Body CreateProjectInput
+	Body CreateReq
 }
 
-func (s *Service) Create(params CreateParams) (*ProjectDTO, error) {
+func (s *Service) Create(params CreateParams) (*CreateRes, error) {
 	input := params.Body
 	name := strings.TrimSpace(input.Name)
 	if name == "" {
@@ -188,16 +187,16 @@ func (s *Service) Create(params CreateParams) (*ProjectDTO, error) {
 		return nil, err
 	}
 
-	dto := toDTO(&p)
-	return &dto, nil
+	res := toCreateRes(&p)
+	return &res, nil
 }
 
 type UpdateParams struct {
 	ID   uint
-	Body UpdateProjectInput
+	Body UpdateReq
 }
 
-func (s *Service) Update(params UpdateParams) (*ProjectDTO, error) {
+func (s *Service) Update(params UpdateParams) (*UpdateRes, error) {
 	id := params.ID
 	input := params.Body
 	p, err := s.repo.Find(s.db, FindOptions{ID: &id})
@@ -287,23 +286,24 @@ func (s *Service) Update(params UpdateParams) (*ProjectDTO, error) {
 		return nil, err
 	}
 
-	dto := toDTO(p)
-	return &dto, nil
+	res := toUpdateRes(p)
+	return &res, nil
 }
 
 type DeleteParams struct {
 	ID uint
 }
 
-func (s *Service) Delete(params DeleteParams) error {
+func (s *Service) Delete(params DeleteParams) (*DeleteRes, error) {
 	deleted, err := s.repo.Delete(s.db, params.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !deleted {
-		return ErrProjectNotFound
+		return nil, ErrProjectNotFound
 	}
-	return nil
+	res := toDeleteRes()
+	return &res, nil
 }
 
 func parseProgress(val string) domain.ProgressStatus {

@@ -88,8 +88,8 @@ function VolumePage() {
 
   // Default project selection if not set
   const activeProjectId =
-    projectId || (projects.length > 0 ? projects[0].id : "");
-  const activeProject = projects.find((p) => p.id === activeProjectId);
+    projectId || (projects.length > 0 ? String(projects[0].id) : "");
+  const activeProject = projects.find((p) => String(p.id) === activeProjectId);
 
   // Fetch volume rows for active project
   const { data: volumeRows = [], isLoading } = useQuery({

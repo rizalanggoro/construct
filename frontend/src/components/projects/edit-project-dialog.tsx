@@ -74,7 +74,7 @@ function EditProjectForm({
   const [section, setSection] = useState(project.section || "");
   const [plant, setPlant] = useState(project.plant || "");
   const [planDate, setPlanDate] = useState(project.implementation_plan || "");
-  const [budget, setBudget] = useState(project.budget || "");
+  const [budget, setBudget] = useState(String(project.budget ?? ""));
   const [note, setNote] = useState(project.note || "");
   const [stages, setStages] = useState<StageOption[]>(() =>
     PROGRESS_STAGES.filter((s) => (project as any)[s.key] === "done")
@@ -101,7 +101,7 @@ function EditProjectForm({
 
     try {
       await updateMut.mutateAsync({
-        path: { id: project.id },
+        path: { id: String(project.id) },
         body: buildProjectBody(
           { name, section, plant, planDate, budget, note, stages },
           PROGRESS_STAGES
