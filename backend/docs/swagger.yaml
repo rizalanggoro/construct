@@ -1605,7 +1605,7 @@ paths:
       parameters:
       - description: Search query
         in: query
-        name: q
+        name: keyword
         type: string
       - default: 1
         description: Page number
@@ -1615,7 +1615,7 @@ paths:
       - default: 25
         description: Items per page
         in: query
-        name: per_page
+        name: page_size
         type: integer
       produces:
       - application/json

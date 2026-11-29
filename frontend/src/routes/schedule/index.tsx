@@ -61,7 +61,7 @@ function SchedulePage() {
   const [status, setStatus] = useState<'planning' | 'on_going' | 'done' | 'late'>('planning')
 
   const { data: projectsData } = useQuery({
-    ...listProjectsOptions({ query: { per_page: 100 } }),
+    ...listProjectsOptions({ query: { page_size: 100 } }),
   })
   const projects = projectsData?.data ?? []
   const projectItems = projects.map((p) => ({

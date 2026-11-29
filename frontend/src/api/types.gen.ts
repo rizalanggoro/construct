@@ -1167,7 +1167,7 @@ export type ListProjectsData = {
         /**
          * Search query
          */
-        q?: string;
+        keyword?: string;
         /**
          * Page number
          */
@@ -1175,7 +1175,7 @@ export type ListProjectsData = {
         /**
          * Items per page
          */
-        per_page?: number;
+        page_size?: number;
     };
     url: '/projects';
 };

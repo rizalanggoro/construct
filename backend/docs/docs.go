@@ -973,7 +973,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     },
                     {
@@ -987,7 +987,7 @@ const docTemplate = `{
                         "type": "integer",
                         "default": 25,
                         "description": "Items per page",
-                        "name": "per_page",
+                        "name": "page_size",
                         "in": "query"
                     }
                 ],

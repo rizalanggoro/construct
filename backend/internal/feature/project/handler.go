@@ -7,6 +7,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/platform/httperr"
 	"musashi/backend/utils"
 )
@@ -24,18 +25,24 @@ func NewHandler(svc *Service) *Handler {
 // @Summary     List projects
 // @Tags        projects
 // @Produce     json
-// @Param       q query string false "Search query"
+// @Param       keyword query string false "Search query"
 // @Param       page query int false "Page number" default(1)
-// @Param       per_page query int false "Items per page" default(25)
+// @Param       page_size query int false "Items per page" default(25)
 // @Success     200 {object} ProjectListResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects [get]
 func (h *Handler) List(c fiber.Ctx) error {
-	q := strings.TrimSpace(c.Query("q"))
+	keyword := strings.TrimSpace(c.Query("keyword"))
 	page, _ := strconv.Atoi(c.Query("page", "1"))
-	perPage, _ := strconv.Atoi(c.Query("per_page", "25"))
+	pageSize, _ := strconv.Atoi(c.Query("page_size", "25"))
 
-	data, total, err := h.svc.List(q, page, perPage)
+	data, total, err := h.svc.List(ListParams{
+		Keyword: keyword,
+		Pagination: &crud.PaginationParams{
+			Page:     page,
+			PageSize: pageSize,
+		},
+	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch projects")
 	}
@@ -43,15 +50,15 @@ func (h *Handler) List(c fiber.Ctx) error {
 	if page < 1 {
 		page = 1
 	}
-	if perPage < 1 || perPage > 100 {
-		perPage = 25
+	if pageSize < 1 || pageSize > 100 {
+		pageSize = 25
 	}
 
 	return c.JSON(fiber.Map{
 		"data": data,
 		"meta": fiber.Map{
 			"page":     page,
-			"per_page": perPage,
+			"per_page": pageSize,
 			"total":    total,
 		},
 	})

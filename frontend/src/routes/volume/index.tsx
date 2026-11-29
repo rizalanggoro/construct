@@ -108,7 +108,7 @@ function VolumePage() {
 
   // Fetch projects for selector
   const { data: projectsData } = useQuery({
-    ...listProjectsOptions({ query: { per_page: 100 } }),
+    ...listProjectsOptions({ query: { page_size: 100 } }),
   });
   const { data: groups = [] } = useQuery({
     ...listGroupsOptions(),

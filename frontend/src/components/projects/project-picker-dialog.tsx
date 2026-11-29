@@ -32,8 +32,8 @@ export function ProjectPickerDialog({
   const [query, setQuery] = useState("");
 
   const listQuery = query.trim()
-    ? { q: query.trim(), per_page: 100 }
-    : { per_page: 100 };
+    ? { keyword: query.trim(), page_size: 100 }
+    : { page_size: 100 };
   const { data: projectsData } = useQuery({
     ...listProjectsOptions({ query: listQuery }),
   });

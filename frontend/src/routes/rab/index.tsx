@@ -65,7 +65,7 @@ function RabPage() {
 
   // Fetch projects
   const { data: projectsData } = useQuery({
-    ...listProjectsOptions({ query: { per_page: 100 } }),
+    ...listProjectsOptions({ query: { page_size: 100 } }),
   })
   const projects = projectsData?.data ?? []
 

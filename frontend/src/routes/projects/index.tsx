@@ -61,7 +61,7 @@ function ProjectsPage() {
 
   const { data, isLoading } = useQuery({
     ...listProjectsOptions({
-      query: { q: q || undefined, page, per_page: 25 },
+      query: { keyword: q || undefined, page, page_size: 25 },
     }),
   });
 

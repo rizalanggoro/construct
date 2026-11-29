@@ -63,12 +63,13 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Project, error
 	return m.ToDomain(), nil
 }
 
-// ListOptions is the project-specific list query. Page and PerPage are
-// applied by List; Count ignores them.
+// ListOptions is the project-specific list query. When Paginate is false,
+// List returns every matching row; Count ignores all pagination fields.
 type ListOptions struct {
-	Keyword string
-	Page    int
-	PerPage int
+	Keyword  string
+	Paginate bool
+	Page     int
+	PerPage  int
 }
 
 func (r *repository) listQuery(db *gorm.DB, opts ListOptions) *gorm.DB {
@@ -81,20 +82,13 @@ func (r *repository) listQuery(db *gorm.DB, opts ListOptions) *gorm.DB {
 }
 
 func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.Project, error) {
-	page, perPage := opts.Page, opts.PerPage
-	if page < 1 {
-		page = 1
-	}
-	if perPage < 1 {
-		perPage = 25
+	query := r.listQuery(db, opts).Order("created_at DESC")
+	if opts.Paginate {
+		query = query.Offset((opts.Page - 1) * opts.PerPage).Limit(opts.PerPage)
 	}
 
 	var models []model.Project
-	if err := r.listQuery(db, opts).
-		Order("created_at DESC").
-		Offset((page - 1) * perPage).
-		Limit(perPage).
-		Find(&models).Error; err != nil {
+	if err := query.Find(&models).Error; err != nil {
 		return nil, err
 	}
 

@@ -77,18 +77,15 @@ func (s *Service) resolvePlant(code string) error {
 	return nil
 }
 
-func (s *Service) List(q string, page, perPage int) ([]ProjectDTO, int64, error) {
-	if page < 1 {
-		page = 1
-	}
-	if perPage < 1 || perPage > 100 {
-		perPage = 25
-	}
-
+func (s *Service) List(input ListParams) ([]ProjectDTO, int64, error) {
 	opts := ListOptions{
-		Keyword: strings.TrimSpace(q),
-		Page:    page,
-		PerPage: perPage,
+		Keyword: strings.TrimSpace(input.Keyword),
+	}
+	if input.Pagination != nil {
+		p := input.Pagination.Normalize()
+		opts.Paginate = true
+		opts.Page = p.Page
+		opts.PerPage = p.PageSize
 	}
 	projects, err := s.repo.List(s.db, opts)
 	if err != nil {

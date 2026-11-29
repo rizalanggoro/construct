@@ -11,6 +11,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/feature/projectplant"
 	"musashi/backend/internal/feature/projectsection"
@@ -135,8 +136,25 @@ func TestProjectService(t *testing.T) {
 		}
 		sections, plants := masterRepos()
 		svc := NewService(nil, repo, sections, plants)
-		list, total, err := svc.List("", 0, 0)
+		list, total, err := svc.List(ListParams{Pagination: &crud.PaginationParams{}})
 		if err != nil || total != 2 || len(list) != 2 {
+			t.Fatalf("unexpected list result: %v, total: %d", err, total)
+		}
+	})
+
+	t.Run("List without pagination", func(t *testing.T) {
+		repo := &mockProjectRepo{
+			listFn: func(_ string, page, perPage int) ([]domain.Project, int64, error) {
+				if page != 0 || perPage != 0 {
+					t.Errorf("expected no pagination, got page=%d, perPage=%d", page, perPage)
+				}
+				return []domain.Project{{ID: 1, Name: "Proj 1"}}, 1, nil
+			},
+		}
+		sections, plants := masterRepos()
+		svc := NewService(nil, repo, sections, plants)
+		list, total, err := svc.List(ListParams{Keyword: "Proj", Pagination: nil})
+		if err != nil || total != 1 || len(list) != 1 {
 			t.Fatalf("unexpected list result: %v, total: %d", err, total)
 		}
 	})
