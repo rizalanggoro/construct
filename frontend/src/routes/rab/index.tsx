@@ -47,24 +47,6 @@ export const Route = createFileRoute('/rab/')({
   }),
 })
 
-const columnLabels = [
-  'No',
-  'Item Pekerjaan',
-  'Volume',
-  'Satuan',
-  'Harga Satuan',
-  'Total Biaya',
-] as const
-
-const columnWidths = [
-  'w-12',
-  'w-auto',
-  'w-24',
-  'w-20',
-  'w-32',
-  'w-32',
-] as const
-
 function RabPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -350,23 +332,24 @@ function RabPage() {
           <CardContent className="px-0">
             <div className="overflow-x-auto">
               <div className="w-full">
-                <Table className="table-fixed">
+                <Table>
                   <TableHeader>
                     <TableRow>
-                      {columnLabels.map((label, i) => (
-                        <TableHead
-                          key={label}
-                          className={cn(
-                            columnWidths[i],
-                            i === 0 && 'pl-(--card-spacing)',
-                            i === columnLabels.length - 1 &&
-                              !isAdmin &&
-                              'pr-(--card-spacing)',
-                          )}
-                        >
-                          {label}
-                        </TableHead>
-                      ))}
+                      <TableHead className="w-12 pl-(--card-spacing)">
+                        No
+                      </TableHead>
+                      <TableHead>Item Pekerjaan</TableHead>
+                      <TableHead>Volume</TableHead>
+                      <TableHead>Satuan</TableHead>
+                      <TableHead className="text-right">Harga Satuan</TableHead>
+                      <TableHead
+                        className={cn(
+                          'text-right',
+                          !isAdmin && 'pr-(--card-spacing)',
+                        )}
+                      >
+                        Total Biaya
+                      </TableHead>
                       {isAdmin && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
@@ -391,14 +374,14 @@ function RabPage() {
                               <TableCell>{item.work_item}</TableCell>
                               <TableCell>{formatDecimal(item.volume)}</TableCell>
                               <TableCell>{item.unit}</TableCell>
-                              <TableCell>
+                              <TableCell className="text-right">
                                 {item.unit_price === '0' ? (
                                   <span className="text-amber-600 text-xs font-normal">Belum ada harga</span>
                                 ) : (
                                   formatRupiah(item.unit_price)
                                 )}
                               </TableCell>
-                              <TableCell className={cn(!isAdmin && 'pr-(--card-spacing)')}>
+                              <TableCell className={cn('text-right', !isAdmin && 'pr-(--card-spacing)')}>
                                 {formatRupiah(item.total_cost)}
                               </TableCell>
                               {isAdmin && (
@@ -464,7 +447,7 @@ function RabPage() {
                             <TableCell colSpan={5} className="pl-(--card-spacing)">
                               Total {groupLabel(key)}
                             </TableCell>
-                            <TableCell className={cn(!isAdmin && 'pr-(--card-spacing)')}>
+                            <TableCell className={cn('text-right', !isAdmin && 'pr-(--card-spacing)')}>
                               {formatRupiah(String(subtotal))}
                             </TableCell>
                             {isAdmin && <TableCell className="pr-(--card-spacing)" />}
@@ -479,7 +462,7 @@ function RabPage() {
                         <TableCell colSpan={5} className="pl-(--card-spacing)">
                           TOTAL BIAYA KESELURUHAN (RAB):
                         </TableCell>
-                        <TableCell className={cn(!isAdmin && 'pr-(--card-spacing)')}>
+                        <TableCell className={cn('text-right', !isAdmin && 'pr-(--card-spacing)')}>
                           {formatRupiah(rabData?.total_rab || '0')}
                         </TableCell>
                         {isAdmin && <TableCell className="pr-(--card-spacing)" />}

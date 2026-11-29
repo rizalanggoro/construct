@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   deleteVolumeMutation,
   listGroupsOptions,
@@ -59,6 +58,7 @@ import {
   Tags,
   Trash2,
 } from "lucide-react";
+import { useState } from "react";
 
 export const Route = createFileRoute("/volume/")({
   component: VolumePage,
@@ -69,35 +69,6 @@ export const Route = createFileRoute("/volume/")({
     q: (search.q as string) || undefined,
   }),
 });
-
-const columnLabels = [
-  "No",
-  "Item Pekerjaan",
-  "Metode / Rumus",
-  "Vol Rencana",
-  "Satuan",
-  "Tanggal",
-  "Dimensi Pengukuran",
-  "Kuantitas",
-  "Satuan / Berat",
-  "Total Kuantitas",
-  "Deskripsi",
-] as const;
-
-// Same widths for every group table so columns line up across sections.
-const columnWidths = [
-  "w-12",
-  "w-48",
-  "w-36",
-  "w-28",
-  "w-20",
-  "w-28",
-  "w-64",
-  "w-28",
-  "w-28",
-  "w-32",
-  "w-48",
-] as const;
 
 function VolumePage() {
   const queryClient = useQueryClient();
@@ -316,145 +287,152 @@ function VolumePage() {
                   <CardContent className="px-0">
                     <div className="overflow-x-auto">
                       <div className="min-w-full w-max">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            {columnLabels.map((label, i) => (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead className="w-12 pl-(--card-spacing)">
+                                No
+                              </TableHead>
+                              <TableHead>Item Pekerjaan</TableHead>
+                              <TableHead>Metode / Rumus</TableHead>
+                              <TableHead>Vol Rencana</TableHead>
+                              <TableHead>Satuan</TableHead>
+                              <TableHead>Tanggal</TableHead>
+                              <TableHead>Dimensi Pengukuran</TableHead>
+                              <TableHead>Kuantitas</TableHead>
+                              <TableHead>Satuan / Berat</TableHead>
+                              <TableHead>Total Kuantitas</TableHead>
                               <TableHead
-                                key={label}
-                                className={cn(
-                                  columnWidths[i],
-                                  i === 0 && "pl-(--card-spacing)",
-                                  i === columnLabels.length - 1 &&
-                                    !isAdmin &&
-                                    "pr-(--card-spacing)",
-                                )}
+                                className={cn(!isAdmin && "pr-(--card-spacing)")}
                               >
-                                {label}
+                                Deskripsi
                               </TableHead>
+                              {isAdmin && (
+                                <TableHead className="w-14 pr-(--card-spacing)">
+                                  Aksi
+                                </TableHead>
+                              )}
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {rows.map((r, idx) => (
+                              <TableRow key={r.id}>
+                                <TableCell className="w-12 pl-(--card-spacing)">
+                                  {idx + 1}
+                                </TableCell>
+                                <TableCell>{r.work_item}</TableCell>
+                                <TableCell>
+                                  <FormulaBadge formula={r.formula} />
+                                </TableCell>
+                                <TableCell>
+                                  {formatDecimal(r.planned_volume)}
+                                </TableCell>
+                                <TableCell>{r.unit}</TableCell>
+                                <TableCell>{r.date || "-"}</TableCell>
+                                <TableCell>{renderDimensions(r)}</TableCell>
+                                <TableCell>
+                                  {formatDecimal(r.quantity)}
+                                </TableCell>
+                                <TableCell>
+                                  {formatDecimal(r.unit_weight)}
+                                </TableCell>
+                                <TableCell>
+                                  {formatDecimal(r.total_quantity)}
+                                </TableCell>
+                                <TableCell
+                                  className={cn(
+                                    !isAdmin && "pr-(--card-spacing)",
+                                  )}
+                                >
+                                  {r.description || "-"}
+                                </TableCell>
+                                {isAdmin && (
+                                  <TableCell className="w-14 pr-(--card-spacing)">
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger
+                                        render={
+                                          <Button variant="ghost" size="icon" />
+                                        }
+                                      >
+                                        <EllipsisVertical />
+                                        <span className="sr-only">Aksi</span>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent align="end">
+                                        <DropdownMenuGroup>
+                                          <DropdownMenuSub>
+                                            <DropdownMenuSubTrigger>
+                                              <Tags />
+                                              <span>Ubah grup</span>
+                                            </DropdownMenuSubTrigger>
+                                            <DropdownMenuPortal>
+                                              <DropdownMenuSubContent>
+                                                <DropdownMenuGroup>
+                                                  <DropdownMenuRadioGroup
+                                                    value={r.group || undefined}
+                                                    onValueChange={(value) => {
+                                                      if (
+                                                        value &&
+                                                        value !== r.group
+                                                      ) {
+                                                        handleUpdateGroup(
+                                                          r.id,
+                                                          value,
+                                                        );
+                                                      }
+                                                    }}
+                                                  >
+                                                    {groupItems.map((g) => (
+                                                      <DropdownMenuRadioItem
+                                                        key={g.value}
+                                                        value={g.value}
+                                                      >
+                                                        {g.label}
+                                                      </DropdownMenuRadioItem>
+                                                    ))}
+                                                  </DropdownMenuRadioGroup>
+                                                </DropdownMenuGroup>
+                                              </DropdownMenuSubContent>
+                                            </DropdownMenuPortal>
+                                          </DropdownMenuSub>
+                                          <DropdownMenuItem
+                                            variant="destructive"
+                                            onClick={() =>
+                                              handleDelete(r.id, r.work_item)
+                                            }
+                                          >
+                                            <Trash2 />
+                                            <span>Hapus</span>
+                                          </DropdownMenuItem>
+                                        </DropdownMenuGroup>
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
+                                  </TableCell>
+                                )}
+                              </TableRow>
                             ))}
-                            {isAdmin && (
-                              <TableHead className="w-14 pr-(--card-spacing)">
-                                Aksi
-                              </TableHead>
-                            )}
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {rows.map((r, idx) => (
-                            <TableRow key={r.id}>
-                              <TableCell className="w-12 pl-(--card-spacing)">
-                                {idx + 1}
-                              </TableCell>
-                              <TableCell>{r.work_item}</TableCell>
-                              <TableCell>
-                                <FormulaBadge formula={r.formula} />
+                          </TableBody>
+                          <TableFooter>
+                            <TableRow>
+                              <TableCell
+                                colSpan={9}
+                                className="pl-(--card-spacing)"
+                              >
+                                Total {groupLabel(key)}
                               </TableCell>
                               <TableCell>
-                                {formatDecimal(r.planned_volume)}
-                              </TableCell>
-                              <TableCell>{r.unit}</TableCell>
-                              <TableCell>{r.date || "-"}</TableCell>
-                              <TableCell>{renderDimensions(r)}</TableCell>
-                              <TableCell>{formatDecimal(r.quantity)}</TableCell>
-                              <TableCell>
-                                {formatDecimal(r.unit_weight)}
-                              </TableCell>
-                              <TableCell>
-                                {formatDecimal(r.total_quantity)}
+                                {formatDecimal(String(subtotal))}
                               </TableCell>
                               <TableCell
                                 className={cn(
                                   !isAdmin && "pr-(--card-spacing)",
                                 )}
-                              >
-                                {r.description || "-"}
-                              </TableCell>
+                              />
                               {isAdmin && (
-                                <TableCell className="w-14 pr-(--card-spacing)">
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger
-                                      render={
-                                        <Button variant="ghost" size="icon" />
-                                      }
-                                    >
-                                      <EllipsisVertical />
-                                      <span className="sr-only">Aksi</span>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                      <DropdownMenuGroup>
-                                        <DropdownMenuSub>
-                                          <DropdownMenuSubTrigger>
-                                            <Tags />
-                                            <span>Ubah grup</span>
-                                          </DropdownMenuSubTrigger>
-                                          <DropdownMenuPortal>
-                                            <DropdownMenuSubContent>
-                                              <DropdownMenuGroup>
-                                                <DropdownMenuRadioGroup
-                                                  value={r.group || undefined}
-                                                  onValueChange={(value) => {
-                                                    if (
-                                                      value &&
-                                                      value !== r.group
-                                                    ) {
-                                                      handleUpdateGroup(
-                                                        r.id,
-                                                        value,
-                                                      );
-                                                    }
-                                                  }}
-                                                >
-                                                  {groupItems.map((g) => (
-                                                    <DropdownMenuRadioItem
-                                                      key={g.value}
-                                                      value={g.value}
-                                                    >
-                                                      {g.label}
-                                                    </DropdownMenuRadioItem>
-                                                  ))}
-                                                </DropdownMenuRadioGroup>
-                                              </DropdownMenuGroup>
-                                            </DropdownMenuSubContent>
-                                          </DropdownMenuPortal>
-                                        </DropdownMenuSub>
-                                        <DropdownMenuItem
-                                          variant="destructive"
-                                          onClick={() =>
-                                            handleDelete(r.id, r.work_item)
-                                          }
-                                        >
-                                          <Trash2 />
-                                          <span>Hapus</span>
-                                        </DropdownMenuItem>
-                                      </DropdownMenuGroup>
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
-                                </TableCell>
+                                <TableCell className="pr-(--card-spacing)" />
                               )}
                             </TableRow>
-                          ))}
-                        </TableBody>
-                        <TableFooter>
-                          <TableRow>
-                            <TableCell
-                              colSpan={9}
-                              className="pl-(--card-spacing)"
-                            >
-                              Total {groupLabel(key)}
-                            </TableCell>
-                            <TableCell>
-                              {formatDecimal(String(subtotal))}
-                            </TableCell>
-                            <TableCell
-                              className={cn(!isAdmin && "pr-(--card-spacing)")}
-                            />
-                            {isAdmin && (
-                              <TableCell className="pr-(--card-spacing)" />
-                            )}
-                          </TableRow>
-                        </TableFooter>
-                      </Table>
+                          </TableFooter>
+                        </Table>
                       </div>
                     </div>
                   </CardContent>

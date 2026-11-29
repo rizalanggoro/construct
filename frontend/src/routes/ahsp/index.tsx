@@ -150,6 +150,7 @@ function AhspPage() {
                           className={cn(
                             columnWidths[i],
                             i === 0 && 'pl-(--card-spacing)',
+                            i === 4 && 'text-right',
                             i === columnLabels.length - 1 &&
                               !isAdmin &&
                               'pr-(--card-spacing)',
@@ -181,7 +182,7 @@ function AhspPage() {
                         <TableCell>{a.code}</TableCell>
                         <TableCell>{a.work_item}</TableCell>
                         <TableCell>{a.unit}</TableCell>
-                        <TableCell>
+                        <TableCell className="text-right">
                           {formatRupiah(a.unit_price_of_work)}
                         </TableCell>
                         <TableCell className={cn(!isAdmin && 'pr-(--card-spacing)')}>

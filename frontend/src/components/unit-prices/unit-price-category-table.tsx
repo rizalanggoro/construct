@@ -44,15 +44,6 @@ const columnLabels = [
   "Status",
 ] as const;
 
-const columnWidths = [
-  "w-12",
-  "w-32",
-  "w-auto",
-  "w-32",
-  "w-24",
-  "w-32",
-] as const;
-
 export function UnitPriceCategoryTable({
   items,
   isLoading = false,
@@ -96,8 +87,7 @@ export function UnitPriceCategoryTable({
                         <TableHead
                           key={label}
                           className={cn(
-                            columnWidths[i],
-                            i === 0 && "pl-(--card-spacing)",
+                            i === 0 && "w-12 pl-(--card-spacing)",
                             i === columnLabels.length - 1 &&
                               !isAdmin &&
                               "pr-(--card-spacing)",

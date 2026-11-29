@@ -36,26 +36,6 @@ export interface UnitPriceTableProps {
   onDelete?: (item: UnitPriceDto) => void;
 }
 
-const columnLabels = [
-  "No",
-  "Kode",
-  "Kategori",
-  "Item Pekerjaan",
-  "Satuan",
-  "Harga Satuan",
-  "Catatan",
-] as const;
-
-const columnWidths = [
-  "w-12",
-  "w-32",
-  "w-40",
-  "w-auto",
-  "w-24",
-  "w-40",
-  "w-48",
-] as const;
-
 export function UnitPriceTable({
   items,
   isLoading = false,
@@ -95,25 +75,24 @@ export function UnitPriceTable({
           <CardContent className="px-0">
             <div className="overflow-x-auto">
               <div className="w-full">
-                <Table className="table-fixed">
+                <Table>
                   <TableHeader>
                     <TableRow>
-                      {columnLabels.map((label, i) => (
-                        <TableHead
-                          key={label}
-                          className={cn(
-                            columnWidths[i],
-                            i === 0 && "pl-(--card-spacing)",
-                            i === columnLabels.length - 1 &&
-                              !isAdmin &&
-                              "pr-(--card-spacing)",
-                          )}
-                        >
-                          {label}
-                        </TableHead>
-                      ))}
+                      <TableHead className="w-12 pl-(--card-spacing)">
+                        No
+                      </TableHead>
+                      <TableHead>Kode</TableHead>
+                      <TableHead>Kategori</TableHead>
+                      <TableHead>Item Pekerjaan</TableHead>
+                      <TableHead>Satuan</TableHead>
+                      <TableHead className="text-right">Harga Satuan</TableHead>
+                      <TableHead
+                        className={cn(!isAdmin && "pr-(--card-spacing)")}
+                      >
+                        Catatan
+                      </TableHead>
                       {isAdmin && (
-                        <TableHead className="w-14 pr-(--card-spacing)">
+                        <TableHead className="w-14 px-1 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
                       )}
@@ -131,14 +110,16 @@ export function UnitPriceTable({
                         </TableCell>
                         <TableCell>{item.work_item}</TableCell>
                         <TableCell>{item.unit}</TableCell>
-                        <TableCell>{formatRupiah(item.unit_price)}</TableCell>
+                        <TableCell className="text-right">
+                          {formatRupiah(item.unit_price)}
+                        </TableCell>
                         <TableCell
                           className={cn(!isAdmin && "pr-(--card-spacing)")}
                         >
                           {item.note || "-"}
                         </TableCell>
                         {isAdmin && (
-                          <TableCell className="w-14 pr-(--card-spacing)">
+                          <TableCell className="w-14 px-1 pr-(--card-spacing)">
                             <DropdownMenu>
                               <DropdownMenuTrigger
                                 render={<Button variant="ghost" size="icon" />}

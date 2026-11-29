@@ -182,6 +182,7 @@ function ProjectsPage() {
                           className={cn(
                             columnWidths[i],
                             i === 0 && "pl-(--card-spacing)",
+                            i === 5 && "text-right",
                             i === columnLabels.length - 1 &&
                               !isAdmin &&
                               "pr-(--card-spacing)",
@@ -217,7 +218,9 @@ function ProjectsPage() {
                           <TableCell>
                             {p.implementation_plan || "-"}
                           </TableCell>
-                          <TableCell>{formatRupiah(p.budget)}</TableCell>
+                          <TableCell className="text-right">
+                            {formatRupiah(p.budget)}
+                          </TableCell>
                           <TableCell
                             className={cn(!isAdmin && "pr-(--card-spacing)")}
                           >

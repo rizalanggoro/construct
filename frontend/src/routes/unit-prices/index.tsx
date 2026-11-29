@@ -4,11 +4,7 @@ import {
   listUnitPricesOptions,
 } from "@/api/@tanstack/react-query.gen";
 import type { UnitPriceDto } from "@/api/types.gen";
-import {
-  UnitPriceTable,
-  UpsertUnitPriceDialog,
-} from "@/components/unit-prices";
-import { ALL_UNIT_PRICE_CATEGORY } from "@/components/unit-prices/constants";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,21 +14,27 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAuth } from "@/lib/auth";
-import { Button } from "@/components/ui/button";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Filter, Plus, Search } from "lucide-react";
+import {
+  UnitPriceTable,
+  UpsertUnitPriceDialog,
+} from "@/components/unit-prices";
+import { ALL_UNIT_PRICE_CATEGORY } from "@/components/unit-prices/constants";
+import { useAuth } from "@/lib/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Filter, Plus, Search } from "lucide-react";
 import { useState } from "react";
 
 export const Route = createFileRoute("/unit-prices/")({
   component: UnitPricesPage,
-  validateSearch: (search: Record<string, unknown>): { q?: string; category?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { q?: string; category?: string } => ({
     q: (search.q as string) || undefined,
     category: (search.category as string) || undefined,
   }),
@@ -94,7 +96,7 @@ function UnitPricesPage() {
     } catch (err: any) {
       alert(
         err?.message ||
-          "Gagal menghapus: Item mungkin sedang digunakan pada AHSP."
+          "Gagal menghapus: Item mungkin sedang digunakan pada AHSP.",
       );
     }
   };
@@ -126,7 +128,9 @@ function UnitPricesPage() {
               />
             </InputGroup>
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline" size="icon" />}>
+              <DropdownMenuTrigger
+                render={<Button variant="outline" size="icon" />}
+              >
                 <Filter data-icon="inline-start" />
                 <span className="sr-only">Filter Kategori</span>
               </DropdownMenuTrigger>
@@ -140,7 +144,7 @@ function UnitPricesPage() {
                         search: ((prev: any) => ({
                           ...prev,
                           category:
-                        val === ALL_UNIT_PRICE_CATEGORY ? undefined : val,
+                            val === ALL_UNIT_PRICE_CATEGORY ? undefined : val,
                         })) as any,
                         replace: true,
                       })
@@ -157,14 +161,6 @@ function UnitPricesPage() {
             </DropdownMenu>
           </div>
           <div className="flex items-center gap-2">
-            {isAdmin && (
-              <Button
-                variant="outline"
-                onClick={() => navigate({ to: "/unit-prices/categories" })}
-              >
-                Kategori
-              </Button>
-            )}
             <Button onClick={handleOpenAdd}>
               <Plus data-icon="inline-start" />
               Tambah Harga Satuan

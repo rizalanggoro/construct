@@ -72,8 +72,6 @@ const queryKey = listProjectPlantsOptions().queryKey;
 
 const columnLabels = ["No", "Kode", "Nama"] as const;
 
-const columnWidths = ["w-12", "w-48", "w-auto"] as const;
-
 function ProjectPlantsPage() {
   const queryClient = useQueryClient();
   const { isAdmin } = useAuth();
@@ -186,15 +184,14 @@ function ProjectPlantsPage() {
           <CardContent className="px-0">
             <div className="overflow-x-auto">
               <div className="w-full">
-                <Table className="table-fixed">
+                <Table>
                   <TableHeader>
                     <TableRow>
                       {columnLabels.map((label, i) => (
                         <TableHead
                           key={label}
                           className={cn(
-                            columnWidths[i],
-                            i === 0 && "pl-(--card-spacing)",
+                            i === 0 && "w-12 pl-(--card-spacing)",
                             i === columnLabels.length - 1 &&
                               !isAdmin &&
                               "pr-(--card-spacing)",
