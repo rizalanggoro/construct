@@ -92,8 +92,9 @@ No JSON tags: these structs are service params, not serialized responses.
 
 ## 3. Where to define
 
-- Feature-specific params go in `<feature>/dto.go`, next to `Create<X>Input`
-  and `Update<X>Input`.
+- Feature-specific params structs are declared in `service.go`, **directly above
+  the method that uses them** — not in `dto.go`. `dto.go` stays reserved for
+  DTOs and request body inputs (`Create<X>Input`, `Update<X>Input`).
 - Params reused by several features go in `backend/internal/crud` (the package
   that already owns the generic `Repository` contract). Example:
   `crud.PaginationParams`.
@@ -122,7 +123,7 @@ func (p PaginationParams) Normalize() PaginationParams {
 	return p
 }
 
-// <feature>/dto.go
+// <feature>/service.go — directly above List
 type ListParams struct {
 	Keyword    string
 	Pagination *crud.PaginationParams // nil = no pagination, return all rows
@@ -142,7 +143,7 @@ body struct goes **inside** the params struct as a `Body` field. The method
 never takes the body as a separate argument.
 
 ```go
-// <feature>/dto.go
+// <feature>/service.go — directly above Create
 type CreateParams struct {
 	ProjectID uint               // path param
 	Body      CreateProjectInput // HTTP request body
