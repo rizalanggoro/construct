@@ -6,7 +6,7 @@ Terse Conventional Commits. Why over what.
 
 Generates commit messages in Conventional Commits format. Subject ≤50 chars, hard cap 72. Imperative mood. Body only when the *why* is non-obvious or there are breaking changes. No AI attribution, no "this commit does X", no emoji unless the project uses them. Body always required for breaking changes, security fixes, data migrations, and reverts — future debuggers need the context.
 
-Outputs only the message. Does not stage, commit, or amend.
+Stages the worktree and creates the commit with that message. Never pushes and never amends without an explicit request. Say "stop caveman-commit" or "normal mode" to go back to message-only mode.
 
 ## How to invoke
 

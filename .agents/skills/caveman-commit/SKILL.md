@@ -1,11 +1,21 @@
 ---
 name: caveman-commit
 description: >
-  Write a Conventional Commits message compressed to intent only. Use for
+  Write a terse Conventional Commits message and create the commit. Use for
   "write a commit", "commit message", /commit or /caveman-commit.
 ---
 
 Write commit messages terse and exact. Conventional Commits format. No fluff. Why over what.
+
+## Workflow
+
+1. Inspect `git status --short` and `git diff` to see what is being committed.
+2. Generate the message using the rules below.
+3. Stage the worktree changes with `git add -A`, then verify the staged set with `git status --short`.
+4. Create the commit with `git commit` using that message.
+5. Report the resulting commit hash. If there are no changes, report that instead of committing.
+
+Do not push. Do not amend unless explicitly asked. If staged changes look unrelated to each other, ask before committing rather than guessing.
 
 ## Rules
 
@@ -60,4 +70,4 @@ Always include body for: breaking changes, security fixes, data migrations, anyt
 
 ## Boundaries
 
-Only generates the commit message. Does not run `git commit`, does not stage files, does not amend. Output the message as a code block ready to paste. "stop caveman-commit" or "normal mode": revert to verbose commit style.
+Stages and commits. Never pushes, never amends without an explicit request, never adds AI attribution. If the user says "stop caveman-commit" or "normal mode", revert to message-only mode and stop committing.
