@@ -97,10 +97,10 @@ func New(db *gorm.DB, cfg config.Config) *fiber.App {
 	// Auth
 	api.Post("/auth/login", authHandler.Login)
 	api.Post("/auth/logout", authHandler.Logout)
-	api.Get("/auth/me", utils.AuthMiddleware(authSvc), authHandler.Me)
+	api.Get("/auth/me", utils.AuthMiddleware(authSvc.ParseToken), authHandler.Me)
 
 	// Protected routes
-	authReq := utils.AuthMiddleware(authSvc)
+	authReq := utils.AuthMiddleware(authSvc.ParseToken)
 	adminOnly := utils.RequireRole(domain.RoleAdmin)
 
 	// Groups

@@ -12,38 +12,21 @@ import (
 	"musashi/backend/internal/domain"
 )
 
-type mockAuthService struct {
-	parseTokenFn func(token string) (*auth.SessionPayload, error)
-}
-
-func (m *mockAuthService) Login(input auth.LoginInput) (*domain.User, string, error) {
-	return nil, "", nil
-}
-
-func (m *mockAuthService) ParseToken(token string) (*auth.SessionPayload, error) {
-	if m.parseTokenFn != nil {
-		return m.parseTokenFn(token)
-	}
-	return nil, errors.New("invalid token")
-}
-
 func TestAuthMiddleware(t *testing.T) {
-	svc := &mockAuthService{
-		parseTokenFn: func(token string) (*auth.SessionPayload, error) {
-			if token == "valid-token" {
-				return &auth.SessionPayload{
-					UserID: 1,
-					Email:  "test@example.com",
-					Name:   "Tester",
-					Role:   domain.RoleAdmin,
-				}, nil
-			}
-			return nil, errors.New("bad token")
-		},
+	parseToken := func(token string) (*auth.SessionPayload, error) {
+		if token == "valid-token" {
+			return &auth.SessionPayload{
+				UserID: 1,
+				Email:  "test@example.com",
+				Name:   "Tester",
+				Role:   domain.RoleAdmin,
+			}, nil
+		}
+		return nil, errors.New("bad token")
 	}
 
 	app := fiber.New()
-	app.Get("/protected", AuthMiddleware(svc), func(c fiber.Ctx) error {
+	app.Get("/protected", AuthMiddleware(parseToken), func(c fiber.Ctx) error {
 		user := GetCurrentUser(c)
 		return c.SendString("Hello " + user.Name)
 	})

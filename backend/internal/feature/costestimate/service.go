@@ -14,20 +14,22 @@ var (
 	ErrProjectNotFound = errors.New("project not found")
 )
 
-type Service interface {
-	GetSummary(projectID uint) (*CostEstimateDTO, error)
-}
-
-type service struct {
+type Service struct {
 	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(db *gorm.DB, repo Repository) Service {
-	return &service{db: db, repo: repo}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+) *Service {
+	return &Service{
+		db:   db,
+		repo: repo,
+	}
 }
 
-func (s *service) GetSummary(projectID uint) (*CostEstimateDTO, error) {
+func (s *Service) GetSummary(projectID uint) (*CostEstimateDTO, error) {
 	project, err := s.repo.GetProject(s.db, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

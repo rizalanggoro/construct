@@ -7,25 +7,10 @@ import {
   updateVolumeMutation,
 } from "@/api/@tanstack/react-query.gen";
 import { FormulaBadge } from "@/components/formula-badge";
+import { ProjectPickerDialog } from "@/components/projects";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -199,87 +184,58 @@ function VolumePage() {
     groupItems.find((g) => g.value === key)?.label || key;
 
   return (
-    <div className="flex flex-col gap-4 min-w-0">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Volume Take-off
-        </h1>
-        {activeProject ? (
-          <div className="flex flex-col items-start gap-2">
-            <span className="text-sm font-medium text-foreground">
-              {activeProject.name}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">{activeProject.section || "-"}</Badge>
-              <Badge variant="outline">{activeProject.plant || "-"}</Badge>
+    <div className="flex flex-col gap-6 min-w-0">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Volume Take-off
+          </h1>
+          {activeProject ? (
+            <div className="flex flex-col items-start gap-2">
+              <span className="text-sm font-medium text-foreground">
+                {activeProject.name}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="secondary">
+                  {activeProject.section || "-"}
+                </Badge>
+                <Badge variant="outline">{activeProject.plant || "-"}</Badge>
+              </div>
             </div>
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Pilih proyek untuk melihat data take-off.
-          </p>
-        )}
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Pilih proyek untuk melihat data take-off.
+            </p>
+          )}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <InputGroup className="w-80">
-            <InputGroupAddon>
-              <Search data-icon="inline-start" />
-            </InputGroupAddon>
-            <InputGroupInput
-              placeholder="Cari..."
-              value={q || ""}
-              onChange={(e) =>
-                navigate({
-                  search: ((prev: any) => ({
-                    ...prev,
-                    q: e.target.value || undefined,
-                  })) as any,
-                  replace: true,
-                })
-              }
-            />
+              <InputGroupAddon>
+                <Search data-icon="inline-start" />
+              </InputGroupAddon>
+              <InputGroupInput
+                placeholder="Cari..."
+                value={q || ""}
+                onChange={(e) =>
+                  navigate({
+                    search: ((prev: any) => ({
+                      ...prev,
+                      q: e.target.value || undefined,
+                    })) as any,
+                    replace: true,
+                  })
+                }
+              />
             </InputGroup>
-            <Dialog open={isProjectOpen} onOpenChange={setIsProjectOpen}>
-              <DialogTrigger render={<Button variant="outline" size="icon" />}>
-                <Filter />
-                <span className="sr-only">Pilih Proyek</span>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Pilih Proyek</DialogTitle>
-                  <DialogDescription>
-                    Cari proyek untuk melihat data take-off volume.
-                  </DialogDescription>
-                </DialogHeader>
-                <Command>
-                  <CommandInput placeholder="Cari proyek..." />
-                  <CommandList>
-                    <CommandEmpty>Proyek tidak ditemukan.</CommandEmpty>
-                    <CommandGroup>
-                      {projects.map((p) => (
-                        <CommandItem
-                          key={p.id}
-                          value={`${p.name} ${p.section ?? ""}`}
-                          onSelect={() => {
-                            navigate({
-                              search: ((prev: any) => ({
-                                ...prev,
-                                projectId: p.id,
-                              })) as any,
-                              replace: true,
-                            });
-                            setIsProjectOpen(false);
-                          }}
-                        >
-                          {p.name}
-                          {p.section ? ` (${p.section})` : ""}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </DialogContent>
-            </Dialog>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setIsProjectOpen(true)}
+            >
+              <Filter />
+              <span className="sr-only">Pilih Proyek</span>
+            </Button>
           </div>
           <div className="flex items-center gap-2">
             <DropdownMenu>
@@ -340,7 +296,7 @@ function VolumePage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           {groupKeys.map((key) => {
             const rows = groupedRows[key];
             const subtotal = rows.reduce(
@@ -349,7 +305,7 @@ function VolumePage() {
             );
 
             return (
-              <div key={key} className="flex flex-col gap-2">
+              <div key={key} className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-4">
                   <h2 className="text-sm font-semibold text-foreground">
                     {groupLabel(key)}
@@ -508,6 +464,21 @@ function VolumePage() {
           })}
         </div>
       )}
+
+      <ProjectPickerDialog
+        open={isProjectOpen}
+        onOpenChange={setIsProjectOpen}
+        description="Cari proyek untuk melihat data take-off volume."
+        onSelect={(projectId) =>
+          navigate({
+            search: ((prev: any) => ({
+              ...prev,
+              projectId,
+            })) as any,
+            replace: true,
+          })
+        }
+      />
     </div>
   );
 }

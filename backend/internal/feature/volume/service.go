@@ -20,21 +20,22 @@ var (
 	ErrRequiredBoqField = errors.New("work item and unit are required")
 )
 
-type Service interface {
-	List(projectID uint, q string) ([]VolumeRowDTO, error)
-	Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO, error)
-	Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error)
-	Delete(id uint) error
-}
-
-type service struct {
+type Service struct {
 	db    *gorm.DB
 	repo  Repository
 	items boq.ItemRepository
 }
 
-func NewService(db *gorm.DB, repo Repository, items boq.ItemRepository) Service {
-	return &service{db: db, repo: repo, items: items}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+	items boq.ItemRepository,
+) *Service {
+	return &Service{
+		db:    db,
+		repo:  repo,
+		items: items,
+	}
 }
 
 func calcQuantities(formula, unit string, length, width, height *float64, plannedVolume float64, unitWeight float64, customQty *float64) (float64, float64) {
@@ -174,7 +175,7 @@ func calcQuantities(formula, unit string, length, width, height *float64, planne
 	return qty, totalQty
 }
 
-func (s *service) List(projectID uint, q string) ([]VolumeRowDTO, error) {
+func (s *Service) List(projectID uint, q string) ([]VolumeRowDTO, error) {
 	volumes, err := s.repo.List(s.db, ListOptions{
 		ProjectID: projectID,
 		Keyword:   strings.TrimSpace(q),
@@ -214,7 +215,7 @@ func boqItemIDs(volumes []domain.Volume) []uint {
 	return ids
 }
 
-func (s *service) Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO, error) {
+func (s *Service) Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO, error) {
 	var boqItem domain.BoqItem
 	if input.BoqItemID != nil && *input.BoqItemID != "" {
 		bID, err := utils.ParseID(*input.BoqItemID)
@@ -318,7 +319,7 @@ func (s *service) Create(projectID uint, input CreateVolumeInput) (*VolumeRowDTO
 	return &dto, nil
 }
 
-func (s *service) Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error) {
+func (s *Service) Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error) {
 	vol, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -406,7 +407,7 @@ func (s *service) Update(id uint, input UpdateVolumeInput) (*VolumeRowDTO, error
 	return &dto, nil
 }
 
-func (s *service) Delete(id uint) error {
+func (s *Service) Delete(id uint) error {
 	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err

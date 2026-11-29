@@ -16,23 +16,22 @@ var (
 	ErrSectionInUse      = errors.New("cannot delete project section: referenced by existing projects")
 )
 
-type Service interface {
-	List(q string) ([]ProjectSectionDTO, error)
-	Create(input CreateProjectSectionInput) (*ProjectSectionDTO, error)
-	Update(id uint, input UpdateProjectSectionInput) (*ProjectSectionDTO, error)
-	Delete(id uint) error
-}
-
-type service struct {
+type Service struct {
 	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(db *gorm.DB, repo Repository) Service {
-	return &service{db: db, repo: repo}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+) *Service {
+	return &Service{
+		db:   db,
+		repo: repo,
+	}
 }
 
-func (s *service) List(q string) ([]ProjectSectionDTO, error) {
+func (s *Service) List(q string) ([]ProjectSectionDTO, error) {
 	items, err := s.repo.List(s.db, ListOptions{
 		Keyword: strings.TrimSpace(q),
 	})
@@ -46,7 +45,7 @@ func (s *service) List(q string) ([]ProjectSectionDTO, error) {
 	return data, nil
 }
 
-func (s *service) Create(input CreateProjectSectionInput) (*ProjectSectionDTO, error) {
+func (s *Service) Create(input CreateProjectSectionInput) (*ProjectSectionDTO, error) {
 	code := strings.TrimSpace(input.Code)
 	name := strings.TrimSpace(input.Name)
 	if code == "" || name == "" {
@@ -64,7 +63,7 @@ func (s *service) Create(input CreateProjectSectionInput) (*ProjectSectionDTO, e
 	return &dto, nil
 }
 
-func (s *service) Update(id uint, input UpdateProjectSectionInput) (*ProjectSectionDTO, error) {
+func (s *Service) Update(id uint, input UpdateProjectSectionInput) (*ProjectSectionDTO, error) {
 	section, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -99,7 +98,7 @@ func (s *service) Update(id uint, input UpdateProjectSectionInput) (*ProjectSect
 	return &dto, nil
 }
 
-func (s *service) Delete(id uint) error {
+func (s *Service) Delete(id uint) error {
 	section, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

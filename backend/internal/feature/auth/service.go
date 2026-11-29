@@ -29,18 +29,19 @@ var (
 
 var sessionSecret = []byte("musashi-super-secret-session-key-change-in-prod")
 
-type Service interface {
-	Login(input LoginInput) (*domain.User, string, error)
-	ParseToken(token string) (*SessionPayload, error)
-}
-
-type service struct {
+type Service struct {
 	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(db *gorm.DB, repo Repository) Service {
-	return &service{db: db, repo: repo}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+) *Service {
+	return &Service{
+		db:   db,
+		repo: repo,
+	}
 }
 
 func sign(data []byte) string {
@@ -89,7 +90,7 @@ func parseToken(token string) (*SessionPayload, error) {
 	return &payload, nil
 }
 
-func (s *service) Login(input LoginInput) (*domain.User, string, error) {
+func (s *Service) Login(input LoginInput) (*domain.User, string, error) {
 	user, err := s.repo.FindByEmail(s.db, input.Email)
 	if err != nil {
 		return nil, "", ErrInvalidCredentials
@@ -107,6 +108,6 @@ func (s *service) Login(input LoginInput) (*domain.User, string, error) {
 	return user, token, nil
 }
 
-func (s *service) ParseToken(token string) (*SessionPayload, error) {
+func (s *Service) ParseToken(token string) (*SessionPayload, error) {
 	return parseToken(token)
 }

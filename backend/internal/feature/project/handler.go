@@ -15,10 +15,10 @@ import (
 )
 
 type Handler struct {
-	svc Service
+	svc *Service
 }
 
-func NewHandler(svc Service) *Handler {
+func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
@@ -197,7 +197,7 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 	return c.SendStatus(fiber.StatusNoContent)
 }
 
-func newServiceFromDB(db *gorm.DB) Service {
+func newServiceFromDB(db *gorm.DB) *Service {
 	return NewService(
 		db,
 		NewRepository(),

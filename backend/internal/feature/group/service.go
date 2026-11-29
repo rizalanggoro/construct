@@ -16,23 +16,22 @@ var (
 	ErrGroupInUse        = errors.New("cannot delete group: referenced by existing items")
 )
 
-type Service interface {
-	List(q string) ([]GroupDTO, error)
-	Create(input CreateGroupInput) (*GroupDTO, error)
-	Update(id uint, input UpdateGroupInput) (*GroupDTO, error)
-	Delete(id uint) error
-}
-
-type service struct {
+type Service struct {
 	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(db *gorm.DB, repo Repository) Service {
-	return &service{db: db, repo: repo}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+) *Service {
+	return &Service{
+		db:   db,
+		repo: repo,
+	}
 }
 
-func (s *service) List(q string) ([]GroupDTO, error) {
+func (s *Service) List(q string) ([]GroupDTO, error) {
 	items, err := s.repo.List(s.db, ListOptions{Keyword: strings.TrimSpace(q)})
 	if err != nil {
 		return nil, err
@@ -44,7 +43,7 @@ func (s *service) List(q string) ([]GroupDTO, error) {
 	return data, nil
 }
 
-func (s *service) Create(input CreateGroupInput) (*GroupDTO, error) {
+func (s *Service) Create(input CreateGroupInput) (*GroupDTO, error) {
 	code := strings.TrimSpace(input.Code)
 	name := strings.TrimSpace(input.Name)
 	if code == "" || name == "" {
@@ -62,7 +61,7 @@ func (s *service) Create(input CreateGroupInput) (*GroupDTO, error) {
 	return &dto, nil
 }
 
-func (s *service) Update(id uint, input UpdateGroupInput) (*GroupDTO, error) {
+func (s *Service) Update(id uint, input UpdateGroupInput) (*GroupDTO, error) {
 	g, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -103,7 +102,7 @@ func (s *service) Update(id uint, input UpdateGroupInput) (*GroupDTO, error) {
 	return &dto, nil
 }
 
-func (s *service) Delete(id uint) error {
+func (s *Service) Delete(id uint) error {
 	g, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

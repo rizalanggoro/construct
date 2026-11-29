@@ -18,21 +18,22 @@ var (
 	ErrRequiredRabField = errors.New("work item and unit are required")
 )
 
-type Service interface {
-	GetProjectRab(projectID uint, q string) (*RabResponseDTO, error)
-	Create(projectID uint, input CreateRabItemInput) (*RabItemDTO, error)
-	Update(id uint, input UpdateRabItemInput) (*RabItemDTO, error)
-	Delete(id uint) error
-}
-
-type service struct {
+type Service struct {
 	db    *gorm.DB
 	repo  Repository
 	items boq.ItemRepository
 }
 
-func NewService(db *gorm.DB, repo Repository, items boq.ItemRepository) Service {
-	return &service{db: db, repo: repo, items: items}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+	items boq.ItemRepository,
+) *Service {
+	return &Service{
+		db:    db,
+		repo:  repo,
+		items: items,
+	}
 }
 
 func roundHalfUp(val float64) int64 {
@@ -42,7 +43,7 @@ func roundHalfUp(val float64) int64 {
 	return int64(math.Floor(val + 0.5))
 }
 
-func (s *service) GetProjectRab(projectID uint, q string) (*RabResponseDTO, error) {
+func (s *Service) GetProjectRab(projectID uint, q string) (*RabResponseDTO, error) {
 	items, err := s.repo.List(s.db, ListOptions{
 		ProjectID: projectID,
 		Keyword:   strings.TrimSpace(q),
@@ -65,7 +66,7 @@ func (s *service) GetProjectRab(projectID uint, q string) (*RabResponseDTO, erro
 	}, nil
 }
 
-func (s *service) Create(projectID uint, input CreateRabItemInput) (*RabItemDTO, error) {
+func (s *Service) Create(projectID uint, input CreateRabItemInput) (*RabItemDTO, error) {
 	if strings.TrimSpace(input.WorkItem) == "" || strings.TrimSpace(input.Unit) == "" {
 		return nil, ErrRequiredRabField
 	}
@@ -104,7 +105,7 @@ func (s *service) Create(projectID uint, input CreateRabItemInput) (*RabItemDTO,
 	return &dto, nil
 }
 
-func (s *service) Update(id uint, input UpdateRabItemInput) (*RabItemDTO, error) {
+func (s *Service) Update(id uint, input UpdateRabItemInput) (*RabItemDTO, error) {
 	item, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -140,7 +141,7 @@ func (s *service) Update(id uint, input UpdateRabItemInput) (*RabItemDTO, error)
 	return &dto, nil
 }
 
-func (s *service) Delete(id uint) error {
+func (s *Service) Delete(id uint) error {
 	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err

@@ -67,6 +67,7 @@ func (m *mockUnitPriceRepo) Delete(db *gorm.DB, id uint) (bool, error) {
 }
 
 type mockCategoryRepo struct {
+	unitpricecategory.Repository
 	categories map[string]*domain.UnitPriceCategoryRecord
 }
 

@@ -17,20 +17,19 @@ var (
 	ErrInvalidDate      = errors.New("start date and end date must be YYYY-MM-DD")
 )
 
-type Service interface {
-	ListByProject(projectID uint) ([]ScheduleDTO, error)
-	Create(projectID uint, input CreateScheduleInput) (*ScheduleDTO, error)
-	Update(id uint, input UpdateScheduleInput) (*ScheduleDTO, error)
-	Delete(id uint) error
-}
-
-type service struct {
+type Service struct {
 	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(db *gorm.DB, repo Repository) Service {
-	return &service{db: db, repo: repo}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+) *Service {
+	return &Service{
+		db:   db,
+		repo: repo,
+	}
 }
 
 func calcDuration(start, end time.Time) int {
@@ -41,7 +40,7 @@ func calcDuration(start, end time.Time) int {
 	return days
 }
 
-func (s *service) ListByProject(projectID uint) ([]ScheduleDTO, error) {
+func (s *Service) ListByProject(projectID uint) ([]ScheduleDTO, error) {
 	schedules, err := s.repo.List(s.db, ListOptions{ProjectID: projectID})
 	if err != nil {
 		return nil, err
@@ -54,7 +53,7 @@ func (s *service) ListByProject(projectID uint) ([]ScheduleDTO, error) {
 	return data, nil
 }
 
-func (s *service) Create(projectID uint, input CreateScheduleInput) (*ScheduleDTO, error) {
+func (s *Service) Create(projectID uint, input CreateScheduleInput) (*ScheduleDTO, error) {
 	if strings.TrimSpace(input.Code) == "" || strings.TrimSpace(input.WorkItem) == "" || input.StartDate == "" || input.EndDate == "" {
 		return nil, ErrRequiredFields
 	}
@@ -97,7 +96,7 @@ func (s *service) Create(projectID uint, input CreateScheduleInput) (*ScheduleDT
 	return &dto, nil
 }
 
-func (s *service) Update(id uint, input UpdateScheduleInput) (*ScheduleDTO, error) {
+func (s *Service) Update(id uint, input UpdateScheduleInput) (*ScheduleDTO, error) {
 	sched, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -146,7 +145,7 @@ func (s *service) Update(id uint, input UpdateScheduleInput) (*ScheduleDTO, erro
 	return &dto, nil
 }
 
-func (s *service) Delete(id uint) error {
+func (s *Service) Delete(id uint) error {
 	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err

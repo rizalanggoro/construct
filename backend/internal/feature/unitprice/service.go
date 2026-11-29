@@ -20,31 +20,25 @@ var (
 	ErrCategoryNotFound     = errors.New("unit price category not found")
 )
 
-// CategoryRepository is the minimal contract needed to resolve a category code
-// and its auto-generated code prefix. The db handle is passed per call so the
-// service can share its transaction scope with the category repository.
-type CategoryRepository interface {
-	Find(db *gorm.DB, opts unitpricecategory.FindOptions) (*domain.UnitPriceCategoryRecord, error)
-}
-
-type Service interface {
-	List(q, category string) ([]UnitPriceDTO, error)
-	Create(input CreateUnitPriceInput) (*UnitPriceDTO, error)
-	Update(id uint, input UpdateUnitPriceInput) (*UnitPriceDTO, error)
-	Delete(id uint) error
-}
-
-type service struct {
+type Service struct {
 	db         *gorm.DB
 	repo       Repository
-	categories CategoryRepository
+	categories unitpricecategory.Repository
 }
 
-func NewService(db *gorm.DB, repo Repository, categories CategoryRepository) Service {
-	return &service{db: db, repo: repo, categories: categories}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+	categories unitpricecategory.Repository,
+) *Service {
+	return &Service{
+		db:         db,
+		repo:       repo,
+		categories: categories,
+	}
 }
 
-func (s *service) List(q, category string) ([]UnitPriceDTO, error) {
+func (s *Service) List(q, category string) ([]UnitPriceDTO, error) {
 	items, err := s.repo.List(s.db, ListOptions{
 		Keyword:  strings.TrimSpace(q),
 		Category: strings.TrimSpace(category),
@@ -60,7 +54,7 @@ func (s *service) List(q, category string) ([]UnitPriceDTO, error) {
 	return data, nil
 }
 
-func (s *service) resolveCategory(code string) (*domain.UnitPriceCategoryRecord, error) {
+func (s *Service) resolveCategory(code string) (*domain.UnitPriceCategoryRecord, error) {
 	category, err := s.categories.Find(s.db, unitpricecategory.FindOptions{Code: &code})
 	if err != nil || category == nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) || err == nil {
@@ -71,7 +65,7 @@ func (s *service) resolveCategory(code string) (*domain.UnitPriceCategoryRecord,
 	return category, nil
 }
 
-func (s *service) Create(input CreateUnitPriceInput) (*UnitPriceDTO, error) {
+func (s *Service) Create(input CreateUnitPriceInput) (*UnitPriceDTO, error) {
 	code := strings.TrimSpace(input.Code)
 	if input.WorkItem == "" || input.Unit == "" {
 		return nil, ErrRequiredFields
@@ -121,7 +115,7 @@ func (s *service) Create(input CreateUnitPriceInput) (*UnitPriceDTO, error) {
 	return &dto, nil
 }
 
-func (s *service) Update(id uint, input UpdateUnitPriceInput) (*UnitPriceDTO, error) {
+func (s *Service) Update(id uint, input UpdateUnitPriceInput) (*UnitPriceDTO, error) {
 	item, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -169,7 +163,7 @@ func (s *service) Update(id uint, input UpdateUnitPriceInput) (*UnitPriceDTO, er
 	return &dto, nil
 }
 
-func (s *service) Delete(id uint) error {
+func (s *Service) Delete(id uint) error {
 	count, err := s.repo.CountAhspUsage(s.db, id)
 	if err != nil {
 		return err

@@ -16,23 +16,22 @@ var (
 	ErrCategoryInUse     = errors.New("cannot delete unit price category: referenced by existing unit prices")
 )
 
-type Service interface {
-	List() ([]UnitPriceCategoryDTO, error)
-	Create(input CreateUnitPriceCategoryInput) (*UnitPriceCategoryDTO, error)
-	Update(id uint, input UpdateUnitPriceCategoryInput) (*UnitPriceCategoryDTO, error)
-	Delete(id uint) error
-}
-
-type service struct {
+type Service struct {
 	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(db *gorm.DB, repo Repository) Service {
-	return &service{db: db, repo: repo}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+) *Service {
+	return &Service{
+		db:   db,
+		repo: repo,
+	}
 }
 
-func (s *service) List() ([]UnitPriceCategoryDTO, error) {
+func (s *Service) List() ([]UnitPriceCategoryDTO, error) {
 	items, err := s.repo.List(s.db, ListOptions{})
 	if err != nil {
 		return nil, err
@@ -56,7 +55,7 @@ func normalizePrefix(prefix string) string {
 	return prefix
 }
 
-func (s *service) Create(input CreateUnitPriceCategoryInput) (*UnitPriceCategoryDTO, error) {
+func (s *Service) Create(input CreateUnitPriceCategoryInput) (*UnitPriceCategoryDTO, error) {
 	code := normalizeCode(input.Code)
 	name := strings.TrimSpace(input.Name)
 	if code == "" || name == "" {
@@ -85,7 +84,7 @@ func (s *service) Create(input CreateUnitPriceCategoryInput) (*UnitPriceCategory
 	return &dto, nil
 }
 
-func (s *service) Update(id uint, input UpdateUnitPriceCategoryInput) (*UnitPriceCategoryDTO, error) {
+func (s *Service) Update(id uint, input UpdateUnitPriceCategoryInput) (*UnitPriceCategoryDTO, error) {
 	c, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -128,7 +127,7 @@ func (s *service) Update(id uint, input UpdateUnitPriceCategoryInput) (*UnitPric
 	return &dto, nil
 }
 
-func (s *service) Delete(id uint) error {
+func (s *Service) Delete(id uint) error {
 	c, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

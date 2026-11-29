@@ -16,19 +16,19 @@ var (
 	ErrProjectNotFound = errors.New("project not found")
 )
 
-type Service interface {
-	GenerateVolumeExcel(projectID uint) (string, []byte, error)
-	GenerateRabExcel(projectID uint) (string, []byte, error)
-	GenerateRabPdf(projectID uint) (string, []byte, error)
-}
-
-type service struct {
+type Service struct {
 	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(db *gorm.DB, repo Repository) Service {
-	return &service{db: db, repo: repo}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+) *Service {
+	return &Service{
+		db:   db,
+		repo: repo,
+	}
 }
 
 func formatNumber(n int64) string {
@@ -44,7 +44,7 @@ func formatNumber(n int64) string {
 	return string(out)
 }
 
-func (s *service) GenerateVolumeExcel(projectID uint) (string, []byte, error) {
+func (s *Service) GenerateVolumeExcel(projectID uint) (string, []byte, error) {
 	project, err := s.repo.GetProject(s.db, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -110,7 +110,7 @@ func (s *service) GenerateVolumeExcel(projectID uint) (string, []byte, error) {
 	return filename, buf.Bytes(), nil
 }
 
-func (s *service) GenerateRabExcel(projectID uint) (string, []byte, error) {
+func (s *Service) GenerateRabExcel(projectID uint) (string, []byte, error) {
 	project, err := s.repo.GetProject(s.db, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -171,7 +171,7 @@ func (s *service) GenerateRabExcel(projectID uint) (string, []byte, error) {
 	return filename, buf.Bytes(), nil
 }
 
-func (s *service) GenerateRabPdf(projectID uint) (string, []byte, error) {
+func (s *Service) GenerateRabPdf(projectID uint) (string, []byte, error) {
 	project, err := s.repo.GetProject(s.db, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

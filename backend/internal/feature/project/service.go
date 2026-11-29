@@ -22,34 +22,28 @@ var (
 	ErrPlantNotFound        = errors.New("plant not found")
 )
 
-type Service interface {
-	List(q string, page, perPage int) ([]ProjectDTO, int64, error)
-	Get(id uint) (*ProjectDTO, error)
-	Create(input CreateProjectInput) (*ProjectDTO, error)
-	Update(id uint, input UpdateProjectInput) (*ProjectDTO, error)
-	Delete(id uint) error
-}
-
-type SectionRepository interface {
-	Find(db *gorm.DB, opts projectsection.FindOptions) (*domain.ProjectSectionRecord, error)
-}
-
-type PlantRepository interface {
-	Find(db *gorm.DB, opts projectplant.FindOptions) (*domain.ProjectPlantRecord, error)
-}
-
-type service struct {
+type Service struct {
 	db       *gorm.DB
 	repo     Repository
-	sections SectionRepository
-	plants   PlantRepository
+	sections projectsection.Repository
+	plants   projectplant.Repository
 }
 
-func NewService(db *gorm.DB, repo Repository, sections SectionRepository, plants PlantRepository) Service {
-	return &service{db: db, repo: repo, sections: sections, plants: plants}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+	sections projectsection.Repository,
+	plants projectplant.Repository,
+) *Service {
+	return &Service{
+		db:       db,
+		repo:     repo,
+		sections: sections,
+		plants:   plants,
+	}
 }
 
-func (s *service) resolveSection(code string) error {
+func (s *Service) resolveSection(code string) error {
 	if code == "" {
 		return ErrSectionNotFound
 	}
@@ -66,7 +60,7 @@ func (s *service) resolveSection(code string) error {
 	return nil
 }
 
-func (s *service) resolvePlant(code string) error {
+func (s *Service) resolvePlant(code string) error {
 	if code == "" {
 		return ErrPlantNotFound
 	}
@@ -83,7 +77,7 @@ func (s *service) resolvePlant(code string) error {
 	return nil
 }
 
-func (s *service) List(q string, page, perPage int) ([]ProjectDTO, int64, error) {
+func (s *Service) List(q string, page, perPage int) ([]ProjectDTO, int64, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -112,7 +106,7 @@ func (s *service) List(q string, page, perPage int) ([]ProjectDTO, int64, error)
 	return data, total, nil
 }
 
-func (s *service) Get(id uint) (*ProjectDTO, error) {
+func (s *Service) Get(id uint) (*ProjectDTO, error) {
 	p, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -124,7 +118,7 @@ func (s *service) Get(id uint) (*ProjectDTO, error) {
 	return &dto, nil
 }
 
-func (s *service) Create(input CreateProjectInput) (*ProjectDTO, error) {
+func (s *Service) Create(input CreateProjectInput) (*ProjectDTO, error) {
 	name := strings.TrimSpace(input.Name)
 	if name == "" {
 		return nil, ErrProjectNameRequired
@@ -186,7 +180,7 @@ func (s *service) Create(input CreateProjectInput) (*ProjectDTO, error) {
 	return &dto, nil
 }
 
-func (s *service) Update(id uint, input UpdateProjectInput) (*ProjectDTO, error) {
+func (s *Service) Update(id uint, input UpdateProjectInput) (*ProjectDTO, error) {
 	p, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -278,7 +272,7 @@ func (s *service) Update(id uint, input UpdateProjectInput) (*ProjectDTO, error)
 	return &dto, nil
 }
 
-func (s *service) Delete(id uint) error {
+func (s *Service) Delete(id uint) error {
 	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err

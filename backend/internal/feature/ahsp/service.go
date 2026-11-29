@@ -19,26 +19,24 @@ var (
 	ErrRequiredFields    = errors.New("code, work item, and unit are required")
 )
 
-type Service interface {
-	List(q string) ([]AhspDTO, error)
-	Get(id uint) (*AhspDetailDTO, error)
-	Create(input CreateAhspInput) (*AhspDetailDTO, error)
-	Update(id uint, input CreateAhspInput) (*AhspDetailDTO, error)
-	Delete(id uint) error
-}
-
-type service struct {
+type Service struct {
 	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(db *gorm.DB, repo Repository) Service {
-	return &service{db: db, repo: repo}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+) *Service {
+	return &Service{
+		db:   db,
+		repo: repo,
+	}
 }
 
 // withTx runs fn in a transaction when a db handle is available. A nil handle
 // is allowed so services can be exercised with repository mocks in unit tests.
-func (s *service) withTx(fn func(tx *gorm.DB) error) error {
+func (s *Service) withTx(fn func(tx *gorm.DB) error) error {
 	if s.db == nil {
 		return fn(nil)
 	}
@@ -131,7 +129,7 @@ func calculateAndBuild(input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, 
 	return ahsp, items, nil
 }
 
-func (s *service) List(q string) ([]AhspDTO, error) {
+func (s *Service) List(q string) ([]AhspDTO, error) {
 	ahsps, err := s.repo.List(s.db, ListOptions{Keyword: strings.TrimSpace(q)})
 	if err != nil {
 		return nil, err
@@ -144,7 +142,7 @@ func (s *service) List(q string) ([]AhspDTO, error) {
 	return data, nil
 }
 
-func (s *service) Get(id uint) (*AhspDetailDTO, error) {
+func (s *Service) Get(id uint) (*AhspDetailDTO, error) {
 	a, err := s.repo.FindWithItems(s.db, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -164,7 +162,7 @@ func (s *service) Get(id uint) (*AhspDetailDTO, error) {
 	}, nil
 }
 
-func (s *service) Create(input CreateAhspInput) (*AhspDetailDTO, error) {
+func (s *Service) Create(input CreateAhspInput) (*AhspDetailDTO, error) {
 	ahsp, items, err := calculateAndBuild(input)
 	if err != nil {
 		return nil, err
@@ -195,7 +193,7 @@ func (s *service) Create(input CreateAhspInput) (*AhspDetailDTO, error) {
 	}, nil
 }
 
-func (s *service) Update(id uint, input CreateAhspInput) (*AhspDetailDTO, error) {
+func (s *Service) Update(id uint, input CreateAhspInput) (*AhspDetailDTO, error) {
 	ahsp, items, err := calculateAndBuild(input)
 	if err != nil {
 		return nil, err
@@ -235,7 +233,7 @@ func (s *service) Update(id uint, input CreateAhspInput) (*AhspDetailDTO, error)
 	}, nil
 }
 
-func (s *service) Delete(id uint) error {
+func (s *Service) Delete(id uint) error {
 	deleted, err := s.repo.Delete(s.db, id)
 	if err != nil {
 		return err

@@ -78,6 +78,7 @@ func (m *mockProjectRepo) Delete(_ *gorm.DB, id uint) (bool, error) {
 }
 
 type mockSectionRepo struct {
+	projectsection.Repository
 	codes map[string]bool
 }
 
@@ -93,6 +94,7 @@ func (m *mockSectionRepo) Find(_ *gorm.DB, opts projectsection.FindOptions) (*do
 }
 
 type mockPlantRepo struct {
+	projectplant.Repository
 	codes map[string]bool
 }
 
@@ -107,7 +109,7 @@ func (m *mockPlantRepo) Find(_ *gorm.DB, opts projectplant.FindOptions) (*domain
 	return nil, gorm.ErrRecordNotFound
 }
 
-func masterRepos() (SectionRepository, PlantRepository) {
+func masterRepos() (projectsection.Repository, projectplant.Repository) {
 	return &mockSectionRepo{codes: map[string]bool{
 			"ga building": true,
 			"ehs":         true,

@@ -9,18 +9,19 @@ import (
 	"musashi/backend/utils"
 )
 
-type Service interface {
-	ListSummary(q string) ([]BoqProjectSummaryDTO, error)
-	GetProjectBoq(projectID uint) ([]BoqItemDTO, error)
-}
-
-type service struct {
+type Service struct {
 	db   *gorm.DB
 	repo Repository
 }
 
-func NewService(db *gorm.DB, repo Repository) Service {
-	return &service{db: db, repo: repo}
+func NewService(
+	db *gorm.DB,
+	repo Repository,
+) *Service {
+	return &Service{
+		db:   db,
+		repo: repo,
+	}
 }
 
 func calculateStatuses(p domain.Project, counts ProjectCounts) (string, string) {
@@ -47,7 +48,7 @@ func calculateStatuses(p domain.Project, counts ProjectCounts) (string, string) 
 	return volumeStatus, rabStatus
 }
 
-func (s *service) ListSummary(q string) ([]BoqProjectSummaryDTO, error) {
+func (s *Service) ListSummary(q string) ([]BoqProjectSummaryDTO, error) {
 	projects, err := s.repo.ListProjects(s.db, strings.TrimSpace(q))
 	if err != nil {
 		return nil, err
@@ -75,7 +76,7 @@ func (s *service) ListSummary(q string) ([]BoqProjectSummaryDTO, error) {
 	return results, nil
 }
 
-func (s *service) GetProjectBoq(projectID uint) ([]BoqItemDTO, error) {
+func (s *Service) GetProjectBoq(projectID uint) ([]BoqItemDTO, error) {
 	items, err := s.repo.GetBoqItems(s.db, projectID)
 	if err != nil {
 		return nil, err

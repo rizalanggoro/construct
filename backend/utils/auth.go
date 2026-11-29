@@ -19,8 +19,8 @@ func GetCurrentUser(c fiber.Ctx) *auth.SessionPayload {
 	return user
 }
 
-// AuthMiddleware creates a Fiber middleware that validates session cookies or Bearer token via auth.Service.
-func AuthMiddleware(svc auth.Service) fiber.Handler {
+// AuthMiddleware creates a Fiber middleware that validates session cookies or Bearer token.
+func AuthMiddleware(parseToken func(string) (*auth.SessionPayload, error)) fiber.Handler {
 	return func(c fiber.Ctx) error {
 		token := c.Cookies(auth.CookieName)
 		if token == "" {
@@ -32,7 +32,7 @@ func AuthMiddleware(svc auth.Service) fiber.Handler {
 		if token == "" {
 			return httperr.Unauthorized(c, "Authentication required")
 		}
-		payload, err := svc.ParseToken(token)
+		payload, err := parseToken(token)
 		if err != nil {
 			return httperr.Unauthorized(c, "Session invalid or expired")
 		}
