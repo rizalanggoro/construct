@@ -2,7 +2,6 @@ package boq
 
 import (
 	"github.com/gofiber/fiber/v3"
-	"gorm.io/gorm"
 
 	"musashi/backend/internal/platform/httperr"
 	"musashi/backend/utils"
@@ -56,13 +55,4 @@ func (h *Handler) GetProjectBoq(c fiber.Ctx) error {
 	}
 
 	return c.JSON(dto)
-}
-
-// Backward-compatible helpers
-func ListSummaryHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(db, NewRepository())).ListSummary
-}
-
-func GetProjectBoqHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(db, NewRepository())).GetProjectBoq
 }

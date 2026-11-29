@@ -4,7 +4,6 @@ import (
 	"errors"
 
 	"github.com/gofiber/fiber/v3"
-	"gorm.io/gorm"
 
 	"musashi/backend/internal/platform/httperr"
 	"musashi/backend/utils"
@@ -162,25 +161,4 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 	}
 
 	return c.SendStatus(fiber.StatusNoContent)
-}
-
-// Backward-compatible helpers
-func ListHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(db, NewRepository())).List
-}
-
-func GetHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(db, NewRepository())).Get
-}
-
-func CreateHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(db, NewRepository())).Create
-}
-
-func UpdateHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(db, NewRepository())).Update
-}
-
-func DeleteHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(db, NewRepository())).Delete
 }

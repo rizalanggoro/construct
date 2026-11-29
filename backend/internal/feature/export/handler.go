@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/gofiber/fiber/v3"
-	"gorm.io/gorm"
 
 	"musashi/backend/internal/platform/httperr"
 	"musashi/backend/utils"
@@ -107,17 +106,4 @@ func (h *Handler) RabPdf(c fiber.Ctx) error {
 	c.Set("Content-Type", "application/pdf")
 	c.Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", filename))
 	return c.Send(data)
-}
-
-// Backward-compatible helpers
-func VolumeExcelHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(db, NewRepository())).VolumeExcel
-}
-
-func RabExcelHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(db, NewRepository())).RabExcel
-}
-
-func RabPdfHandler(db *gorm.DB) fiber.Handler {
-	return NewHandler(NewService(db, NewRepository())).RabPdf
 }
