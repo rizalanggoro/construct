@@ -9,6 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/feature/projectplant"
 	"musashi/backend/internal/feature/projectsection"
@@ -77,12 +78,17 @@ func (s *Service) resolvePlant(code string) error {
 	return nil
 }
 
-func (s *Service) List(input ListParams) ([]ProjectDTO, int64, error) {
+type ListParams struct {
+	Keyword    string
+	Pagination *crud.PaginationParams
+}
+
+func (s *Service) List(params ListParams) ([]ProjectDTO, int64, error) {
 	opts := ListOptions{
-		Keyword: strings.TrimSpace(input.Keyword),
+		Keyword: strings.TrimSpace(params.Keyword),
 	}
-	if input.Pagination != nil {
-		p := input.Pagination.Normalize()
+	if params.Pagination != nil {
+		p := params.Pagination.Normalize()
 		opts.Paginate = true
 		opts.Page = p.Page
 		opts.PerPage = p.PageSize
@@ -103,8 +109,12 @@ func (s *Service) List(input ListParams) ([]ProjectDTO, int64, error) {
 	return data, total, nil
 }
 
-func (s *Service) Get(id uint) (*ProjectDTO, error) {
-	p, err := s.repo.Find(s.db, FindOptions{ID: &id})
+type GetParams struct {
+	ID uint
+}
+
+func (s *Service) Get(params GetParams) (*ProjectDTO, error) {
+	p, err := s.repo.Find(s.db, FindOptions{ID: &params.ID})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrProjectNotFound
@@ -115,7 +125,12 @@ func (s *Service) Get(id uint) (*ProjectDTO, error) {
 	return &dto, nil
 }
 
-func (s *Service) Create(input CreateProjectInput) (*ProjectDTO, error) {
+type CreateParams struct {
+	Body CreateProjectInput
+}
+
+func (s *Service) Create(params CreateParams) (*ProjectDTO, error) {
+	input := params.Body
 	name := strings.TrimSpace(input.Name)
 	if name == "" {
 		return nil, ErrProjectNameRequired
@@ -177,7 +192,14 @@ func (s *Service) Create(input CreateProjectInput) (*ProjectDTO, error) {
 	return &dto, nil
 }
 
-func (s *Service) Update(id uint, input UpdateProjectInput) (*ProjectDTO, error) {
+type UpdateParams struct {
+	ID   uint
+	Body UpdateProjectInput
+}
+
+func (s *Service) Update(params UpdateParams) (*ProjectDTO, error) {
+	id := params.ID
+	input := params.Body
 	p, err := s.repo.Find(s.db, FindOptions{ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -269,8 +291,12 @@ func (s *Service) Update(id uint, input UpdateProjectInput) (*ProjectDTO, error)
 	return &dto, nil
 }
 
-func (s *Service) Delete(id uint) error {
-	deleted, err := s.repo.Delete(s.db, id)
+type DeleteParams struct {
+	ID uint
+}
+
+func (s *Service) Delete(params DeleteParams) error {
+	deleted, err := s.repo.Delete(s.db, params.ID)
 	if err != nil {
 		return err
 	}

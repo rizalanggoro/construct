@@ -82,7 +82,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	dto, err := h.svc.Create(input)
+	dto, err := h.svc.Create(CreateParams{Body: input})
 	if err != nil {
 		if errors.Is(err, ErrProjectNameRequired) {
 			return httperr.BadRequest(c, "Project name is required", map[string]string{"name": "Project name is required"})
@@ -119,7 +119,7 @@ func (h *Handler) Get(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	dto, err := h.svc.Get(id)
+	dto, err := h.svc.Get(GetParams{ID: id})
 	if err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")
@@ -155,7 +155,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	dto, err := h.svc.Update(id, input)
+	dto, err := h.svc.Update(UpdateParams{ID: id, Body: input})
 	if err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")
@@ -191,7 +191,7 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	if err := h.svc.Delete(id); err != nil {
+	if err := h.svc.Delete(DeleteParams{ID: id}); err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")
 		}

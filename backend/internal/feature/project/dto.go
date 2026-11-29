@@ -4,7 +4,6 @@ import (
 	"strconv"
 	"time"
 
-	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/utils"
 )
@@ -18,11 +17,6 @@ type PaginationMeta struct {
 type ProjectListResponse struct {
 	Data []Project      `json:"data"`
 	Meta PaginationMeta `json:"meta"`
-}
-
-type ListParams struct {
-	Keyword    string
-	Pagination *crud.PaginationParams
 }
 
 type Project struct {
