@@ -315,7 +315,7 @@ function VolumePage() {
                 <Card className="min-w-full gap-0 py-0">
                   <CardContent className="px-0">
                     <div className="overflow-x-auto">
-                      <div className="w-max">
+                      <div className="min-w-full w-max">
                       <Table>
                         <TableHeader>
                           <TableRow>

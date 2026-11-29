@@ -21,6 +21,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,7 +35,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { formatRupiah, formatDecimal } from '@/lib/utils'
+import { cn, formatRupiah, formatDecimal } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import { AlertCircle, Download, EllipsisVertical, Plus, Search, Tags, Trash2 } from 'lucide-react'
 
@@ -45,6 +46,24 @@ export const Route = createFileRoute('/rab/')({
     q: (search.q as string) || undefined,
   }),
 })
+
+const columnLabels = [
+  'No',
+  'Item Pekerjaan',
+  'Volume',
+  'Satuan',
+  'Harga Satuan',
+  'Total Biaya',
+] as const
+
+const columnWidths = [
+  'w-12',
+  'w-auto',
+  'w-24',
+  'w-20',
+  'w-32',
+  'w-32',
+] as const
 
 function RabPage() {
   const navigate = useNavigate()
@@ -201,34 +220,40 @@ function RabPage() {
     groupItems.find((g) => g.value === key)?.label || key
 
   return (
-    <div className="flex flex-col gap-4 min-w-0">
+    <div className="flex flex-col gap-6 min-w-0">
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          RAB (Rencana Anggaran Biaya)
-        </h1>
-        <div className="flex items-center justify-between gap-4">
-          <InputGroup className="w-80">
-            <InputGroupAddon>
-              <Search data-icon="inline-start" />
-            </InputGroupAddon>
-            <InputGroupInput
-              placeholder="Cari..."
-              value={q || ''}
-              onChange={(e) =>
-                navigate({
-                  search: ((prev: any) => ({
-                    ...prev,
-                    q: e.target.value || undefined,
-                  })) as any,
-                  replace: true,
-                })
-              }
-            />
-          </InputGroup>
-          <Button onClick={handleOpenAdd}>
-            <Plus data-icon="inline-start" />
-            Item RAB
-          </Button>
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            RAB (Rencana Anggaran Biaya)
+          </h1>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <InputGroup className="w-80">
+              <InputGroupAddon>
+                <Search data-icon="inline-start" />
+              </InputGroupAddon>
+              <InputGroupInput
+                placeholder="Cari..."
+                value={q || ''}
+                onChange={(e) =>
+                  navigate({
+                    search: ((prev: any) => ({
+                      ...prev,
+                      q: e.target.value || undefined,
+                    })) as any,
+                    replace: true,
+                  })
+                }
+              />
+            </InputGroup>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button onClick={handleOpenAdd}>
+              <Plus data-icon="inline-start" />
+              Item RAB
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -298,154 +323,175 @@ function RabPage() {
         </Alert>
       )}
 
-      <div className="rounded-md border bg-card overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-12">No</TableHead>
-              <TableHead>Item Pekerjaan</TableHead>
-              <TableHead>Volume</TableHead>
-              <TableHead>Satuan</TableHead>
-              <TableHead>Harga Satuan</TableHead>
-              <TableHead>Total Biaya</TableHead>
-              {isAdmin && <TableHead className="w-14">Aksi</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={isAdmin ? 7 : 6}>
-                  Memuat data...
-                </TableCell>
-              </TableRow>
-            ) : items.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={isAdmin ? 7 : 6}>
-                  <Empty>
-                    <EmptyHeader>
-                      <EmptyTitle>Belum ada data RAB</EmptyTitle>
-                      <EmptyDescription>
-                        {q ? `Tidak ada item yang cocok dengan "${q}".` : 'Belum ada data RAB untuk proyek ini.'}
-                      </EmptyDescription>
-                    </EmptyHeader>
-                  </Empty>
-                </TableCell>
-              </TableRow>
-            ) : (
-              groupKeys.flatMap((key) => {
-                const rows = groupedItems[key]
-                const subtotal = rows.reduce((sum, it) => sum + Number(it.total_cost), 0)
-                return [
-                  <Fragment key={key}>
+      {isLoading ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <Skeleton className="h-5 w-48" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+          </CardContent>
+        </Card>
+      ) : items.length === 0 ? (
+        <Card>
+          <CardContent>
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>Belum ada data RAB</EmptyTitle>
+                <EmptyDescription>
+                  {q ? `Tidak ada item yang cocok dengan "${q}".` : 'Belum ada data RAB untuk proyek ini.'}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="min-w-full gap-0 py-0">
+          <CardContent className="px-0">
+            <div className="overflow-x-auto">
+              <div className="w-full">
+                <Table className="table-fixed">
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 7 : 6}>
-                        {groupLabel(key)}
-                      </TableCell>
-                    </TableRow>
-                    {rows.map((item, idx) => (
-                      <TableRow key={item.id}>
-                        <TableCell className="w-12">{idx + 1}</TableCell>
-                        <TableCell>{item.work_item}</TableCell>
-                        <TableCell>{formatDecimal(item.volume)}</TableCell>
-                        <TableCell>{item.unit}</TableCell>
-                        <TableCell>
-                          {item.unit_price === '0' ? (
-                            <span className="text-amber-600 text-xs font-normal">Belum ada harga</span>
-                          ) : (
-                            formatRupiah(item.unit_price)
+                      {columnLabels.map((label, i) => (
+                        <TableHead
+                          key={label}
+                          className={cn(
+                            columnWidths[i],
+                            i === 0 && 'pl-(--card-spacing)',
+                            i === columnLabels.length - 1 &&
+                              !isAdmin &&
+                              'pr-(--card-spacing)',
                           )}
-                        </TableCell>
-                        <TableCell>
-                          {formatRupiah(item.total_cost)}
-                        </TableCell>
-                        {isAdmin && (
-                          <TableCell className="w-14">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                render={
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                  />
-                                }
-                              >
-                                <EllipsisVertical />
-                                <span className="sr-only">Aksi</span>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuGroup>
-                                  <DropdownMenuSub>
-                                    <DropdownMenuSubTrigger>
-                                      <Tags />
-                                      <span>Ubah grup</span>
-                                    </DropdownMenuSubTrigger>
-                                    <DropdownMenuPortal>
-                                      <DropdownMenuSubContent>
-                                        <DropdownMenuGroup>
-                                          <DropdownMenuRadioGroup
-                                            value={item.group || undefined}
-                                            onValueChange={(value) => {
-                                              if (value && value !== item.group) {
-                                                handleUpdateGroup(item.id, value)
-                                              }
-                                            }}
-                                          >
-                                            {groupItems.map((g) => (
-                                              <DropdownMenuRadioItem
-                                                key={g.value}
-                                                value={g.value}
-                                              >
-                                                {g.label}
-                                              </DropdownMenuRadioItem>
-                                            ))}
-                                          </DropdownMenuRadioGroup>
-                                        </DropdownMenuGroup>
-                                      </DropdownMenuSubContent>
-                                    </DropdownMenuPortal>
-                                  </DropdownMenuSub>
-                                  <DropdownMenuItem
-                                    variant="destructive"
-                                    onClick={() => handleDelete(item.id)}
-                                  >
-                                    <Trash2 />
-                                    <span>Hapus</span>
-                                  </DropdownMenuItem>
-                                </DropdownMenuGroup>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    ))}
-                    <TableRow>
-                      <TableCell colSpan={5}>
-                        Total {groupLabel(key)}
-                      </TableCell>
-                      <TableCell>
-                        {formatRupiah(String(subtotal))}
-                      </TableCell>
-                      {isAdmin && <TableCell />}
+                        >
+                          {label}
+                        </TableHead>
+                      ))}
+                      {isAdmin && (
+                        <TableHead className="w-14 pr-(--card-spacing)">
+                          Aksi
+                        </TableHead>
+                      )}
                     </TableRow>
-                  </Fragment>,
-                ]
-              })
-            )}
-          </TableBody>
-          {items.length > 0 && (
-            <TableFooter>
-              <TableRow>
-                <TableCell colSpan={5}>
-                  TOTAL BIAYA KESELURUHAN (RAB):
-                </TableCell>
-                <TableCell>
-                  {formatRupiah(rabData?.total_rab || '0')}
-                </TableCell>
-                {isAdmin && <TableCell></TableCell>}
-              </TableRow>
-            </TableFooter>
-          )}
-        </Table>
-      </div>
+                  </TableHeader>
+                  <TableBody>
+                    {groupKeys.flatMap((key) => {
+                      const rows = groupedItems[key]
+                      const subtotal = rows.reduce((sum, it) => sum + Number(it.total_cost), 0)
+                      return [
+                        <Fragment key={key}>
+                          <TableRow>
+                            <TableCell colSpan={isAdmin ? 7 : 6} className="pl-(--card-spacing)">
+                              {groupLabel(key)}
+                            </TableCell>
+                          </TableRow>
+                          {rows.map((item, idx) => (
+                            <TableRow key={item.id}>
+                              <TableCell className="w-12 pl-(--card-spacing)">{idx + 1}</TableCell>
+                              <TableCell>{item.work_item}</TableCell>
+                              <TableCell>{formatDecimal(item.volume)}</TableCell>
+                              <TableCell>{item.unit}</TableCell>
+                              <TableCell>
+                                {item.unit_price === '0' ? (
+                                  <span className="text-amber-600 text-xs font-normal">Belum ada harga</span>
+                                ) : (
+                                  formatRupiah(item.unit_price)
+                                )}
+                              </TableCell>
+                              <TableCell className={cn(!isAdmin && 'pr-(--card-spacing)')}>
+                                {formatRupiah(item.total_cost)}
+                              </TableCell>
+                              {isAdmin && (
+                                <TableCell className="w-14 pr-(--card-spacing)">
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger
+                                      render={
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                        />
+                                      }
+                                    >
+                                      <EllipsisVertical />
+                                      <span className="sr-only">Aksi</span>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                      <DropdownMenuGroup>
+                                        <DropdownMenuSub>
+                                          <DropdownMenuSubTrigger>
+                                            <Tags />
+                                            <span>Ubah grup</span>
+                                          </DropdownMenuSubTrigger>
+                                          <DropdownMenuPortal>
+                                            <DropdownMenuSubContent>
+                                              <DropdownMenuGroup>
+                                                <DropdownMenuRadioGroup
+                                                  value={item.group || undefined}
+                                                  onValueChange={(value) => {
+                                                    if (value && value !== item.group) {
+                                                      handleUpdateGroup(item.id, value)
+                                                    }
+                                                  }}
+                                                >
+                                                  {groupItems.map((g) => (
+                                                    <DropdownMenuRadioItem
+                                                      key={g.value}
+                                                      value={g.value}
+                                                    >
+                                                      {g.label}
+                                                    </DropdownMenuRadioItem>
+                                                  ))}
+                                                </DropdownMenuRadioGroup>
+                                              </DropdownMenuGroup>
+                                            </DropdownMenuSubContent>
+                                          </DropdownMenuPortal>
+                                        </DropdownMenuSub>
+                                        <DropdownMenuItem
+                                          variant="destructive"
+                                          onClick={() => handleDelete(item.id)}
+                                        >
+                                          <Trash2 />
+                                          <span>Hapus</span>
+                                        </DropdownMenuItem>
+                                      </DropdownMenuGroup>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                </TableCell>
+                              )}
+                            </TableRow>
+                          ))}
+                          <TableRow>
+                            <TableCell colSpan={5} className="pl-(--card-spacing)">
+                              Total {groupLabel(key)}
+                            </TableCell>
+                            <TableCell className={cn(!isAdmin && 'pr-(--card-spacing)')}>
+                              {formatRupiah(String(subtotal))}
+                            </TableCell>
+                            {isAdmin && <TableCell className="pr-(--card-spacing)" />}
+                          </TableRow>
+                        </Fragment>,
+                      ]
+                    })}
+                  </TableBody>
+                  {items.length > 0 && (
+                    <TableFooter>
+                      <TableRow>
+                        <TableCell colSpan={5} className="pl-(--card-spacing)">
+                          TOTAL BIAYA KESELURUHAN (RAB):
+                        </TableCell>
+                        <TableCell className={cn(!isAdmin && 'pr-(--card-spacing)')}>
+                          {formatRupiah(rabData?.total_rab || '0')}
+                        </TableCell>
+                        {isAdmin && <TableCell className="pr-(--card-spacing)" />}
+                      </TableRow>
+                    </TableFooter>
+                  )}
+                </Table>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Modal Add RAB Item */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>

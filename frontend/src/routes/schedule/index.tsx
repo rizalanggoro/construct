@@ -17,6 +17,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/lib/auth'
+import { cn } from '@/lib/utils'
 import { EllipsisVertical, Plus, Search, Trash2 } from 'lucide-react'
 
 export const Route = createFileRoute('/schedule/')({
@@ -34,6 +37,31 @@ export const Route = createFileRoute('/schedule/')({
     q: (search.q as string) || undefined,
   }),
 })
+
+const columnLabels = [
+  'No',
+  'Kode',
+  'Item Pekerjaan',
+  'Tanggal Mulai',
+  'Tanggal Selesai',
+  'Durasi',
+  'Bobot (%)',
+  'Progres (%)',
+  'Status',
+] as const
+
+// Same widths on every screen so columns line up consistently.
+const columnWidths = [
+  'w-12',
+  'w-24',
+  'w-64',
+  'w-32',
+  'w-32',
+  'w-24',
+  'w-28',
+  'w-28',
+  'w-28',
+] as const
 
 const statusLabels: Record<string, string> = {
   planning: 'Perencanaan',
@@ -157,34 +185,40 @@ function SchedulePage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 min-w-0">
+    <div className="flex flex-col gap-6 min-w-0">
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Jadwal
-        </h1>
-        <div className="flex items-center justify-between gap-4">
-          <InputGroup className="w-80">
-            <InputGroupAddon>
-              <Search data-icon="inline-start" />
-            </InputGroupAddon>
-            <InputGroupInput
-              placeholder="Cari..."
-              value={q || ''}
-              onChange={(e) =>
-                navigate({
-                  search: ((prev: any) => ({
-                    ...prev,
-                    q: e.target.value || undefined,
-                  })) as any,
-                  replace: true,
-                })
-              }
-            />
-          </InputGroup>
-          <Button onClick={handleOpenAdd}>
-            <Plus data-icon="inline-start" />
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Jadwal
-          </Button>
+          </h1>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <InputGroup className="w-80">
+              <InputGroupAddon>
+                <Search data-icon="inline-start" />
+              </InputGroupAddon>
+              <InputGroupInput
+                placeholder="Cari..."
+                value={q || ''}
+                onChange={(e) =>
+                  navigate({
+                    search: ((prev: any) => ({
+                      ...prev,
+                      q: e.target.value || undefined,
+                    })) as any,
+                    replace: true,
+                  })
+                }
+              />
+            </InputGroup>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button onClick={handleOpenAdd}>
+              <Plus data-icon="inline-start" />
+              Jadwal
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -220,92 +254,114 @@ function SchedulePage() {
         </div>
       </div>
 
-      <div className="rounded-md border bg-card overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-12">No</TableHead>
-              <TableHead>Kode</TableHead>
-              <TableHead>Item Pekerjaan</TableHead>
-              <TableHead>Tanggal Mulai</TableHead>
-              <TableHead>Tanggal Selesai</TableHead>
-              <TableHead>Durasi</TableHead>
-              <TableHead>Bobot (%)</TableHead>
-              <TableHead>Progres (%)</TableHead>
-              <TableHead>Status</TableHead>
-              {isAdmin && <TableHead className="w-14">Aksi</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={isAdmin ? 10 : 9}>
-                  Memuat data...
-                </TableCell>
-              </TableRow>
-            ) : filtered.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={isAdmin ? 10 : 9}>
-                  <Empty>
-                    <EmptyHeader>
-                      <EmptyTitle>Belum ada jadwal pekerjaan</EmptyTitle>
-                      <EmptyDescription>
-                        {q ? `Tidak ada item cocok dengan "${q}".` : 'Tambahkan tahapan jadwal baru untuk proyek ini.'}
-                      </EmptyDescription>
-                    </EmptyHeader>
-                  </Empty>
-                </TableCell>
-              </TableRow>
-            ) : (
-              filtered.map((s, idx) => (
-                <TableRow key={s.id}>
-                  <TableCell className="w-12">{idx + 1}</TableCell>
-                  <TableCell>{s.code || '-'}</TableCell>
-                  <TableCell>{s.work_item}</TableCell>
-                  <TableCell>{s.start_date}</TableCell>
-                  <TableCell>{s.end_date}</TableCell>
-                  <TableCell>{s.duration} hari</TableCell>
-                  <TableCell>{s.weight}%</TableCell>
-                  <TableCell>{s.progress}%</TableCell>
-                  <TableCell>
-                    <Badge variant={getStatusBadgeVariant(s.status)}>
-                      {statusLabels[s.status] ?? s.status}
-                    </Badge>
-                  </TableCell>
-                  {isAdmin && (
-                    <TableCell className="w-14">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                            />
-                          }
+      {isLoading ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <Skeleton className="h-5 w-48" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+          </CardContent>
+        </Card>
+      ) : filtered.length === 0 ? (
+        <Card>
+          <CardContent>
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>Belum ada jadwal pekerjaan</EmptyTitle>
+                <EmptyDescription>
+                  {q ? `Tidak ada item cocok dengan "${q}".` : 'Tambahkan tahapan jadwal baru untuk proyek ini.'}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="min-w-full gap-0 py-0">
+          <CardContent className="px-0">
+            <div className="overflow-x-auto">
+              <div className="min-w-full w-max">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      {columnLabels.map((label, i) => (
+                        <TableHead
+                          key={label}
+                          className={cn(
+                            columnWidths[i],
+                            i === 0 && 'pl-(--card-spacing)',
+                            i === columnLabels.length - 1 &&
+                              !isAdmin &&
+                              'pr-(--card-spacing)',
+                          )}
                         >
-                          <EllipsisVertical />
-                          <span className="sr-only">Aksi</span>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuGroup>
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onClick={() => handleDelete(s.id, s.work_item)}
-                            >
-                              <Trash2 />
-                              <span>Hapus</span>
-                            </DropdownMenuItem>
-                          </DropdownMenuGroup>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                          {label}
+                        </TableHead>
+                      ))}
+                      {isAdmin && (
+                        <TableHead className="w-14 pr-(--card-spacing)">
+                          Aksi
+                        </TableHead>
+                      )}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filtered.map((s, idx) => (
+                      <TableRow key={s.id}>
+                        <TableCell className="w-12 pl-(--card-spacing)">
+                          {idx + 1}
+                        </TableCell>
+                        <TableCell>{s.code || '-'}</TableCell>
+                        <TableCell>{s.work_item}</TableCell>
+                        <TableCell>{s.start_date}</TableCell>
+                        <TableCell>{s.end_date}</TableCell>
+                        <TableCell>{s.duration} hari</TableCell>
+                        <TableCell>{s.weight}%</TableCell>
+                        <TableCell>{s.progress}%</TableCell>
+                        <TableCell
+                          className={cn(!isAdmin && 'pr-(--card-spacing)')}
+                        >
+                          <Badge variant={getStatusBadgeVariant(s.status)}>
+                            {statusLabels[s.status] ?? s.status}
+                          </Badge>
+                        </TableCell>
+                        {isAdmin && (
+                          <TableCell className="w-14 pr-(--card-spacing)">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                  />
+                                }
+                              >
+                                <EllipsisVertical />
+                                <span className="sr-only">Aksi</span>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuGroup>
+                                  <DropdownMenuItem
+                                    variant="destructive"
+                                    onClick={() => handleDelete(s.id, s.work_item)}
+                                  >
+                                    <Trash2 />
+                                    <span>Hapus</span>
+                                  </DropdownMenuItem>
+                                </DropdownMenuGroup>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Modal Add Schedule */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>

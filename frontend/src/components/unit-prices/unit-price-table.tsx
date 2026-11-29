@@ -1,6 +1,7 @@
 import type { UnitPriceDto } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +15,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -22,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatRupiah } from "@/lib/utils";
+import { cn, formatRupiah } from "@/lib/utils";
 import { EllipsisVertical, Pencil, Trash2 } from "lucide-react";
 
 export interface UnitPriceTableProps {
@@ -34,6 +36,26 @@ export interface UnitPriceTableProps {
   onDelete?: (item: UnitPriceDto) => void;
 }
 
+const columnLabels = [
+  "No",
+  "Kode",
+  "Kategori",
+  "Item Pekerjaan",
+  "Satuan",
+  "Harga Satuan",
+  "Catatan",
+] as const;
+
+const columnWidths = [
+  "w-12",
+  "w-32",
+  "w-40",
+  "w-auto",
+  "w-24",
+  "w-40",
+  "w-48",
+] as const;
+
 export function UnitPriceTable({
   items,
   isLoading = false,
@@ -42,101 +64,121 @@ export function UnitPriceTable({
   onEdit,
   onDelete,
 }: UnitPriceTableProps) {
-  const colSpan = isAdmin ? 8 : 7;
-
   return (
-    <div className="rounded-md border bg-card overflow-hidden">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-12">No</TableHead>
-            <TableHead>Kode</TableHead>
-            <TableHead>Kategori</TableHead>
-            <TableHead>Item Pekerjaan</TableHead>
-            <TableHead>Satuan</TableHead>
-            <TableHead>Harga Satuan</TableHead>
-            <TableHead>Catatan</TableHead>
-            {isAdmin && <TableHead className="w-14">Aksi</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={colSpan}>
-                Memuat data...
-              </TableCell>
-            </TableRow>
-          ) : items.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={colSpan}>
-                <Empty>
-                  <EmptyHeader>
-                    <EmptyTitle>Tidak ada harga satuan</EmptyTitle>
-                    <EmptyDescription>
-                      {search
-                        ? `Tidak ada item yang cocok dengan "${search}".`
-                        : "Mulai tambahkan daftar harga satuan baru."}
-                    </EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              </TableCell>
-            </TableRow>
-          ) : (
-            items.map((item, idx) => (
-              <TableRow key={item.id}>
-                <TableCell className="w-12">{idx + 1}</TableCell>
-                <TableCell>{item.code}</TableCell>
-                <TableCell>
-                  <Badge variant="outline">
-                    {item.category}
-                  </Badge>
-                </TableCell>
-                <TableCell>{item.work_item}</TableCell>
-                <TableCell>{item.unit}</TableCell>
-                <TableCell>{formatRupiah(item.unit_price)}</TableCell>
-                <TableCell>{item.note || "-"}</TableCell>
-                {isAdmin && (
-                  <TableCell className="w-14">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                          />
-                        }
-                      >
-                        <EllipsisVertical />
-                        <span className="sr-only">Aksi</span>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuGroup>
-                          {onEdit && (
-                            <DropdownMenuItem onClick={() => onEdit(item)}>
-                              <Pencil />
-                              <span>Ubah</span>
-                            </DropdownMenuItem>
+    <>
+      {isLoading ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <Skeleton className="h-5 w-48" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+          </CardContent>
+        </Card>
+      ) : items.length === 0 ? (
+        <Card>
+          <CardContent>
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>Tidak ada harga satuan</EmptyTitle>
+                <EmptyDescription>
+                  {search
+                    ? `Tidak ada item yang cocok dengan "${search}".`
+                    : "Mulai tambahkan daftar harga satuan baru."}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="min-w-full gap-0 py-0">
+          <CardContent className="px-0">
+            <div className="overflow-x-auto">
+              <div className="w-full">
+                <Table className="table-fixed">
+                  <TableHeader>
+                    <TableRow>
+                      {columnLabels.map((label, i) => (
+                        <TableHead
+                          key={label}
+                          className={cn(
+                            columnWidths[i],
+                            i === 0 && "pl-(--card-spacing)",
+                            i === columnLabels.length - 1 &&
+                              !isAdmin &&
+                              "pr-(--card-spacing)",
                           )}
-                          {onDelete && (
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onClick={() => onDelete(item)}
-                            >
-                              <Trash2 />
-                              <span>Hapus</span>
-                            </DropdownMenuItem>
-                          )}
-                        </DropdownMenuGroup>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                )}
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+                        >
+                          {label}
+                        </TableHead>
+                      ))}
+                      {isAdmin && (
+                        <TableHead className="w-14 pr-(--card-spacing)">
+                          Aksi
+                        </TableHead>
+                      )}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {items.map((item, idx) => (
+                      <TableRow key={item.id}>
+                        <TableCell className="w-12 pl-(--card-spacing)">
+                          {idx + 1}
+                        </TableCell>
+                        <TableCell>{item.code}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{item.category}</Badge>
+                        </TableCell>
+                        <TableCell>{item.work_item}</TableCell>
+                        <TableCell>{item.unit}</TableCell>
+                        <TableCell>{formatRupiah(item.unit_price)}</TableCell>
+                        <TableCell
+                          className={cn(!isAdmin && "pr-(--card-spacing)")}
+                        >
+                          {item.note || "-"}
+                        </TableCell>
+                        {isAdmin && (
+                          <TableCell className="w-14 pr-(--card-spacing)">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={<Button variant="ghost" size="icon" />}
+                              >
+                                <EllipsisVertical />
+                                <span className="sr-only">Aksi</span>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuGroup>
+                                  {onEdit && (
+                                    <DropdownMenuItem
+                                      onClick={() => onEdit(item)}
+                                    >
+                                      <Pencil />
+                                      <span>Ubah</span>
+                                    </DropdownMenuItem>
+                                  )}
+                                  {onDelete && (
+                                    <DropdownMenuItem
+                                      variant="destructive"
+                                      onClick={() => onDelete(item)}
+                                    >
+                                      <Trash2 />
+                                      <span>Hapus</span>
+                                    </DropdownMenuItem>
+                                  )}
+                                </DropdownMenuGroup>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </>
   );
 }
-
