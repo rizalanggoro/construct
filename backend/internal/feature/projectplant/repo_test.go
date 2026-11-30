@@ -96,6 +96,36 @@ func connectTestDB() (*gorm.DB, error) {
 	if err := db.Exec("SELECT 1").Error; err != nil {
 		return nil, err
 	}
+	for _, column := range []string{
+		"progress_ppt",
+		"progress_drawing",
+		"progress_rab",
+		"progress_vendor",
+		"progress_spb",
+		"progress_pr",
+		"progress_ringi",
+		"progress_po",
+		"progress_construction",
+		"progress_bast",
+	} {
+		stmt := fmt.Sprintf(`
+			DO $$
+			BEGIN
+				IF EXISTS (
+					SELECT 1 FROM information_schema.columns
+					WHERE table_name = 'projects' AND column_name = '%[1]s' AND data_type = 'text'
+				) THEN
+					EXECUTE 'ALTER TABLE projects DROP CONSTRAINT IF EXISTS projects_%[1]s_check';
+					EXECUTE 'ALTER TABLE projects ALTER COLUMN %[1]s DROP DEFAULT';
+					EXECUTE 'ALTER TABLE projects ALTER COLUMN %[1]s TYPE boolean USING %[1]s = ''done''';
+					EXECUTE 'ALTER TABLE projects ALTER COLUMN %[1]s SET DEFAULT false';
+				END IF;
+			END $$;
+		`, column)
+		if err := db.Exec(stmt).Error; err != nil {
+			return nil, err
+		}
+	}
 	if err := db.AutoMigrate(&model.ProjectPlant{}, &model.Project{}); err != nil {
 		return nil, err
 	}

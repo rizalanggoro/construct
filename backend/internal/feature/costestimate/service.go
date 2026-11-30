@@ -6,7 +6,6 @@ import (
 
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
 	"musashi/backend/utils"
 )
 
@@ -49,7 +48,7 @@ func (s *Service) GetSummary(params GetSummaryParams) (*CostEstimateDTO, error) 
 	}
 
 	var spb int64
-	if project.ProgressSPB == domain.ProgressDone {
+	if project.ProgressSPB {
 		spb = totalRab
 		if spb == 0 {
 			spb = project.Budget

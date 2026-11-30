@@ -284,11 +284,11 @@ func TestProjectService(t *testing.T) {
 				Section:     strPtr("EHS"),
 				Plant:       strPtr("Karawang"),
 				Budget:      strPtr("2000000"),
-				ProgressSPB: strPtr("done"),
+				ProgressSPB: boolPtr(true),
 				Status:      strPtr("on_going"),
 			},
 		})
-		if err != nil || updated.Data.Name != "Updated Name" || updated.Data.Section != "EHS" || updated.Data.Plant != "Karawang" || updated.Data.ProgressSPB != "done" {
+		if err != nil || updated.Data.Name != "Updated Name" || updated.Data.Section != "EHS" || updated.Data.Plant != "Karawang" || !updated.Data.ProgressSPB {
 			t.Fatalf("unexpected update error: %v", err)
 		}
 	})
@@ -371,4 +371,8 @@ func TestProjectHandler(t *testing.T) {
 
 func strPtr(s string) *string {
 	return &s
+}
+
+func boolPtr(v bool) *bool {
+	return &v
 }

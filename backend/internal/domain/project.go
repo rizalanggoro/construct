@@ -11,34 +11,27 @@ const (
 	ProjectStatusCancelled ProjectStatus = "cancelled"
 )
 
-type ProgressStatus string
-
-const (
-	ProgressPending ProgressStatus = "pending"
-	ProgressDone    ProgressStatus = "done"
-)
-
 type Project struct {
-	ID                   uint           `json:"id"`
-	CreatedAt            time.Time      `json:"created_at"`
-	UpdatedAt            time.Time      `json:"updated_at"`
-	Name                 string         `json:"name"`
-	Section              string         `json:"section"`
-	Plant                string         `json:"plant"`
-	ImplementationPlan   *time.Time     `json:"implementation_plan"`
-	Budget               int64          `json:"budget"`
-	Note                 string         `json:"note"`
-	Status               ProjectStatus  `json:"status"`
-	ProgressPPT          ProgressStatus `json:"progress_ppt"`
-	ProgressDrawing      ProgressStatus `json:"progress_drawing"`
-	ProgressRAB          ProgressStatus `json:"progress_rab"`
-	ProgressVendor       ProgressStatus `json:"progress_vendor"`
-	ProgressSPB          ProgressStatus `json:"progress_spb"`
-	ProgressPR           ProgressStatus `json:"progress_pr"`
-	ProgressRINGI        ProgressStatus `json:"progress_ringi"`
-	ProgressPO           ProgressStatus `json:"progress_po"`
-	ProgressConstruction ProgressStatus `json:"progress_construction"`
-	ProgressBAST         ProgressStatus `json:"progress_bast"`
+	ID                   uint          `json:"id"`
+	CreatedAt            time.Time     `json:"created_at"`
+	UpdatedAt            time.Time     `json:"updated_at"`
+	Name                 string        `json:"name"`
+	Section              string        `json:"section"`
+	Plant                string        `json:"plant"`
+	ImplementationPlan   *time.Time    `json:"implementation_plan"`
+	Budget               int64         `json:"budget"`
+	Note                 string        `json:"note"`
+	Status               ProjectStatus `json:"status"`
+	ProgressPPT          bool          `json:"progress_ppt"`
+	ProgressDrawing      bool          `json:"progress_drawing"`
+	ProgressRAB          bool          `json:"progress_rab"`
+	ProgressVendor       bool          `json:"progress_vendor"`
+	ProgressSPB          bool          `json:"progress_spb"`
+	ProgressPR           bool          `json:"progress_pr"`
+	ProgressRINGI        bool          `json:"progress_ringi"`
+	ProgressPO           bool          `json:"progress_po"`
+	ProgressConstruction bool          `json:"progress_construction"`
+	ProgressBAST         bool          `json:"progress_bast"`
 
 	Schedules []Schedule `json:"schedules,omitempty"`
 	BoqItems  []BoqItem  `json:"boq_items,omitempty"`

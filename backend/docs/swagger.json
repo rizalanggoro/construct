@@ -2890,34 +2890,34 @@
                     "type": "string"
                 },
                 "progress_bast": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_construction": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_drawing": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_po": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_ppt": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_pr": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_rab": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_ringi": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_spb": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_vendor": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "section": {
                     "type": "string"
@@ -3209,17 +3209,6 @@
                 }
             }
         },
-        "ProgressStatus": {
-            "type": "string",
-            "enum": [
-                "pending",
-                "done"
-            ],
-            "x-enum-varnames": [
-                "ProgressPending",
-                "ProgressDone"
-            ]
-        },
         "Project": {
             "type": "object",
             "required": [
@@ -3273,34 +3262,34 @@
                     "type": "string"
                 },
                 "progress_bast": {
-                    "$ref": "#/definitions/ProgressStatus"
+                    "type": "boolean"
                 },
                 "progress_construction": {
-                    "$ref": "#/definitions/ProgressStatus"
+                    "type": "boolean"
                 },
                 "progress_drawing": {
-                    "$ref": "#/definitions/ProgressStatus"
+                    "type": "boolean"
                 },
                 "progress_po": {
-                    "$ref": "#/definitions/ProgressStatus"
+                    "type": "boolean"
                 },
                 "progress_ppt": {
-                    "$ref": "#/definitions/ProgressStatus"
+                    "type": "boolean"
                 },
                 "progress_pr": {
-                    "$ref": "#/definitions/ProgressStatus"
+                    "type": "boolean"
                 },
                 "progress_rab": {
-                    "$ref": "#/definitions/ProgressStatus"
+                    "type": "boolean"
                 },
                 "progress_ringi": {
-                    "$ref": "#/definitions/ProgressStatus"
+                    "type": "boolean"
                 },
                 "progress_spb": {
-                    "$ref": "#/definitions/ProgressStatus"
+                    "type": "boolean"
                 },
                 "progress_vendor": {
-                    "$ref": "#/definitions/ProgressStatus"
+                    "type": "boolean"
                 },
                 "rab_items": {
                     "type": "array",
@@ -3746,34 +3735,34 @@
                     "type": "string"
                 },
                 "progress_bast": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_construction": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_drawing": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_po": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_ppt": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_pr": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_rab": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_ringi": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_spb": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "progress_vendor": {
-                    "type": "string"
+                    "type": "boolean"
                 },
                 "section": {
                     "type": "string"

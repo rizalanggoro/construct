@@ -46,7 +46,7 @@ func TestCostEstimateService(t *testing.T) {
 				return &domain.Project{
 					ID:          1,
 					Budget:      1000000,
-					ProgressSPB: domain.ProgressPending,
+					ProgressSPB: false,
 				}, nil
 			},
 			getTotalRabFn: func(db *gorm.DB, projectID uint) (int64, error) {
@@ -69,7 +69,7 @@ func TestCostEstimateService(t *testing.T) {
 				return &domain.Project{
 					ID:          1,
 					Budget:      1000000,
-					ProgressSPB: domain.ProgressDone,
+					ProgressSPB: true,
 				}, nil
 			},
 			getTotalRabFn: func(db *gorm.DB, projectID uint) (int64, error) {

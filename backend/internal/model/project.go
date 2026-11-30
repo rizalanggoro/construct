@@ -10,23 +10,23 @@ import (
 
 type Project struct {
 	gorm.Model
-	Name                 string                `gorm:"not null"`
-	Section              string                `gorm:"not null"`
-	Plant                string                `gorm:"not null"`
-	ImplementationPlan   *time.Time            `gorm:"type:date"`
-	Budget               int64                 `gorm:"not null;default:0"`
-	Note                 string                `gorm:"column:note;not null;default:''"`
-	Status               domain.ProjectStatus  `gorm:"type:text;default:'planning'"`
-	ProgressPPT          domain.ProgressStatus `gorm:"column:progress_ppt;type:text;default:'pending'"`
-	ProgressDrawing      domain.ProgressStatus `gorm:"column:progress_drawing;type:text;default:'pending'"`
-	ProgressRAB          domain.ProgressStatus `gorm:"column:progress_rab;type:text;default:'pending'"`
-	ProgressVendor       domain.ProgressStatus `gorm:"column:progress_vendor;type:text;default:'pending'"`
-	ProgressSPB          domain.ProgressStatus `gorm:"column:progress_spb;type:text;default:'pending'"`
-	ProgressPR           domain.ProgressStatus `gorm:"column:progress_pr;type:text;default:'pending'"`
-	ProgressRINGI        domain.ProgressStatus `gorm:"column:progress_ringi;type:text;default:'pending'"`
-	ProgressPO           domain.ProgressStatus `gorm:"column:progress_po;type:text;default:'pending'"`
-	ProgressConstruction domain.ProgressStatus `gorm:"column:progress_construction;type:text;default:'pending'"`
-	ProgressBAST         domain.ProgressStatus `gorm:"column:progress_bast;type:text;default:'pending'"`
+	Name                 string               `gorm:"not null"`
+	Section              string               `gorm:"not null"`
+	Plant                string               `gorm:"not null"`
+	ImplementationPlan   *time.Time           `gorm:"type:date"`
+	Budget               int64                `gorm:"not null;default:0"`
+	Note                 string               `gorm:"column:note;not null;default:''"`
+	Status               domain.ProjectStatus `gorm:"type:text;default:'planning'"`
+	ProgressPPT          bool                 `gorm:"column:progress_ppt;type:boolean;default:false"`
+	ProgressDrawing      bool                 `gorm:"column:progress_drawing;type:boolean;default:false"`
+	ProgressRAB          bool                 `gorm:"column:progress_rab;type:boolean;default:false"`
+	ProgressVendor       bool                 `gorm:"column:progress_vendor;type:boolean;default:false"`
+	ProgressSPB          bool                 `gorm:"column:progress_spb;type:boolean;default:false"`
+	ProgressPR           bool                 `gorm:"column:progress_pr;type:boolean;default:false"`
+	ProgressRINGI        bool                 `gorm:"column:progress_ringi;type:boolean;default:false"`
+	ProgressPO           bool                 `gorm:"column:progress_po;type:boolean;default:false"`
+	ProgressConstruction bool                 `gorm:"column:progress_construction;type:boolean;default:false"`
+	ProgressBAST         bool                 `gorm:"column:progress_bast;type:boolean;default:false"`
 
 	Schedules []Schedule `gorm:"foreignKey:ProjectID"`
 	BoqItems  []BoqItem  `gorm:"foreignKey:ProjectID"`

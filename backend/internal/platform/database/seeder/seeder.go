@@ -277,9 +277,9 @@ func seedProject(db *gorm.DB, ahspMap map[string]model.Ahsp) error {
 			Budget:             projectBudget,
 			Note:               "Data seed hasil ekstraksi dari Renovasi Beton Bertulang.xlsx",
 			Status:             domain.ProjectStatusPlanning,
-			ProgressPPT:        domain.ProgressDone,
-			ProgressDrawing:    domain.ProgressDone,
-			ProgressRAB:        domain.ProgressDone,
+			ProgressPPT:        true,
+			ProgressDrawing:    true,
+			ProgressRAB:        true,
 		}
 		if err := db.Create(&project).Error; err != nil {
 			return err

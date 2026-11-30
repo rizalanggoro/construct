@@ -171,16 +171,16 @@ func (s *Service) Create(params CreateParams) (*CreateRes, error) {
 		Budget:               budgetVal,
 		Note:                 input.Note,
 		Status:               domain.ProjectStatusPlanning,
-		ProgressPPT:          parseProgress(input.ProgressPPT),
-		ProgressDrawing:      parseProgress(input.ProgressDrawing),
-		ProgressRAB:          parseProgress(input.ProgressRAB),
-		ProgressVendor:       parseProgress(input.ProgressVendor),
-		ProgressSPB:          parseProgress(input.ProgressSPB),
-		ProgressPR:           parseProgress(input.ProgressPR),
-		ProgressRINGI:        parseProgress(input.ProgressRINGI),
-		ProgressPO:           parseProgress(input.ProgressPO),
-		ProgressConstruction: parseProgress(input.ProgressConstruction),
-		ProgressBAST:         parseProgress(input.ProgressBAST),
+		ProgressPPT:          input.ProgressPPT,
+		ProgressDrawing:      input.ProgressDrawing,
+		ProgressRAB:          input.ProgressRAB,
+		ProgressVendor:       input.ProgressVendor,
+		ProgressSPB:          input.ProgressSPB,
+		ProgressPR:           input.ProgressPR,
+		ProgressRINGI:        input.ProgressRINGI,
+		ProgressPO:           input.ProgressPO,
+		ProgressConstruction: input.ProgressConstruction,
+		ProgressBAST:         input.ProgressBAST,
 	}
 
 	if err := s.repo.Create(s.db, &p); err != nil {
@@ -252,34 +252,34 @@ func (s *Service) Update(params UpdateParams) (*UpdateRes, error) {
 		p.Status = domain.ProjectStatus(*input.Status)
 	}
 	if input.ProgressPPT != nil {
-		p.ProgressPPT = domain.ProgressStatus(*input.ProgressPPT)
+		p.ProgressPPT = *input.ProgressPPT
 	}
 	if input.ProgressDrawing != nil {
-		p.ProgressDrawing = domain.ProgressStatus(*input.ProgressDrawing)
+		p.ProgressDrawing = *input.ProgressDrawing
 	}
 	if input.ProgressRAB != nil {
-		p.ProgressRAB = domain.ProgressStatus(*input.ProgressRAB)
+		p.ProgressRAB = *input.ProgressRAB
 	}
 	if input.ProgressVendor != nil {
-		p.ProgressVendor = domain.ProgressStatus(*input.ProgressVendor)
+		p.ProgressVendor = *input.ProgressVendor
 	}
 	if input.ProgressSPB != nil {
-		p.ProgressSPB = domain.ProgressStatus(*input.ProgressSPB)
+		p.ProgressSPB = *input.ProgressSPB
 	}
 	if input.ProgressPR != nil {
-		p.ProgressPR = domain.ProgressStatus(*input.ProgressPR)
+		p.ProgressPR = *input.ProgressPR
 	}
 	if input.ProgressRINGI != nil {
-		p.ProgressRINGI = domain.ProgressStatus(*input.ProgressRINGI)
+		p.ProgressRINGI = *input.ProgressRINGI
 	}
 	if input.ProgressPO != nil {
-		p.ProgressPO = domain.ProgressStatus(*input.ProgressPO)
+		p.ProgressPO = *input.ProgressPO
 	}
 	if input.ProgressConstruction != nil {
-		p.ProgressConstruction = domain.ProgressStatus(*input.ProgressConstruction)
+		p.ProgressConstruction = *input.ProgressConstruction
 	}
 	if input.ProgressBAST != nil {
-		p.ProgressBAST = domain.ProgressStatus(*input.ProgressBAST)
+		p.ProgressBAST = *input.ProgressBAST
 	}
 
 	if err := s.repo.Update(s.db, p); err != nil {
@@ -304,11 +304,4 @@ func (s *Service) Delete(params DeleteParams) (*DeleteRes, error) {
 	}
 	res := toDeleteRes()
 	return &res, nil
-}
-
-func parseProgress(val string) domain.ProgressStatus {
-	if strings.EqualFold(val, "done") {
-		return domain.ProgressDone
-	}
-	return domain.ProgressPending
 }
