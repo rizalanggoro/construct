@@ -31,16 +31,25 @@ const docTemplate = `{
                         "description": "Search query",
                         "name": "q",
                         "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number (enables pagination)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page (used with page)",
+                        "name": "page_size",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/AhspDTO"
-                            }
+                            "$ref": "#/definitions/AhspListRes"
                         }
                     },
                     "500": {
@@ -2581,6 +2590,32 @@ const docTemplate = `{
                 },
                 "unit_price_id": {
                     "type": "string"
+                }
+            }
+        },
+        "AhspListRes": {
+            "type": "object",
+            "required": [
+                "data",
+                "page",
+                "page_size",
+                "total"
+            ],
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/AhspDTO"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
                 }
             }
         },

@@ -17,6 +17,7 @@ import (
 type Repository interface {
 	crud.Repository[domain.Ahsp, FindOptions, ListOptions]
 
+	Count(db *gorm.DB, opts ListOptions) (int64, error)
 	FindWithItems(db *gorm.DB, id uint) (*domain.Ahsp, error)
 	CreateItems(db *gorm.DB, ahspID uint, items []domain.AhspItem) error
 	ReplaceItems(db *gorm.DB, ahspID uint, items []domain.AhspItem) error
@@ -78,20 +79,32 @@ func (r *repository) FindWithItems(db *gorm.DB, id uint) (*domain.Ahsp, error) {
 	return m.ToDomain(), nil
 }
 
-// ListOptions is the AHSP-specific list query.
+// ListOptions is the AHSP-specific list query. When Paginate is false, List
+// returns every matching row; Count ignores pagination fields.
 type ListOptions struct {
-	Keyword string
+	Keyword  string
+	Paginate bool
+	Page     int
+	PerPage  int
 }
 
-func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.Ahsp, error) {
+func (r *repository) listQuery(db *gorm.DB, opts ListOptions) *gorm.DB {
 	query := db.Model(&model.Ahsp{})
 	if opts.Keyword != "" {
 		like := "%" + strings.ToLower(opts.Keyword) + "%"
 		query = query.Where("lower(code) LIKE ? OR lower(work_item) LIKE ?", like, like)
 	}
+	return query
+}
+
+func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.Ahsp, error) {
+	query := r.listQuery(db, opts).Order("code ASC")
+	if opts.Paginate {
+		query = query.Offset((opts.Page - 1) * opts.PerPage).Limit(opts.PerPage)
+	}
 
 	var models []model.Ahsp
-	if err := query.Order("code ASC").Find(&models).Error; err != nil {
+	if err := query.Find(&models).Error; err != nil {
 		return nil, err
 	}
 	ahsps := make([]domain.Ahsp, len(models))
@@ -99,6 +112,14 @@ func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.Ahsp, error) 
 		ahsps[i] = *models[i].ToDomain()
 	}
 	return ahsps, nil
+}
+
+func (r *repository) Count(db *gorm.DB, opts ListOptions) (int64, error) {
+	var total int64
+	if err := r.listQuery(db, opts).Count(&total).Error; err != nil {
+		return 0, err
+	}
+	return total, nil
 }
 
 func (r *repository) Create(db *gorm.DB, a *domain.Ahsp) error {

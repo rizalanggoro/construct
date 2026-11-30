@@ -119,6 +119,24 @@ definitions:
     - unit_price
     - unit_price_id
     type: object
+  AhspListRes:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/AhspDTO'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    required:
+    - data
+    - page
+    - page_size
+    - total
+    type: object
   BoqItem:
     properties:
       ahsp_id:
@@ -1185,15 +1203,21 @@ paths:
         in: query
         name: q
         type: string
+      - description: Page number (enables pagination)
+        in: query
+        name: page
+        type: integer
+      - description: Items per page (used with page)
+        in: query
+        name: page_size
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/AhspDTO'
-            type: array
+            $ref: '#/definitions/AhspListRes'
         "500":
           description: Internal Server Error
           schema:

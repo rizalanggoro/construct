@@ -10,11 +10,13 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 )
 
 type mockAhspRepo struct {
 	listFn         func(q string) ([]domain.Ahsp, error)
+	countFn        func(opts ListOptions) (int64, error)
 	findByIDFn     func(id uint) (*domain.Ahsp, error)
 	findByCodeFn   func(code string, excludeID *uint) (*domain.Ahsp, error)
 	createFn       func(ahsp *domain.Ahsp) error
@@ -29,6 +31,13 @@ func (m *mockAhspRepo) List(_ *gorm.DB, opts ListOptions) ([]domain.Ahsp, error)
 		return m.listFn(opts.Keyword)
 	}
 	return nil, nil
+}
+
+func (m *mockAhspRepo) Count(_ *gorm.DB, opts ListOptions) (int64, error) {
+	if m.countFn != nil {
+		return m.countFn(opts)
+	}
+	return 0, nil
 }
 
 func (m *mockAhspRepo) Find(_ *gorm.DB, opts FindOptions) (*domain.Ahsp, error) {
@@ -92,11 +101,18 @@ func TestAhspService(t *testing.T) {
 					{ID: 1, Code: "AHSP-01", WorkItem: "Galian", Unit: "m3"},
 				}, nil
 			},
+			countFn: func(opts ListOptions) (int64, error) {
+				return 42, nil
+			},
 		}
 		svc := NewService(nil, repo)
-		list, err := svc.List(ListParams{Keyword: ""})
-		if err != nil || len(list) != 1 || list[0].Code != "AHSP-01" {
-			t.Fatalf("unexpected list: %v, list: %+v", err, list)
+		res, err := svc.List(ListParams{
+			Keyword:    "",
+			Pagination: &crud.PaginationParams{Page: 2, PageSize: 10},
+		})
+		if err != nil || len(res.Data) != 1 || res.Data[0].Code != "AHSP-01" ||
+			res.Total != 42 || res.Page != 2 || res.PageSize != 10 {
+			t.Fatalf("unexpected list: %v, res: %+v", err, res)
 		}
 	})
 

@@ -136,9 +136,10 @@ function VolumeNewPage() {
   })
 
   // Fetch AHSPs for master reference
-  const { data: ahsps = [] } = useQuery({
+  const { data: ahspData } = useQuery({
     ...listAhspsOptions({}),
   })
+  const ahsps = ahspData?.data ?? []
 
   const projectItems = useMemo(
     () =>

@@ -2,9 +2,11 @@ package ahsp
 
 import (
 	"errors"
+	"strconv"
 
 	"github.com/gofiber/fiber/v3"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/platform/httperr"
 	"musashi/backend/utils"
 )
@@ -23,12 +25,22 @@ func NewHandler(svc *Service) *Handler {
 // @Tags        ahsp
 // @Produce     json
 // @Param       q query string false "Search query"
-// @Success     200 {array} AhspDTO
+// @Param       page query int false "Page number (enables pagination)"
+// @Param       page_size query int false "Items per page (used with page)"
+// @Success     200 {object} AhspListRes
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /ahsps [get]
 func (h *Handler) List(c fiber.Ctx) error {
 	q := c.Query("q")
-	data, err := h.svc.List(ListParams{Keyword: q})
+
+	var pagination *crud.PaginationParams
+	if c.Query("page") != "" || c.Query("page_size") != "" {
+		page, _ := strconv.Atoi(c.Query("page", "1"))
+		pageSize, _ := strconv.Atoi(c.Query("page_size", "25"))
+		pagination = &crud.PaginationParams{Page: page, PageSize: pageSize}
+	}
+
+	data, err := h.svc.List(ListParams{Keyword: q, Pagination: pagination})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch AHSPs")
 	}

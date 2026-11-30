@@ -73,10 +73,11 @@ export function AddRabItemDialog({
     label: `${p.name}${p.section ? ` (${p.section})` : ""}`,
   }));
 
-  const { data: ahsps = [] } = useQuery({
+  const { data: ahspData } = useQuery({
     ...listAhspsOptions({}),
     enabled: open,
   });
+  const ahsps = ahspData?.data ?? [];
   const ahspItems = ahsps.map((a) => ({
     value: a.id,
     label: a.work_item,

@@ -9,6 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/utils"
 )
@@ -130,11 +131,26 @@ func calculateAndBuild(input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, 
 }
 
 type ListParams struct {
-	Keyword string
+	Keyword    string
+	Pagination *crud.PaginationParams
 }
 
-func (s *Service) List(params ListParams) ([]AhspDTO, error) {
-	ahsps, err := s.repo.List(s.db, ListOptions{Keyword: strings.TrimSpace(params.Keyword)})
+func (s *Service) List(params ListParams) (*AhspListRes, error) {
+	opts := ListOptions{Keyword: strings.TrimSpace(params.Keyword)}
+	page, pageSize := 0, 0
+	if params.Pagination != nil {
+		p := params.Pagination.Normalize()
+		opts.Paginate = true
+		opts.Page = p.Page
+		opts.PerPage = p.PageSize
+		page, pageSize = p.Page, p.PageSize
+	}
+
+	ahsps, err := s.repo.List(s.db, opts)
+	if err != nil {
+		return nil, err
+	}
+	total, err := s.repo.Count(s.db, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +159,9 @@ func (s *Service) List(params ListParams) ([]AhspDTO, error) {
 	for i := range ahsps {
 		data[i] = toAhspDTO(&ahsps[i])
 	}
-	return data, nil
+
+	res := toListRes(data, page, pageSize, total)
+	return &res, nil
 }
 
 type GetParams struct {

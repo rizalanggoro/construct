@@ -48,6 +48,13 @@ export type AhspItemDto = {
     unit_price_id: string;
 };
 
+export type AhspListRes = {
+    data: Array<AhspDto>;
+    page: number;
+    page_size: number;
+    total: number;
+};
+
 export type BoqItem = {
     ahsp_id?: number;
     created_at: string;
@@ -505,6 +512,14 @@ export type ListAhspsData = {
          * Search query
          */
         q?: string;
+        /**
+         * Page number (enables pagination)
+         */
+        page?: number;
+        /**
+         * Items per page (used with page)
+         */
+        page_size?: number;
     };
     url: '/ahsps';
 };
@@ -522,7 +537,7 @@ export type ListAhspsResponses = {
     /**
      * OK
      */
-    200: Array<AhspDto>;
+    200: AhspListRes;
 };
 
 export type ListAhspsResponse = ListAhspsResponses[keyof ListAhspsResponses];

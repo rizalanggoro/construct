@@ -1,12 +1,8 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  listAhspsOptions,
-  deleteAhspMutation,
-} from '@/api/@tanstack/react-query.gen'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { listAhspsOptions } from '@/api/@tanstack/react-query.gen'
+import type { AhspDto } from '@/api/types.gen'
+import { DeleteAhspDialog } from '@/components/ahsp'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,49 +10,67 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Button } from '@/components/ui/button'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn, formatRupiah } from '@/lib/utils'
 import { useAuth } from '@/stores'
+import { useQuery } from '@tanstack/react-query'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Fragment, useState } from 'react'
+import { z } from 'zod'
+
+const ahspSearchSchema = z.object({
+  q: z.string().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+})
 
 export const Route = createFileRoute('/ahsp/')({
   component: AhspPage,
-  validateSearch: (search: Record<string, unknown>): { q?: string } => ({
-    q: (search.q as string) || undefined,
-  }),
+  validateSearch: ahspSearchSchema,
 })
-
-const columnLabels = [
-  'No',
-  'Kode',
-  'Item Pekerjaan',
-  'Satuan',
-  'Harga Satuan',
-  'Catatan',
-] as const
-
-const columnWidths = [
-  'w-12',
-  'w-32',
-  'w-64',
-  'w-24',
-  'w-32',
-  'w-48',
-] as const
 
 function AhspPage() {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const { q } = Route.useSearch()
+  const { q, page } = Route.useSearch()
   const { isAdmin, user, openLoginModal } = useAuth()
 
-  const { data: ahsps = [], isLoading } = useQuery({
-    ...listAhspsOptions({ query: { q: q || undefined } }),
+  const [deletingAhsp, setDeletingAhsp] = useState<AhspDto | null>(null)
+
+  const { data, isLoading } = useQuery({
+    ...listAhspsOptions({
+      query: { q: q || undefined, page, page_size: 25 },
+    }),
   })
 
-  const deleteMut = useMutation(deleteAhspMutation())
+  const ahsps = data?.data ?? []
+  const pageSize = data?.page_size ?? 25
+  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize))
+  const visiblePages = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
+    (value) =>
+      totalPages <= 7 ||
+      value === 1 ||
+      value === totalPages ||
+      Math.abs(value - page) <= 1,
+  )
+
+  const goToPage = (nextPage: number) => {
+    navigate({
+      search: ((prev: any) => ({ ...prev, page: nextPage })) as any,
+      replace: true,
+    })
+  }
 
   const handleOpenAdd = () => {
     if (!user) {
@@ -64,16 +78,6 @@ function AhspPage() {
       return
     }
     navigate({ to: '/ahsp/new' })
-  }
-
-  const handleDelete = async (id: string, code: string) => {
-    if (!confirm(`Hapus AHSP ${code}?`)) return
-    try {
-      await deleteMut.mutateAsync({ path: { id } })
-      await queryClient.invalidateQueries()
-    } catch (err: any) {
-      alert(err?.message || 'Gagal menghapus AHSP.')
-    }
   }
 
   return (
@@ -98,6 +102,7 @@ function AhspPage() {
                     search: ((prev: any) => ({
                       ...prev,
                       q: e.target.value || undefined,
+                      page: 1,
                     })) as any,
                     replace: true,
                   })
@@ -144,21 +149,20 @@ function AhspPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      {columnLabels.map((label, i) => (
-                        <TableHead
-                          key={label}
-                          className={cn(
-                            columnWidths[i],
-                            i === 0 && 'pl-(--card-spacing)',
-                            i === 4 && 'text-right',
-                            i === columnLabels.length - 1 &&
-                              !isAdmin &&
-                              'pr-(--card-spacing)',
-                          )}
-                        >
-                          {label}
-                        </TableHead>
-                      ))}
+                      <TableHead className="w-12 pl-(--card-spacing)">
+                        No
+                      </TableHead>
+                      <TableHead>Kode</TableHead>
+                      <TableHead>Item Pekerjaan</TableHead>
+                      <TableHead>Satuan</TableHead>
+                      <TableHead
+                        className={cn(
+                          'text-right',
+                          !isAdmin && 'pr-(--card-spacing)',
+                        )}
+                      >
+                        Harga Satuan
+                      </TableHead>
                       {isAdmin && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
@@ -171,22 +175,28 @@ function AhspPage() {
                       <TableRow
                         key={a.id}
                         tabIndex={0}
-                        onClick={() => navigate({ to: '/ahsp/$id', params: { id: a.id } })}
+                        onClick={() =>
+                          navigate({ to: '/ahsp/$id', params: { id: a.id } })
+                        }
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             navigate({ to: '/ahsp/$id', params: { id: a.id } })
                           }
                         }}
                       >
-                        <TableCell className="w-12 pl-(--card-spacing)">{idx + 1}</TableCell>
+                        <TableCell className="w-12 pl-(--card-spacing)">
+                          {(page - 1) * pageSize + idx + 1}
+                        </TableCell>
                         <TableCell>{a.code}</TableCell>
                         <TableCell>{a.work_item}</TableCell>
                         <TableCell>{a.unit}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell
+                          className={cn(
+                            'text-right',
+                            !isAdmin && 'pr-(--card-spacing)',
+                          )}
+                        >
                           {formatRupiah(a.unit_price_of_work)}
-                        </TableCell>
-                        <TableCell className={cn(!isAdmin && 'pr-(--card-spacing)')}>
-                          {a.note || '-'}
                         </TableCell>
                         {isAdmin && (
                           <TableCell
@@ -196,12 +206,7 @@ function AhspPage() {
                           >
                             <DropdownMenu>
                               <DropdownMenuTrigger
-                                render={
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                  />
-                                }
+                                render={<Button variant="ghost" size="icon" />}
                               >
                                 <EllipsisVertical />
                                 <span className="sr-only">Aksi</span>
@@ -221,7 +226,7 @@ function AhspPage() {
                                   </DropdownMenuItem>
                                   <DropdownMenuItem
                                     variant="destructive"
-                                    onClick={() => handleDelete(a.id, a.code)}
+                                    onClick={() => setDeletingAhsp(a)}
                                   >
                                     <Trash2 />
                                     <span>Hapus</span>
@@ -240,6 +245,64 @@ function AhspPage() {
           </CardContent>
         </Card>
       )}
+
+      <Pagination className="justify-end">
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              href="#"
+              aria-disabled={page <= 1}
+              className={page <= 1 ? 'pointer-events-none opacity-50' : undefined}
+              onClick={(e) => {
+                e.preventDefault()
+                goToPage(Math.max(1, page - 1))
+              }}
+            />
+          </PaginationItem>
+          {visiblePages.map((value, idx) => (
+            <Fragment key={value}>
+              {idx > 0 && value - visiblePages[idx - 1] > 1 && (
+                <PaginationItem>
+                  <PaginationEllipsis />
+                </PaginationItem>
+              )}
+              <PaginationItem>
+                <PaginationLink
+                  href="#"
+                  isActive={value === page}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    goToPage(value)
+                  }}
+                >
+                  {value}
+                </PaginationLink>
+              </PaginationItem>
+            </Fragment>
+          ))}
+          <PaginationItem>
+            <PaginationNext
+              href="#"
+              aria-disabled={page >= totalPages}
+              className={
+                page >= totalPages ? 'pointer-events-none opacity-50' : undefined
+              }
+              onClick={(e) => {
+                e.preventDefault()
+                goToPage(Math.min(totalPages, page + 1))
+              }}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
+
+      <DeleteAhspDialog
+        ahsp={deletingAhsp}
+        open={Boolean(deletingAhsp)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingAhsp(null)
+        }}
+      />
     </div>
   )
 }
