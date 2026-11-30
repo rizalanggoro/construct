@@ -1,31 +1,11 @@
-import {
-  createProjectPlantMutation,
-  deleteProjectPlantMutation,
-  listProjectPlantsOptions,
-  updateProjectPlantMutation,
-} from "@/api/@tanstack/react-query.gen";
+import { listProjectPlantsOptions } from "@/api/@tanstack/react-query.gen";
 import type { ProjectPlantDto } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  DeleteProjectPlantDialog,
+  UpsertProjectPlantDialog,
+} from "@/components/project-plants";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,10 +18,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -52,54 +29,25 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import {
-  masterDataFormSchema,
-  toMasterDataFormValues,
-  type MasterDataFormValues,
-} from "@/lib/project-forms";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { EllipsisVertical, Pencil, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useState } from "react";
 
 export const Route = createFileRoute("/project-plants/")({
   component: ProjectPlantsPage,
 });
 
-const queryKey = listProjectPlantsOptions().queryKey;
-
-const columnLabels = ["No", "Kode", "Nama"] as const;
-
 function ProjectPlantsPage() {
-  const queryClient = useQueryClient();
   const { isAdmin } = useAuth();
 
   const { data: items = [], isLoading } = useQuery({
     ...listProjectPlantsOptions(),
   });
 
-  const createMut = useMutation(createProjectPlantMutation());
-  const updateMut = useMutation(updateProjectPlantMutation());
-  const deleteMut = useMutation(deleteProjectPlantMutation());
-
   const [isOpen, setIsOpen] = useState(false);
   const [editing, setEditing] = useState<ProjectPlantDto | null>(null);
   const [deleting, setDeleting] = useState<ProjectPlantDto | null>(null);
-
-  const form = useForm<MasterDataFormValues>({
-    resolver: zodResolver(masterDataFormSchema),
-    defaultValues: toMasterDataFormValues(null),
-  });
-
-  const { control, handleSubmit, reset, setError, formState } = form;
-  const isPending =
-    formState.isSubmitting || createMut.isPending || updateMut.isPending;
-
-  useEffect(() => {
-    if (isOpen) reset(toMasterDataFormValues(editing));
-  }, [isOpen, editing, reset]);
 
   const openCreate = () => {
     setEditing(null);
@@ -109,39 +57,6 @@ function ProjectPlantsPage() {
   const openEdit = (item: ProjectPlantDto) => {
     setEditing(item);
     setIsOpen(true);
-  };
-
-  const onSubmit = async (values: MasterDataFormValues) => {
-    try {
-      if (editing) {
-        await updateMut.mutateAsync({
-          path: { id: editing.id },
-          body: values,
-        });
-      } else {
-        await createMut.mutateAsync({ body: values });
-      }
-      await queryClient.invalidateQueries({ queryKey });
-      setIsOpen(false);
-    } catch (err: any) {
-      setError("root", {
-        message: err?.message || "Gagal menyimpan plant proyek.",
-      });
-    }
-  };
-
-  const onDelete = async () => {
-    if (!deleting) return;
-    try {
-      await deleteMut.mutateAsync({ path: { id: deleting.id } });
-      await queryClient.invalidateQueries({ queryKey });
-      setDeleting(null);
-    } catch (err: any) {
-      setError("root", {
-        message: err?.message || "Gagal menghapus plant proyek.",
-      });
-      setDeleting(null);
-    }
   };
 
   return (
@@ -187,19 +102,15 @@ function ProjectPlantsPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      {columnLabels.map((label, i) => (
-                        <TableHead
-                          key={label}
-                          className={cn(
-                            i === 0 && "w-12 pl-(--card-spacing)",
-                            i === columnLabels.length - 1 &&
-                              !isAdmin &&
-                              "pr-(--card-spacing)",
-                          )}
-                        >
-                          {label}
-                        </TableHead>
-                      ))}
+                      <TableHead className="w-12 pl-(--card-spacing)">
+                        No
+                      </TableHead>
+                      <TableHead>Kode</TableHead>
+                      <TableHead
+                        className={cn(!isAdmin && "pr-(--card-spacing)")}
+                      >
+                        Nama
+                      </TableHead>
                       {isAdmin && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
@@ -258,101 +169,19 @@ function ProjectPlantsPage() {
         </Card>
       )}
 
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {editing ? "Ubah Plant Proyek" : "Tambah Plant Proyek"}
-            </DialogTitle>
-            <DialogDescription>
-              Kelola data plant proyek yang tersedia.
-            </DialogDescription>
-          </DialogHeader>
+      <UpsertProjectPlantDialog
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        item={editing}
+      />
 
-          {formState.errors.root?.message && (
-            <Alert variant="destructive">
-              <AlertDescription>{formState.errors.root.message}</AlertDescription>
-            </Alert>
-          )}
-
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <FieldGroup>
-              <Controller
-                name="code"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>
-                      Kode{" "}
-                      <span className="text-xs font-normal text-muted-foreground">
-                        (opsional)
-                      </span>
-                    </FieldLabel>
-                    <Input
-                      {...field}
-                      id={field.name}
-                      aria-invalid={fieldState.invalid}
-                      placeholder="Otomatis jika kosong"
-                    />
-                    {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
-                    )}
-                  </Field>
-                )}
-              />
-              <Controller
-                name="name"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Nama</FieldLabel>
-                    <Input
-                      {...field}
-                      id={field.name}
-                      aria-invalid={fieldState.invalid}
-                    />
-                    {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
-                    )}
-                  </Field>
-                )}
-              />
-            </FieldGroup>
-
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
-                Batal
-              </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending && <Spinner data-icon="inline-start" />}
-                Simpan
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog
+      <DeleteProjectPlantDialog
+        item={deleting}
         open={Boolean(deleting)}
         onOpenChange={(open) => {
           if (!open) setDeleting(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Hapus plant proyek?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Plant &quot;{deleting?.name ?? ""}&quot; akan dihapus.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => void onDelete()}>
-              Hapus
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      />
     </div>
   );
 }
