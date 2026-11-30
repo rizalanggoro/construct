@@ -77,17 +77,10 @@ func (s *Service) Create(params CreateParams) (*UnitPriceCategoryDTO, error) {
 		return nil, ErrCodeAlreadyExists
 	}
 
-	isActive := true
-	if input.IsActive != nil {
-		isActive = *input.IsActive
-	}
-
 	c := domain.UnitPriceCategoryRecord{
 		Code:       code,
 		Name:       name,
 		CodePrefix: normalizePrefix(input.CodePrefix),
-		SortOrder:  input.SortOrder,
-		IsActive:   isActive,
 	}
 	if err := s.repo.Create(s.db, &c); err != nil {
 		return nil, err
@@ -131,13 +124,6 @@ func (s *Service) Update(params UpdateParams) (*UnitPriceCategoryDTO, error) {
 	if input.CodePrefix != nil {
 		c.CodePrefix = normalizePrefix(*input.CodePrefix)
 	}
-	if input.SortOrder != nil {
-		c.SortOrder = *input.SortOrder
-	}
-	if input.IsActive != nil {
-		c.IsActive = *input.IsActive
-	}
-
 	if err := s.repo.Update(s.db, c); err != nil {
 		return nil, err
 	}

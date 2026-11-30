@@ -407,19 +407,12 @@ definitions:
       code_prefix:
         example: LBR
         type: string
-      is_active:
-        example: true
-        type: boolean
       name:
         example: Labor
         type: string
-      sort_order:
-        example: 0
-        type: integer
     required:
     - code_prefix
     - name
-    - sort_order
     type: object
   CreateUnitPriceInput:
     properties:
@@ -868,19 +861,13 @@ definitions:
         type: string
       id:
         type: string
-      is_active:
-        type: boolean
       name:
         type: string
-      sort_order:
-        type: integer
     required:
     - code
     - code_prefix
     - id
-    - is_active
     - name
-    - sort_order
     type: object
   UnitPriceDTO:
     properties:
@@ -1016,15 +1003,9 @@ definitions:
       code_prefix:
         example: LBR
         type: string
-      is_active:
-        example: true
-        type: boolean
       name:
         example: Tenaga Kerja
         type: string
-      sort_order:
-        example: 1
-        type: integer
     type: object
   UpdateUnitPriceInput:
     properties:

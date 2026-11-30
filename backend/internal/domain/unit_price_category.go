@@ -9,6 +9,4 @@ type UnitPriceCategoryRecord struct {
 	Code       string    `json:"code"`
 	Name       string    `json:"name"`
 	CodePrefix string    `json:"code_prefix"`
-	SortOrder  int       `json:"sort_order"`
-	IsActive   bool      `json:"is_active"`
 }

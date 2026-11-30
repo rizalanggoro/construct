@@ -2980,8 +2980,7 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "code_prefix",
-                "name",
-                "sort_order"
+                "name"
             ],
             "properties": {
                 "code": {
@@ -2992,17 +2991,9 @@ const docTemplate = `{
                     "type": "string",
                     "example": "LBR"
                 },
-                "is_active": {
-                    "type": "boolean",
-                    "example": true
-                },
                 "name": {
                     "type": "string",
                     "example": "Labor"
-                },
-                "sort_order": {
-                    "type": "integer",
-                    "example": 0
                 }
             }
         },
@@ -3632,9 +3623,7 @@ const docTemplate = `{
                 "code",
                 "code_prefix",
                 "id",
-                "is_active",
-                "name",
-                "sort_order"
+                "name"
             ],
             "properties": {
                 "code": {
@@ -3646,14 +3635,8 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
-                "is_active": {
-                    "type": "boolean"
-                },
                 "name": {
                     "type": "string"
-                },
-                "sort_order": {
-                    "type": "integer"
                 }
             }
         },
@@ -3855,17 +3838,9 @@ const docTemplate = `{
                     "type": "string",
                     "example": "LBR"
                 },
-                "is_active": {
-                    "type": "boolean",
-                    "example": true
-                },
                 "name": {
                     "type": "string",
                     "example": "Tenaga Kerja"
-                },
-                "sort_order": {
-                    "type": "integer",
-                    "example": 1
                 }
             }
         },

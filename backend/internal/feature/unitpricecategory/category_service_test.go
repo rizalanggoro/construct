@@ -87,7 +87,7 @@ func TestUnitPriceCategoryService(t *testing.T) {
 	svc := NewService(nil, repo)
 
 	created, err := svc.Create(CreateParams{Body: CreateUnitPriceCategoryInput{Code: " labor ", Name: "Tenaga Kerja", CodePrefix: "lbr"}})
-	if err != nil || created.Code != "LABOR" || created.CodePrefix != "LBR" || !created.IsActive {
+	if err != nil || created.Code != "LABOR" || created.CodePrefix != "LBR" {
 		t.Fatalf("unexpected create: %+v, err: %v", created, err)
 	}
 

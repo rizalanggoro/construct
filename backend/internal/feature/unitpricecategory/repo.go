@@ -68,7 +68,7 @@ type ListOptions struct{}
 
 func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.UnitPriceCategoryRecord, error) {
 	var models []model.UnitPriceCategory
-	if err := db.Order("sort_order ASC, code ASC").Find(&models).Error; err != nil {
+	if err := db.Order("code ASC").Find(&models).Error; err != nil {
 		return nil, err
 	}
 	items := make([]domain.UnitPriceCategoryRecord, len(models))

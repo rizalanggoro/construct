@@ -11,8 +11,6 @@ type UnitPriceCategory struct {
 	Code       string `gorm:"uniqueIndex;not null"`
 	Name       string `gorm:"not null;default:''"`
 	CodePrefix string `gorm:"not null;default:'UP'"`
-	SortOrder  int    `gorm:"not null;default:0"`
-	IsActive   bool   `gorm:"not null;default:true"`
 }
 
 func (UnitPriceCategory) TableName() string {
@@ -30,8 +28,6 @@ func (c *UnitPriceCategory) ToDomain() *domain.UnitPriceCategoryRecord {
 		Code:       c.Code,
 		Name:       c.Name,
 		CodePrefix: c.CodePrefix,
-		SortOrder:  c.SortOrder,
-		IsActive:   c.IsActive,
 	}
 }
 
@@ -43,8 +39,6 @@ func FromUnitPriceCategoryDomain(d *domain.UnitPriceCategoryRecord) *UnitPriceCa
 		Code:       d.Code,
 		Name:       d.Name,
 		CodePrefix: d.CodePrefix,
-		SortOrder:  d.SortOrder,
-		IsActive:   d.IsActive,
 	}
 	c.ID = d.ID
 	c.CreatedAt = d.CreatedAt

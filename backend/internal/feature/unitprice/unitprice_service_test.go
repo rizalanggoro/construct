@@ -73,8 +73,8 @@ type mockCategoryRepo struct {
 
 func newMockCategoryRepo() *mockCategoryRepo {
 	return &mockCategoryRepo{categories: map[string]*domain.UnitPriceCategoryRecord{
-		"LABOR":     {Code: "LABOR", CodePrefix: "LBR", IsActive: true},
-		"MATERIALS": {Code: "MATERIALS", CodePrefix: "MTR", IsActive: true},
+		"LABOR":     {Code: "LABOR", CodePrefix: "LBR"},
+		"MATERIALS": {Code: "MATERIALS", CodePrefix: "MTR"},
 	}}
 }
 
