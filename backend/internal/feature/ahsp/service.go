@@ -16,7 +16,7 @@ import (
 var (
 	ErrAhspNotFound      = errors.New("ahsp not found")
 	ErrCodeAlreadyExists = errors.New("ahsp with that code already exists")
-	ErrRequiredFields    = errors.New("code, work item, and unit are required")
+	ErrRequiredFields    = errors.New("work item and unit are required")
 )
 
 type Service struct {
@@ -52,7 +52,7 @@ func roundHalfUp(val float64) int64 {
 
 func calculateAndBuild(input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, error) {
 	code := strings.TrimSpace(input.Code)
-	if code == "" || input.WorkItem == "" || input.Unit == "" {
+	if input.WorkItem == "" || input.Unit == "" {
 		return nil, nil, ErrRequiredFields
 	}
 
@@ -181,6 +181,13 @@ func (s *Service) Create(params CreateParams) (*AhspDetailDTO, error) {
 		return nil, err
 	}
 
+	if ahsp.Code == "" {
+		ahsp.Code = utils.GenerateCode("AHSP", func(candidate string) bool {
+			existing, err := s.repo.Find(s.db, FindOptions{Code: &candidate})
+			return err == nil && existing != nil
+		})
+	}
+
 	existing, err := s.repo.Find(s.db, FindOptions{Code: &ahsp.Code})
 	if err == nil && existing != nil {
 		return nil, fmt.Errorf("%w: '%s'", ErrCodeAlreadyExists, ahsp.Code)
@@ -224,6 +231,9 @@ func (s *Service) Update(params UpdateParams) (*AhspDetailDTO, error) {
 		existing, err := s.repo.FindWithItems(tx, id)
 		if err != nil {
 			return err
+		}
+		if strings.TrimSpace(input.Code) == "" {
+			ahsp.Code = existing.Code
 		}
 		if !strings.EqualFold(ahsp.Code, existing.Code) {
 			dup, err := s.repo.Find(tx, FindOptions{Code: &ahsp.Code, ExcludeID: &id})

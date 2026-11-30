@@ -241,7 +241,6 @@ definitions:
       work_item:
         type: string
     required:
-    - code
     - items
     - note
     - overhead_profit_pct
@@ -269,7 +268,6 @@ definitions:
         type: string
     required:
     - category
-    - code
     - coefficient
     - description
     - sort
@@ -285,7 +283,6 @@ definitions:
         example: Pekerjaan Finishing
         type: string
     required:
-    - code
     - name
     type: object
   CreateProjectPlantInput:
@@ -297,7 +294,6 @@ definitions:
         example: Cikarang
         type: string
     required:
-    - code
     - name
     type: object
   CreateProjectSectionInput:
@@ -309,7 +305,6 @@ definitions:
         example: GA Building
         type: string
     required:
-    - code
     - name
     type: object
   CreateRabItemInput:
@@ -397,7 +392,6 @@ definitions:
       work_item:
         type: string
     required:
-    - code
     - end_date
     - progress
     - start_date
@@ -423,7 +417,6 @@ definitions:
         example: 0
         type: integer
     required:
-    - code
     - code_prefix
     - name
     - sort_order
@@ -444,7 +437,6 @@ definitions:
         type: string
     required:
     - category
-    - code
     - note
     - unit
     - unit_price

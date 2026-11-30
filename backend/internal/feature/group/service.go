@@ -7,10 +7,11 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/utils"
 )
 
 var (
-	ErrRequiredFields    = errors.New("code and name are required")
+	ErrRequiredFields    = errors.New("name is required")
 	ErrCodeAlreadyExists = errors.New("group with that code already exists")
 	ErrGroupNotFound     = errors.New("group not found")
 	ErrGroupInUse        = errors.New("cannot delete group: referenced by existing items")
@@ -56,8 +57,14 @@ func (s *Service) Create(params CreateParams) (*GroupDTO, error) {
 
 	code := strings.TrimSpace(input.Code)
 	name := strings.TrimSpace(input.Name)
-	if code == "" || name == "" {
+	if name == "" {
 		return nil, ErrRequiredFields
+	}
+	if code == "" {
+		code = utils.GenerateCode("GRP", func(candidate string) bool {
+			existing, err := s.repo.Find(s.db, FindOptions{Code: &candidate})
+			return err == nil && existing != nil
+		})
 	}
 	if existing, err := s.repo.Find(s.db, FindOptions{Code: &code}); err == nil && existing != nil {
 		return nil, ErrCodeAlreadyExists
@@ -91,13 +98,12 @@ func (s *Service) Update(params UpdateParams) (*GroupDTO, error) {
 	oldCode := g.Code
 	if input.Code != nil {
 		code := strings.TrimSpace(*input.Code)
-		if code == "" {
-			return nil, ErrRequiredFields
+		if code != "" {
+			if existing, err := s.repo.Find(s.db, FindOptions{Code: &code, ExcludeID: &id}); err == nil && existing != nil {
+				return nil, ErrCodeAlreadyExists
+			}
+			g.Code = code
 		}
-		if existing, err := s.repo.Find(s.db, FindOptions{Code: &code, ExcludeID: &id}); err == nil && existing != nil {
-			return nil, ErrCodeAlreadyExists
-		}
-		g.Code = code
 	}
 	if input.Name != nil {
 		name := strings.TrimSpace(*input.Name)

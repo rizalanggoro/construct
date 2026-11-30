@@ -39,8 +39,7 @@ const categorySchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "Kode wajib diisi.")
-    .regex(/^[A-Za-z0-9_-]+$/, "Kode hanya boleh huruf, angka, - dan _."),
+    .regex(/^[A-Za-z0-9_-]*$/, "Kode hanya boleh huruf, angka, - dan _."),
   name: z.string().trim().min(1, "Nama wajib diisi."),
   code_prefix: z
     .string()
@@ -142,12 +141,17 @@ function CategoryForm({
               control={control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="upc-code">Kode</FieldLabel>
+                  <FieldLabel htmlFor="upc-code">
+                    Kode{" "}
+                    <span className="text-xs font-normal text-muted-foreground">
+                      (opsional)
+                    </span>
+                  </FieldLabel>
                   <Input
                     {...field}
                     id="upc-code"
                     aria-invalid={fieldState.invalid}
-                    placeholder="LABOR"
+                    placeholder="Otomatis jika kosong"
                   />
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />

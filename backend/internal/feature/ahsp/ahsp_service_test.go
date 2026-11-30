@@ -122,7 +122,27 @@ func TestAhspService(t *testing.T) {
 		}
 	})
 
-	t.Run("Create validation & duplicate code", func(t *testing.T) {
+	t.Run("Create_EmptyCode_GeneratesCode", func(t *testing.T) {
+		svc := NewService(nil, &mockAhspRepo{})
+
+		created, err := svc.Create(CreateParams{Body: CreateAhspInput{WorkItem: "Item", Unit: "m3"}})
+
+		if err != nil || created.Code != "AHSP-001" {
+			t.Fatalf("expected generated code AHSP-001, got %+v, err: %v", created, err)
+		}
+	})
+
+	t.Run("Create_MissingWorkItem_ReturnsError", func(t *testing.T) {
+		svc := NewService(nil, &mockAhspRepo{})
+
+		_, err := svc.Create(CreateParams{Body: CreateAhspInput{Code: "A", Unit: "m3"}})
+
+		if !errors.Is(err, ErrRequiredFields) {
+			t.Fatalf("expected ErrRequiredFields, got %v", err)
+		}
+	})
+
+	t.Run("Create_DuplicateCode_ReturnsError", func(t *testing.T) {
 		repo := &mockAhspRepo{
 			findByCodeFn: func(code string, excludeID *uint) (*domain.Ahsp, error) {
 				if code == "EXISTING" {
@@ -133,26 +153,10 @@ func TestAhspService(t *testing.T) {
 		}
 		svc := NewService(nil, repo)
 
-		// Required fields
-		_, err := svc.Create(CreateParams{Body: CreateAhspInput{Code: "", WorkItem: "Item", Unit: "m3"}})
-		if !errors.Is(err, ErrRequiredFields) {
-			t.Fatalf("expected ErrRequiredFields, got %v", err)
-		}
+		_, err := svc.Create(CreateParams{Body: CreateAhspInput{Code: "EXISTING", WorkItem: "Item", Unit: "m3"}})
 
-		// Duplicate code
-		_, err = svc.Create(CreateParams{Body: CreateAhspInput{Code: "EXISTING", WorkItem: "Item", Unit: "m3"}})
 		if !errors.Is(err, ErrCodeAlreadyExists) {
 			t.Fatalf("expected ErrCodeAlreadyExists, got %v", err)
-		}
-
-		// Success
-		created, err := svc.Create(CreateParams{Body: CreateAhspInput{
-			Code:     "NEW-AHSP",
-			WorkItem: "Pengecatan",
-			Unit:     "m2",
-		}})
-		if err != nil || created.Code != "NEW-AHSP" {
-			t.Fatalf("unexpected create: %v, created: %+v", err, created)
 		}
 	})
 

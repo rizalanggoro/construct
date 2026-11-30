@@ -282,11 +282,17 @@ function ProjectPlantsPage() {
                 control={control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Kode</FieldLabel>
+                    <FieldLabel htmlFor={field.name}>
+                      Kode{" "}
+                      <span className="text-xs font-normal text-muted-foreground">
+                        (opsional)
+                      </span>
+                    </FieldLabel>
                     <Input
                       {...field}
                       id={field.name}
                       aria-invalid={fieldState.invalid}
+                      placeholder="Otomatis jika kosong"
                     />
                     {fieldState.invalid && (
                       <FieldError errors={[fieldState.error]} />

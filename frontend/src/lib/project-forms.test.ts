@@ -20,9 +20,15 @@ describe("masterDataFormSchema", () => {
     ).toEqual({ code: "EHS", name: "Environment" });
   });
 
-  it("rejects empty code and name", () => {
+  it("masterDataFormSchema_EmptyCodeAndName_AllowsCodeButRejectsName", () => {
     const result = masterDataFormSchema.safeParse({ code: " ", name: " " });
+
     expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((issue) => issue.path[0] === "code")).toBe(
+        false
+      );
+    }
   });
 });
 

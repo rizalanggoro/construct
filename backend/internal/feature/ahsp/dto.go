@@ -46,14 +46,14 @@ type CreateAhspItemInput struct {
 	Category    string  `json:"category"`
 	Sort        int     `json:"sort"`
 	Description string  `json:"description"`
-	Code        string  `json:"code"`
+	Code        string  `json:"code,omitempty"`
 	Unit        string  `json:"unit"`
 	Coefficient string  `json:"coefficient"`
 	UnitPrice   string  `json:"unit_price"`
 }
 
 type CreateAhspInput struct {
-	Code              string                `json:"code"`
+	Code              string                `json:"code,omitempty"`
 	WorkItem          string                `json:"work_item"`
 	Unit              string                `json:"unit"`
 	OverheadProfitPct string                `json:"overhead_profit_pct"`

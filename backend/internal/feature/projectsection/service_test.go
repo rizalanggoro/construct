@@ -88,23 +88,37 @@ func parseTestID(t *testing.T, id string) uint {
 }
 
 func TestProjectSectionService(t *testing.T) {
-	t.Run("create trims input and rejects duplicates", func(t *testing.T) {
-		repo := newMockRepo()
-		svc := NewService(nil, repo)
+	t.Run("Create_ValidInput_TrimsCodeAndName", func(t *testing.T) {
+		svc := NewService(nil, newMockRepo())
 
 		created, err := svc.Create(CreateParams{Body: CreateProjectSectionInput{Code: "  GA Building  ", Name: " GA Building "}})
+
 		if err != nil || created.Code != "GA Building" || created.Name != "GA Building" {
 			t.Fatalf("unexpected create result: %+v, err: %v", created, err)
 		}
+	})
 
-		_, err = svc.Create(CreateParams{Body: CreateProjectSectionInput{Code: "ga building", Name: "Duplicate"}})
+	t.Run("Create_DuplicateCode_ReturnsError", func(t *testing.T) {
+		repo := newMockRepo()
+		svc := NewService(nil, repo)
+		if _, err := svc.Create(CreateParams{Body: CreateProjectSectionInput{Code: "GA Building", Name: "GA Building"}}); err != nil {
+			t.Fatal(err)
+		}
+
+		_, err := svc.Create(CreateParams{Body: CreateProjectSectionInput{Code: "ga building", Name: "Duplicate"}})
+
 		if !errors.Is(err, ErrCodeAlreadyExists) {
 			t.Fatalf("expected ErrCodeAlreadyExists, got %v", err)
 		}
+	})
 
-		_, err = svc.Create(CreateParams{Body: CreateProjectSectionInput{Code: " ", Name: "Empty"}})
-		if !errors.Is(err, ErrRequiredFields) {
-			t.Fatalf("expected ErrRequiredFields, got %v", err)
+	t.Run("Create_EmptyCode_GeneratesCode", func(t *testing.T) {
+		svc := NewService(nil, newMockRepo())
+
+		created, err := svc.Create(CreateParams{Body: CreateProjectSectionInput{Code: " ", Name: "EHS"}})
+
+		if err != nil || created.Code != "SEC-001" {
+			t.Fatalf("expected generated code SEC-001, got %+v, err: %v", created, err)
 		}
 	})
 

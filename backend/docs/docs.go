@@ -2723,7 +2723,6 @@ const docTemplate = `{
         "CreateAhspInput": {
             "type": "object",
             "required": [
-                "code",
                 "items",
                 "note",
                 "overhead_profit_pct",
@@ -2762,7 +2761,6 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "category",
-                "code",
                 "coefficient",
                 "description",
                 "sort",
@@ -2799,7 +2797,6 @@ const docTemplate = `{
         "CreateGroupInput": {
             "type": "object",
             "required": [
-                "code",
                 "name"
             ],
             "properties": {
@@ -2816,7 +2813,6 @@ const docTemplate = `{
         "CreateProjectPlantInput": {
             "type": "object",
             "required": [
-                "code",
                 "name"
             ],
             "properties": {
@@ -2833,7 +2829,6 @@ const docTemplate = `{
         "CreateProjectSectionInput": {
             "type": "object",
             "required": [
-                "code",
                 "name"
             ],
             "properties": {
@@ -2950,7 +2945,6 @@ const docTemplate = `{
         "CreateScheduleInput": {
             "type": "object",
             "required": [
-                "code",
                 "end_date",
                 "progress",
                 "start_date",
@@ -2985,7 +2979,6 @@ const docTemplate = `{
         "CreateUnitPriceCategoryInput": {
             "type": "object",
             "required": [
-                "code",
                 "code_prefix",
                 "name",
                 "sort_order"
@@ -3017,7 +3010,6 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "category",
-                "code",
                 "note",
                 "unit",
                 "unit_price",

@@ -72,6 +72,16 @@ func (m *mockRepo) Delete(db *gorm.DB, id uint) (bool, error) {
 	return true, nil
 }
 
+func TestUnitPriceCategoryService_Create_EmptyCode_GeneratesCode(t *testing.T) {
+	svc := NewService(nil, newMockRepo())
+
+	created, err := svc.Create(CreateParams{Body: CreateUnitPriceCategoryInput{Name: "Otomatis", CodePrefix: "AUTO"}})
+
+	if err != nil || created.Code != "CAT-001" {
+		t.Fatalf("expected generated code CAT-001, got %+v, err: %v", created, err)
+	}
+}
+
 func TestUnitPriceCategoryService(t *testing.T) {
 	repo := newMockRepo()
 	svc := NewService(nil, repo)

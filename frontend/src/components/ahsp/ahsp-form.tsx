@@ -177,8 +177,8 @@ function AhspFormContent({ id, initialData }: { id?: string; initialData?: AhspD
       return
     }
 
-    if (!code.trim() || !workItem.trim() || !unit.trim()) {
-      setErrorMessage('Kode AHSP, uraian pekerjaan, dan satuan unit wajib diisi.')
+    if (!workItem.trim() || !unit.trim()) {
+      setErrorMessage('Uraian pekerjaan dan satuan unit wajib diisi.')
       return
     }
 
@@ -260,14 +260,16 @@ function AhspFormContent({ id, initialData }: { id?: string; initialData?: AhspD
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="ahsp-code">
-                  Kode AHSP <span className="text-destructive">*</span>
+                  Kode AHSP{" "}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    (opsional)
+                  </span>
                 </FieldLabel>
                 <Input
                   id="ahsp-code"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="mis. AHSP-BETON-01"
-                  required
                 />
               </Field>
 

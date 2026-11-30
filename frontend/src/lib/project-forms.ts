@@ -11,7 +11,7 @@ export interface StageKey {
 }
 
 export const masterDataFormSchema = z.object({
-  code: z.string().trim().min(1, "Kode wajib diisi."),
+  code: z.string().trim(),
   name: z.string().trim().min(1, "Nama wajib diisi."),
 });
 

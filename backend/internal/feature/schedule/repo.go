@@ -19,20 +19,34 @@ func NewRepository() Repository {
 	return &repository{}
 }
 
-// FindOptions selects one schedule by ID.
+// FindOptions selects one schedule by ID or by code.
 type FindOptions struct {
-	ID *uint
+	ID   *uint
+	Code *string
 }
 
-var ErrFindRequiresID = errors.New("provide id")
+var (
+	ErrFindRequiresIDOrCode = errors.New("provide id or code")
+	ErrFindAmbiguous        = errors.New("provide only one of id or code")
+)
 
 func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Schedule, error) {
-	if opts.ID == nil {
-		return nil, ErrFindRequiresID
+	if opts.ID == nil && opts.Code == nil {
+		return nil, ErrFindRequiresIDOrCode
+	}
+	if opts.ID != nil && opts.Code != nil {
+		return nil, ErrFindAmbiguous
 	}
 
 	var m model.Schedule
-	if err := db.First(&m, *opts.ID).Error; err != nil {
+	if opts.ID != nil {
+		if err := db.First(&m, *opts.ID).Error; err != nil {
+			return nil, err
+		}
+		return m.ToDomain(), nil
+	}
+
+	if err := db.Where("lower(code) = lower(?)", *opts.Code).First(&m).Error; err != nil {
 		return nil, err
 	}
 	return m.ToDomain(), nil

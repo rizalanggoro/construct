@@ -12,7 +12,7 @@ type GroupDTO struct {
 }
 
 type CreateGroupInput struct {
-	Code string `json:"code" example:"C" validate:"required"`
+	Code string `json:"code,omitempty" example:"C"`
 	Name string `json:"name" example:"Pekerjaan Finishing"`
 }
 

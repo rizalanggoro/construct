@@ -7,10 +7,11 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/utils"
 )
 
 var (
-	ErrRequiredFields    = errors.New("code and name are required")
+	ErrRequiredFields    = errors.New("name is required")
 	ErrCodeAlreadyExists = errors.New("project section with that code already exists")
 	ErrSectionNotFound   = errors.New("project section not found")
 	ErrSectionInUse      = errors.New("cannot delete project section: referenced by existing projects")
@@ -58,8 +59,14 @@ func (s *Service) Create(params CreateParams) (*ProjectSectionDTO, error) {
 
 	code := strings.TrimSpace(input.Code)
 	name := strings.TrimSpace(input.Name)
-	if code == "" || name == "" {
+	if name == "" {
 		return nil, ErrRequiredFields
+	}
+	if code == "" {
+		code = utils.GenerateCode("SEC", func(candidate string) bool {
+			existing, err := s.repo.Find(s.db, FindOptions{Code: &candidate})
+			return err == nil && existing != nil
+		})
 	}
 	if existing, err := s.repo.Find(s.db, FindOptions{Code: &code}); err == nil && existing != nil {
 		return nil, ErrCodeAlreadyExists
@@ -92,13 +99,12 @@ func (s *Service) Update(params UpdateParams) (*ProjectSectionDTO, error) {
 
 	if input.Code != nil {
 		code := strings.TrimSpace(*input.Code)
-		if code == "" {
-			return nil, ErrRequiredFields
+		if code != "" {
+			if existing, err := s.repo.Find(s.db, FindOptions{Code: &code, ExcludeID: &id}); err == nil && existing != nil {
+				return nil, ErrCodeAlreadyExists
+			}
+			section.Code = code
 		}
-		if existing, err := s.repo.Find(s.db, FindOptions{Code: &code, ExcludeID: &id}); err == nil && existing != nil {
-			return nil, ErrCodeAlreadyExists
-		}
-		section.Code = code
 	}
 	if input.Name != nil {
 		name := strings.TrimSpace(*input.Name)

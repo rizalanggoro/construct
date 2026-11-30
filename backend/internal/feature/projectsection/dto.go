@@ -12,7 +12,7 @@ type ProjectSectionDTO struct {
 }
 
 type CreateProjectSectionInput struct {
-	Code string `json:"code" example:"GA Building" validate:"required"`
+	Code string `json:"code,omitempty" example:"GA Building"`
 	Name string `json:"name" example:"GA Building" validate:"required"`
 }
 

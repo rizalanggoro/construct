@@ -9,11 +9,12 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/utils"
 )
 
 var (
 	ErrScheduleNotFound = errors.New("schedule not found")
-	ErrRequiredFields   = errors.New("code, work item, start date, and end date are required")
+	ErrRequiredFields   = errors.New("work item, start date, and end date are required")
 	ErrInvalidDate      = errors.New("start date and end date must be YYYY-MM-DD")
 )
 
@@ -66,7 +67,7 @@ func (s *Service) Create(params CreateParams) (*ScheduleDTO, error) {
 	projectID := params.ProjectID
 	input := params.Body
 
-	if strings.TrimSpace(input.Code) == "" || strings.TrimSpace(input.WorkItem) == "" || input.StartDate == "" || input.EndDate == "" {
+	if strings.TrimSpace(input.WorkItem) == "" || input.StartDate == "" || input.EndDate == "" {
 		return nil, ErrRequiredFields
 	}
 
@@ -88,9 +89,17 @@ func (s *Service) Create(params CreateParams) (*ScheduleDTO, error) {
 		status = domain.ScheduleStatus(input.Status)
 	}
 
+	code := strings.TrimSpace(input.Code)
+	if code == "" {
+		code = utils.GenerateCode("SCH", func(candidate string) bool {
+			existing, err := s.repo.Find(s.db, FindOptions{Code: &candidate})
+			return err == nil && existing != nil
+		})
+	}
+
 	sched := domain.Schedule{
 		ProjectID: projectID,
-		Code:      strings.TrimSpace(input.Code),
+		Code:      code,
 		WorkItem:  strings.TrimSpace(input.WorkItem),
 		StartDate: start,
 		EndDate:   end,
@@ -126,7 +135,9 @@ func (s *Service) Update(params UpdateParams) (*ScheduleDTO, error) {
 	}
 
 	if input.Code != nil {
-		sched.Code = strings.TrimSpace(*input.Code)
+		if code := strings.TrimSpace(*input.Code); code != "" {
+			sched.Code = code
+		}
 	}
 	if input.WorkItem != nil {
 		sched.WorkItem = strings.TrimSpace(*input.WorkItem)

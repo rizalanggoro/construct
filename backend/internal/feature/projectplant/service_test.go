@@ -94,23 +94,37 @@ func parseTestID(t *testing.T, id string) uint {
 }
 
 func TestProjectPlantService(t *testing.T) {
-	t.Run("create trims input and rejects duplicates", func(t *testing.T) {
-		repo := newMockRepo()
-		svc := NewService(nil, repo)
+	t.Run("Create_ValidInput_TrimsCodeAndName", func(t *testing.T) {
+		svc := NewService(nil, newMockRepo())
 
 		created, err := svc.Create(CreateParams{Body: CreateProjectPlantInput{Code: "  Cikarang  ", Name: " Cikarang "}})
+
 		if err != nil || created.Code != "Cikarang" || created.Name != "Cikarang" {
 			t.Fatalf("unexpected create result: %+v, err: %v", created, err)
 		}
+	})
 
-		_, err = svc.Create(CreateParams{Body: CreateProjectPlantInput{Code: "cikarang", Name: "Duplicate"}})
+	t.Run("Create_DuplicateCode_ReturnsError", func(t *testing.T) {
+		repo := newMockRepo()
+		svc := NewService(nil, repo)
+		if _, err := svc.Create(CreateParams{Body: CreateProjectPlantInput{Code: "Cikarang", Name: "Cikarang"}}); err != nil {
+			t.Fatal(err)
+		}
+
+		_, err := svc.Create(CreateParams{Body: CreateProjectPlantInput{Code: "cikarang", Name: "Duplicate"}})
+
 		if !errors.Is(err, ErrCodeAlreadyExists) {
 			t.Fatalf("expected ErrCodeAlreadyExists, got %v", err)
 		}
+	})
 
-		_, err = svc.Create(CreateParams{Body: CreateProjectPlantInput{Code: " ", Name: "Empty"}})
-		if !errors.Is(err, ErrRequiredFields) {
-			t.Fatalf("expected ErrRequiredFields, got %v", err)
+	t.Run("Create_EmptyCode_GeneratesCode", func(t *testing.T) {
+		svc := NewService(nil, newMockRepo())
+
+		created, err := svc.Create(CreateParams{Body: CreateProjectPlantInput{Code: " ", Name: "Karawang"}})
+
+		if err != nil || created.Code != "PLT-001" {
+			t.Fatalf("expected generated code PLT-001, got %+v, err: %v", created, err)
 		}
 	})
 

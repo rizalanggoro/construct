@@ -90,7 +90,7 @@ export type CostEstimateDto = {
 };
 
 export type CreateAhspInput = {
-    code: string;
+    code?: string;
     items: Array<CreateAhspItemInput>;
     note: string;
     overhead_profit_pct: string;
@@ -101,7 +101,7 @@ export type CreateAhspInput = {
 
 export type CreateAhspItemInput = {
     category: string;
-    code: string;
+    code?: string;
     coefficient: string;
     description: string;
     sort: number;
@@ -111,17 +111,17 @@ export type CreateAhspItemInput = {
 };
 
 export type CreateGroupInput = {
-    code: string;
+    code?: string;
     name: string;
 };
 
 export type CreateProjectPlantInput = {
-    code: string;
+    code?: string;
     name: string;
 };
 
 export type CreateProjectSectionInput = {
-    code: string;
+    code?: string;
     name: string;
 };
 
@@ -158,7 +158,7 @@ export type CreateRes = {
 };
 
 export type CreateScheduleInput = {
-    code: string;
+    code?: string;
     end_date: string;
     progress: string;
     start_date: string;
@@ -168,7 +168,7 @@ export type CreateScheduleInput = {
 };
 
 export type CreateUnitPriceCategoryInput = {
-    code: string;
+    code?: string;
     code_prefix: string;
     is_active?: boolean;
     name: string;
@@ -177,7 +177,7 @@ export type CreateUnitPriceCategoryInput = {
 
 export type CreateUnitPriceInput = {
     category: string;
-    code: string;
+    code?: string;
     note: string;
     unit: string;
     unit_price: string;

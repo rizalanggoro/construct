@@ -21,7 +21,7 @@ type ScheduleDTO struct {
 }
 
 type CreateScheduleInput struct {
-	Code      string `json:"code"`
+	Code      string `json:"code,omitempty"`
 	WorkItem  string `json:"work_item"`
 	StartDate string `json:"start_date"`
 	EndDate   string `json:"end_date"`

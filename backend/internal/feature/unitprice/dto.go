@@ -18,7 +18,7 @@ type UnitPriceDTO struct {
 }
 
 type CreateUnitPriceInput struct {
-	Code      string `json:"code"`
+	Code      string `json:"code,omitempty"`
 	Category  string `json:"category"`
 	WorkItem  string `json:"work_item"`
 	Unit      string `json:"unit"`

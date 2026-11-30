@@ -12,7 +12,7 @@ type ProjectPlantDTO struct {
 }
 
 type CreateProjectPlantInput struct {
-	Code string `json:"code" example:"Cikarang" validate:"required"`
+	Code string `json:"code,omitempty" example:"Cikarang"`
 	Name string `json:"name" example:"Cikarang" validate:"required"`
 }
 

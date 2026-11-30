@@ -229,13 +229,17 @@ function GroupsPage() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="group-code">Kode</FieldLabel>
+                <FieldLabel htmlFor="group-code">
+                  Kode{" "}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    (opsional)
+                  </span>
+                </FieldLabel>
                 <Input
                   id="group-code"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  placeholder="C"
-                  required
+                  placeholder="Otomatis jika kosong"
                 />
               </Field>
               <Field>

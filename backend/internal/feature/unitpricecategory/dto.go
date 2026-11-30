@@ -15,7 +15,7 @@ type UnitPriceCategoryDTO struct {
 }
 
 type CreateUnitPriceCategoryInput struct {
-	Code       string `json:"code" example:"LABOR" validate:"required"`
+	Code       string `json:"code,omitempty" example:"LABOR"`
 	Name       string `json:"name" example:"Labor" validate:"required"`
 	CodePrefix string `json:"code_prefix" example:"LBR"`
 	SortOrder  int    `json:"sort_order" example:"0"`

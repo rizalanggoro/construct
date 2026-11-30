@@ -31,7 +31,6 @@ import {
 } from "@/components/ui/select";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -64,33 +63,19 @@ function UpsertUnitPriceForm({
     categoryItems.push({ value: item.category, label: item.category });
   }
 
-  const schema = useMemo(
-    () =>
-      z
-        .object({
-          code: z.string().trim(),
-          category: z.string().min(1, "Pilih kategori."),
-          work_item: z.string().trim().min(1, "Item pekerjaan wajib diisi."),
-          unit: z.string().trim().min(1, "Satuan wajib diisi."),
-          unit_price: z
-            .string()
-            .min(1, "Harga satuan wajib diisi.")
-            .refine((value) => /^\d+$/.test(value.replace(/[\s.,]/g, "")), {
-              message: "Harga satuan harus berupa angka.",
-            }),
-          note: z.string().trim(),
-        })
-        .superRefine((values, ctx) => {
-          if (isEdit && !values.code) {
-            ctx.addIssue({
-              code: "custom",
-              path: ["code"],
-              message: "Kode wajib diisi.",
-            });
-          }
-        }),
-    [isEdit]
-  );
+  const schema = z.object({
+    code: z.string().trim(),
+    category: z.string().min(1, "Pilih kategori."),
+    work_item: z.string().trim().min(1, "Item pekerjaan wajib diisi."),
+    unit: z.string().trim().min(1, "Satuan wajib diisi."),
+    unit_price: z
+      .string()
+      .min(1, "Harga satuan wajib diisi.")
+      .refine((value) => /^\d+$/.test(value.replace(/[\s.,]/g, "")), {
+        message: "Harga satuan harus berupa angka.",
+      }),
+    note: z.string().trim(),
+  });
 
   type UpsertUnitPriceFormValues = z.infer<typeof schema>;
 
@@ -175,17 +160,19 @@ function UpsertUnitPriceForm({
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="up-code">
                     Kode{" "}
-                    {!isEdit && (
-                      <span className="text-xs font-normal text-muted-foreground">
-                        (opsional)
-                      </span>
-                    )}
+                    <span className="text-xs font-normal text-muted-foreground">
+                      (opsional)
+                    </span>
                   </FieldLabel>
                   <Input
                     {...field}
                     id="up-code"
                     aria-invalid={fieldState.invalid}
-                    placeholder={isEdit ? "MTR-001" : "Otomatis jika kosong"}
+                    placeholder={
+                      isEdit
+                        ? "Kosongkan untuk mempertahankan kode"
+                        : "Otomatis jika kosong"
+                    }
                   />
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />

@@ -7,10 +7,11 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/utils"
 )
 
 var (
-	ErrRequiredFields    = errors.New("code and name are required")
+	ErrRequiredFields    = errors.New("name is required")
 	ErrCodeAlreadyExists = errors.New("unit price category with that code already exists")
 	ErrCategoryNotFound  = errors.New("unit price category not found")
 	ErrCategoryInUse     = errors.New("cannot delete unit price category: referenced by existing unit prices")
@@ -63,8 +64,14 @@ func (s *Service) Create(params CreateParams) (*UnitPriceCategoryDTO, error) {
 	input := params.Body
 	code := normalizeCode(input.Code)
 	name := strings.TrimSpace(input.Name)
-	if code == "" || name == "" {
+	if name == "" {
 		return nil, ErrRequiredFields
+	}
+	if code == "" {
+		code = utils.GenerateCode("CAT", func(candidate string) bool {
+			existing, err := s.repo.Find(s.db, FindOptions{Code: &candidate})
+			return err == nil && existing != nil
+		})
 	}
 	if existing, err := s.repo.Find(s.db, FindOptions{Code: &code}); err == nil && existing != nil {
 		return nil, ErrCodeAlreadyExists
@@ -107,13 +114,12 @@ func (s *Service) Update(params UpdateParams) (*UnitPriceCategoryDTO, error) {
 
 	if input.Code != nil {
 		code := normalizeCode(*input.Code)
-		if code == "" {
-			return nil, ErrRequiredFields
+		if code != "" {
+			if existing, err := s.repo.Find(s.db, FindOptions{Code: &code, ExcludeID: &id}); err == nil && existing != nil {
+				return nil, ErrCodeAlreadyExists
+			}
+			c.Code = code
 		}
-		if existing, err := s.repo.Find(s.db, FindOptions{Code: &code, ExcludeID: &id}); err == nil && existing != nil {
-			return nil, ErrCodeAlreadyExists
-		}
-		c.Code = code
 	}
 	if input.Name != nil {
 		name := strings.TrimSpace(*input.Name)

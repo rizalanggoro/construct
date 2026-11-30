@@ -207,7 +207,6 @@ definitions:
       work_item:
         type: string
     required:
-    - code
     - items
     - note
     - overhead_profit_pct
@@ -235,7 +234,6 @@ definitions:
         type: string
     required:
     - category
-    - code
     - coefficient
     - description
     - sort
@@ -251,7 +249,6 @@ definitions:
         example: Pekerjaan Finishing
         type: string
     required:
-    - code
     - name
     type: object
   CreateProjectInput:
@@ -332,7 +329,6 @@ definitions:
       work_item:
         type: string
     required:
-    - code
     - end_date
     - progress
     - start_date
@@ -356,7 +352,6 @@ definitions:
         type: string
     required:
     - category
-    - code
     - note
     - unit
     - unit_price

@@ -77,23 +77,43 @@ func TestScheduleService(t *testing.T) {
 		}
 	})
 
-	t.Run("Create validation & success", func(t *testing.T) {
+	t.Run("Create_EmptyCode_GeneratesCode", func(t *testing.T) {
 		svc := NewService(nil, &mockScheduleRepo{})
 
-		// Missing required field
+		created, err := svc.Create(CreateParams{
+			ProjectID: 1,
+			Body: CreateScheduleInput{
+				WorkItem:  "Galian",
+				StartDate: "2026-06-01",
+				EndDate:   "2026-06-05",
+			},
+		})
+
+		if err != nil || created.Code != "SCH-001" {
+			t.Fatalf("expected generated code SCH-001, got %+v, err: %v", created, err)
+		}
+	})
+
+	t.Run("Create_MissingWorkItem_ReturnsError", func(t *testing.T) {
+		svc := NewService(nil, &mockScheduleRepo{})
+
 		_, err := svc.Create(CreateParams{
 			ProjectID: 1,
 			Body: CreateScheduleInput{
-				Code:     "",
-				WorkItem: "Item",
+				StartDate: "2026-06-01",
+				EndDate:   "2026-06-05",
 			},
 		})
+
 		if !errors.Is(err, ErrRequiredFields) {
 			t.Fatalf("expected ErrRequiredFields, got %v", err)
 		}
+	})
 
-		// Invalid date format
-		_, err = svc.Create(CreateParams{
+	t.Run("Create_InvalidDate_ReturnsError", func(t *testing.T) {
+		svc := NewService(nil, &mockScheduleRepo{})
+
+		_, err := svc.Create(CreateParams{
 			ProjectID: 1,
 			Body: CreateScheduleInput{
 				Code:      "SCH-01",
@@ -102,11 +122,15 @@ func TestScheduleService(t *testing.T) {
 				EndDate:   "2026-06-05",
 			},
 		})
+
 		if !errors.Is(err, ErrInvalidDate) {
 			t.Fatalf("expected ErrInvalidDate, got %v", err)
 		}
+	})
 
-		// Success
+	t.Run("Create_ValidInput_Succeeds", func(t *testing.T) {
+		svc := NewService(nil, &mockScheduleRepo{})
+
 		created, err := svc.Create(CreateParams{
 			ProjectID: 1,
 			Body: CreateScheduleInput{
@@ -118,6 +142,7 @@ func TestScheduleService(t *testing.T) {
 				Progress:  "20",
 			},
 		})
+
 		if err != nil || created.Duration != 5 {
 			t.Fatalf("unexpected create result: %v, created: %+v", err, created)
 		}
