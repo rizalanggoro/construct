@@ -5,7 +5,7 @@ import { AhspDetail } from '@/components/ahsp'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useAuth } from '@/lib/auth'
+import { useAuth } from '@/stores'
 import { Pencil } from 'lucide-react'
 
 export const Route = createFileRoute('/ahsp/$id/')({

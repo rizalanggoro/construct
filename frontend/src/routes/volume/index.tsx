@@ -1,12 +1,10 @@
 import {
   deleteVolumeMutation,
   listGroupsOptions,
-  listProjectsOptions,
   listVolumesOptions,
   updateVolumeMutation,
 } from "@/api/@tanstack/react-query.gen";
 import { FormulaBadge } from "@/components/formula-badge";
-import { ProjectPickerDialog } from "@/components/projects";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,7 +42,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAuth } from "@/lib/auth";
+import { useActiveProject, useAuth } from "@/stores";
 import { cn, formatDecimal } from "@/lib/utils";
 import { renderDimensions } from "@/lib/volume";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -52,13 +50,11 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   EllipsisVertical,
   FileSpreadsheet,
-  Filter,
   Plus,
   Search,
   Tags,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
 
 export const Route = createFileRoute("/volume/")({
   component: VolumePage,
@@ -75,21 +71,13 @@ function VolumePage() {
   const navigate = useNavigate();
   const { projectId, q } = Route.useSearch();
   const { isAdmin, user, openLoginModal } = useAuth();
-  const [isProjectOpen, setIsProjectOpen] = useState(false);
+  const storedProject = useActiveProject();
 
-  // Fetch projects for selector
-  const { data: projectsData } = useQuery({
-    ...listProjectsOptions({ query: { page_size: 100 } }),
-  });
   const { data: groups = [] } = useQuery({
     ...listGroupsOptions(),
   });
-  const projects = projectsData?.data ?? [];
 
-  // Default project selection if not set
-  const activeProjectId =
-    projectId || (projects.length > 0 ? String(projects[0].id) : "");
-  const activeProject = projects.find((p) => String(p.id) === activeProjectId);
+  const activeProjectId = projectId || storedProject?.id || "";
 
   // Fetch volume rows for active project
   const { data: volumeRows = [], isLoading } = useQuery({
@@ -161,23 +149,6 @@ function VolumePage() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Volume Take-off
           </h1>
-          {activeProject ? (
-            <div className="flex flex-col items-start gap-2">
-              <span className="text-sm font-medium text-foreground">
-                {activeProject.name}
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">
-                  {activeProject.section || "-"}
-                </Badge>
-                <Badge variant="outline">{activeProject.plant || "-"}</Badge>
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Pilih proyek untuk melihat data take-off.
-            </p>
-          )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
@@ -199,14 +170,6 @@ function VolumePage() {
                 }
               />
             </InputGroup>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => setIsProjectOpen(true)}
-            >
-              <Filter />
-              <span className="sr-only">Pilih Proyek</span>
-            </Button>
           </div>
           <div className="flex items-center gap-2">
             <DropdownMenu>
@@ -443,20 +406,6 @@ function VolumePage() {
         </div>
       )}
 
-      <ProjectPickerDialog
-        open={isProjectOpen}
-        onOpenChange={setIsProjectOpen}
-        description="Cari proyek untuk melihat data take-off volume."
-        onSelect={(projectId) =>
-          navigate({
-            search: ((prev: any) => ({
-              ...prev,
-              projectId,
-            })) as any,
-            replace: true,
-          })
-        }
-      />
     </div>
   );
 }

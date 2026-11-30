@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
@@ -26,7 +27,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useAuth } from "@/lib/auth";
+import { useActiveProject, useAuth } from "@/stores";
 import {
   createRootRoute,
   Link,
@@ -52,9 +53,7 @@ import { useEffect, useState } from "react";
 const nav = [
   {
     group: "Pemantauan",
-    items: [
-      { to: "/projects", label: "Proyek", icon: FolderKanban },
-    ],
+    items: [{ to: "/projects", label: "Proyek", icon: FolderKanban }],
   },
   {
     group: "Estimasi Biaya",
@@ -86,6 +85,7 @@ export const Route = createRootRoute({
 
 function Shell() {
   const { user, isLoading, logout } = useAuth();
+  const activeProject = useActiveProject();
   const location = useLocation();
   const navigate = useNavigate();
   const [isLogoutOpen, setLogoutOpen] = useState(false);
@@ -193,24 +193,47 @@ function Shell() {
         </Sidebar>
 
         <div className="flex min-w-0 flex-1 flex-col">
-        <SidebarInset>
-          {/* Top Navbar */}
-          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background px-4 md:rounded-t-xl">
-            <div className="flex items-center gap-2">
-              <SidebarTrigger />
-              <Separator orientation="vertical" />
-            </div>
+          <SidebarInset>
+            {/* Top Navbar */}
+            <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background px-4 md:rounded-t-xl">
+              <div className="flex min-w-0 items-center gap-4">
+                <SidebarTrigger />
+                <Separator orientation="vertical" />
+                {activeProject && (
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-sm font-medium text-foreground">
+                      {activeProject.name}
+                    </span>
+                    {activeProject.section && (
+                      <Badge
+                        variant="outline"
+                        className="hidden md:inline-flex"
+                      >
+                        {activeProject.section}
+                      </Badge>
+                    )}
+                    {activeProject.plant && (
+                      <Badge
+                        variant="outline"
+                        className="hidden md:inline-flex"
+                      >
+                        {activeProject.plant}
+                      </Badge>
+                    )}
+                  </div>
+                )}
+              </div>
 
-            <div className="flex items-center gap-3">
-              <ModeToggle />
-            </div>
-          </header>
+              <div className="flex items-center gap-3">
+                <ModeToggle />
+              </div>
+            </header>
 
-          {/* Main Page Area */}
-          <main className="flex-1 p-6 min-w-0">
-            <Outlet />
-          </main>
-        </SidebarInset>
+            {/* Main Page Area */}
+            <main className="flex-1 p-6 min-w-0">
+              <Outlet />
+            </main>
+          </SidebarInset>
         </div>
       </SidebarProvider>
 

@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { formatRupiah } from '@/lib/utils'
-import { useAuth } from '@/lib/auth'
+import { useAuth } from '@/stores'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'

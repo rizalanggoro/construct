@@ -24,7 +24,7 @@ import {
   UpsertUnitPriceDialog,
 } from "@/components/unit-prices";
 import { ALL_UNIT_PRICE_CATEGORY } from "@/components/unit-prices/constants";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/stores";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Filter, Plus, Search } from "lucide-react";

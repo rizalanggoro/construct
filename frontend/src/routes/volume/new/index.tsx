@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { formatDecimal } from '@/lib/utils'
-import { useAuth } from '@/lib/auth'
+import { useActiveProject, useAuth } from '@/stores'
 import {
   FORMULA_CONFIGS,
   detectFormula,
@@ -71,6 +71,7 @@ function VolumeNewPage() {
   const navigate = useNavigate()
   const searchParams = Route.useSearch()
   const { user, openLoginModal } = useAuth()
+  const storedProject = useActiveProject()
 
   // Fetch projects list
   const { data: projectsData } = useQuery({
@@ -83,7 +84,7 @@ function VolumeNewPage() {
   })
 
   // Default projectId from search query or first project
-  const initialProjectId = searchParams.projectId || (projects.length > 0 ? String(projects[0].id) : '')
+  const initialProjectId = searchParams.projectId || storedProject?.id || (projects.length > 0 ? String(projects[0].id) : '')
 
   // React Hook Form with Zod validation
   const {

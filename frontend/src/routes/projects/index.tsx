@@ -7,6 +7,7 @@ import {
   PROGRESS_STAGES,
   ProjectDetailDialog,
 } from "@/components/projects";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -36,11 +37,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAuth } from "@/lib/auth";
 import { cn, formatRupiah } from "@/lib/utils";
+import {
+  useActiveProject,
+  useActiveProjectStore,
+  useAuth,
+} from "@/stores";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import {
+  Check,
+  EllipsisVertical,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 
 export const Route = createFileRoute("/projects/")({
@@ -75,6 +87,10 @@ function ProjectsPage() {
   const navigate = useNavigate();
   const { q } = Route.useSearch();
   const { isAdmin, user, openLoginModal } = useAuth();
+  const activeProject = useActiveProject();
+  const setActiveProject = useActiveProjectStore(
+    (state) => state.setActiveProject,
+  );
 
   const [page] = useState(1);
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -183,19 +199,14 @@ function ProjectsPage() {
                             columnWidths[i],
                             i === 0 && "pl-(--card-spacing)",
                             i === 5 && "text-right",
-                            i === columnLabels.length - 1 &&
-                              !isAdmin &&
-                              "pr-(--card-spacing)",
                           )}
                         >
                           {label}
                         </TableHead>
                       ))}
-                      {isAdmin && (
-                        <TableHead className="w-14 pr-(--card-spacing)">
-                          Aksi
-                        </TableHead>
-                      )}
+                      <TableHead className="w-14 pr-(--card-spacing)">
+                        Aksi
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -212,7 +223,12 @@ function ProjectsPage() {
                           <TableCell className="w-12 pl-(--card-spacing)">
                             {(page - 1) * 25 + idx + 1}
                           </TableCell>
-                          <TableCell>{p.name}</TableCell>
+                          <TableCell className="flex items-center gap-2">
+                            {p.name}
+                            {activeProject?.id === String(p.id) && (
+                              <Badge variant="secondary">Aktif</Badge>
+                            )}
+                          </TableCell>
                           <TableCell>{p.section || "-"}</TableCell>
                           <TableCell>{p.plant || "-"}</TableCell>
                           <TableCell>
@@ -221,43 +237,57 @@ function ProjectsPage() {
                           <TableCell className="text-right">
                             {formatRupiah(p.budget)}
                           </TableCell>
-                          <TableCell
-                            className={cn(!isAdmin && "pr-(--card-spacing)")}
-                          >
+                          <TableCell>
                             {doneStages.length}/{PROGRESS_STAGES.length}
                           </TableCell>
-                          {isAdmin && (
-                            <TableCell
-                              className="w-14 pr-(--card-spacing)"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <DropdownMenu>
-                                <DropdownMenuTrigger
-                                  render={<Button variant="ghost" size="icon" />}
-                                >
-                                  <EllipsisVertical />
-                                  <span className="sr-only">Aksi</span>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuGroup>
-                                    <DropdownMenuItem
-                                      onClick={() => handleOpenEdit(p)}
-                                    >
-                                      <Pencil />
-                                      <span>Ubah</span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      variant="destructive"
-                                      onClick={() => setDeletingProject(p)}
-                                    >
-                                      <Trash2 />
-                                      <span>Hapus</span>
-                                    </DropdownMenuItem>
-                                  </DropdownMenuGroup>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
-                          )}
+                          <TableCell
+                            className="w-14 pr-(--card-spacing)"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={<Button variant="ghost" size="icon" />}
+                              >
+                                <EllipsisVertical />
+                                <span className="sr-only">Aksi</span>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuGroup>
+                                  <DropdownMenuItem
+                                    disabled={activeProject?.id === String(p.id)}
+                                    onClick={() =>
+                                      setActiveProject({
+                                        id: String(p.id),
+                                        name: p.name,
+                                        section: p.section,
+                                        plant: p.plant,
+                                      })
+                                    }
+                                  >
+                                    <Check />
+                                    <span>Jadikan Aktif</span>
+                                  </DropdownMenuItem>
+                                  {isAdmin && (
+                                    <>
+                                      <DropdownMenuItem
+                                        onClick={() => handleOpenEdit(p)}
+                                      >
+                                        <Pencil />
+                                        <span>Ubah</span>
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem
+                                        variant="destructive"
+                                        onClick={() => setDeletingProject(p)}
+                                      >
+                                        <Trash2 />
+                                        <span>Hapus</span>
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
+                                </DropdownMenuGroup>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
                         </TableRow>
                       );
                     })}

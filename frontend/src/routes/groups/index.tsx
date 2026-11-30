@@ -23,7 +23,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useAuth } from '@/lib/auth'
+import { useAuth } from '@/stores'
 import { cn } from '@/lib/utils'
 import { EllipsisVertical, Pencil, Plus, Trash2 } from 'lucide-react'
 

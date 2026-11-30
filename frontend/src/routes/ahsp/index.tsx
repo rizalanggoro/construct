@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { cn, formatRupiah } from '@/lib/utils'
-import { useAuth } from '@/lib/auth'
+import { useAuth } from '@/stores'
 import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 
 export const Route = createFileRoute('/ahsp/')({

@@ -2,7 +2,6 @@ import {
   deleteRabItemMutation,
   getProjectRabOptions,
   listGroupsOptions,
-  listProjectsOptions,
   updateRabItemMutation,
 } from "@/api/@tanstack/react-query.gen";
 import { AddRabItemDialog } from "@/components/rab";
@@ -33,14 +32,6 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -51,14 +42,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAuth } from "@/lib/auth";
+import { useActiveProject, useAuth } from "@/stores";
 import { cn, formatDecimal, formatRupiah } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   AlertCircle,
-  Download,
   EllipsisVertical,
+  FileSpreadsheet,
+  FileText,
   Plus,
   Search,
   Tags,
@@ -81,24 +73,14 @@ function RabPage() {
   const queryClient = useQueryClient();
   const { projectId, q } = Route.useSearch();
   const { isAdmin, user, openLoginModal } = useAuth();
+  const activeProject = useActiveProject();
 
   const [isAddOpen, setIsAddOpen] = useState(false);
-
-  // Fetch projects
-  const { data: projectsData } = useQuery({
-    ...listProjectsOptions({ query: { page_size: 100 } }),
-  });
-  const projects = projectsData?.data ?? [];
 
   const { data: groups = [] } = useQuery({
     ...listGroupsOptions(),
   });
-  const projectItems = projects.map((p) => ({
-    value: String(p.id),
-    label: `${p.name} ${p.section ? `(${p.section})` : ""}`,
-  }));
-  const activeProjectId =
-    projectId || (projects.length > 0 ? String(projects[0].id) : "");
+  const activeProjectId = projectId || activeProject?.id || "";
 
   // Fetch RAB items & total
   const { data: rabData, isLoading } = useQuery({
@@ -193,85 +175,49 @@ function RabPage() {
             </InputGroup>
           </div>
           <div className="flex items-center gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<Button variant="outline" size="icon" />}
+              >
+                <EllipsisVertical />
+                <span className="sr-only">Aksi</span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuGroup>
+                  <DropdownMenuItem
+                    render={
+                      <a
+                        href={`/api/v1/projects/${activeProjectId}/exports/rab.xlsx`}
+                        download
+                      />
+                    }
+                    disabled={!activeProjectId}
+                  >
+                    <FileSpreadsheet />
+                    <span>Ekspor Excel</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    render={
+                      <a
+                        href={`/api/v1/projects/${activeProjectId}/exports/rab.pdf`}
+                        target="_blank"
+                        rel="noreferrer"
+                      />
+                    }
+                    disabled={!activeProjectId}
+                  >
+                    <FileText />
+                    <span>Ekspor PDF</span>
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button onClick={handleOpenAdd}>
               <Plus data-icon="inline-start" />
               Item RAB
             </Button>
           </div>
         </div>
-      </div>
-
-      {/* Project Selector Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-3">
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">
-            Proyek:
-          </span>
-          <div className="w-80">
-            <Select
-              items={projectItems}
-              value={activeProjectId}
-              onValueChange={(val) => {
-                if (val) {
-                  navigate({
-                    search: ((prev: any) => ({
-                      ...prev,
-                      projectId: val,
-                    })) as any,
-                    replace: true,
-                  });
-                }
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Pilih Proyek..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {projectItems.map((p) => (
-                    <SelectItem key={p.value} value={p.value}>
-                      {p.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {activeProjectId && (
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              render={
-                <a
-                  href={`/api/v1/projects/${activeProjectId}/exports/rab.xlsx`}
-                  download
-                />
-              }
-              nativeButton={false}
-            >
-              <Download data-icon="inline-start" />
-              Excel
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              render={
-                <a
-                  href={`/api/v1/projects/${activeProjectId}/exports/rab.pdf`}
-                  target="_blank"
-                  rel="noreferrer"
-                />
-              }
-              nativeButton={false}
-            >
-              <Download data-icon="inline-start" />
-              PDF
-            </Button>
-          </div>
-        )}
       </div>
 
       {/* Warning banner using Alert */}
