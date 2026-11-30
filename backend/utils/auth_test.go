@@ -8,8 +8,8 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"musashi/backend/internal/feature/auth"
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/feature/auth"
 )
 
 func TestAuthMiddleware(t *testing.T) {
@@ -31,7 +31,7 @@ func TestAuthMiddleware(t *testing.T) {
 		return c.SendString("Hello " + user.Name)
 	})
 
-	t.Run("missing cookie returns 401", func(t *testing.T) {
+	t.Run("missing bearer token returns 401", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/protected", nil)
 		resp, err := app.Test(req)
 		if err != nil {
@@ -42,9 +42,9 @@ func TestAuthMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("invalid token returns 401", func(t *testing.T) {
+	t.Run("invalid bearer token returns 401", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/protected", nil)
-		req.AddCookie(&http.Cookie{Name: auth.CookieName, Value: "invalid-token"})
+		req.Header.Set(fiber.HeaderAuthorization, "Bearer invalid-token")
 		resp, err := app.Test(req)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -54,9 +54,21 @@ func TestAuthMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("valid token succeeds", func(t *testing.T) {
+	t.Run("cookie is not accepted as access credential", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/protected", nil)
-		req.AddCookie(&http.Cookie{Name: auth.CookieName, Value: "valid-token"})
+		req.AddCookie(&http.Cookie{Name: auth.RefreshCookieName, Value: "valid-token"})
+		resp, err := app.Test(req)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if resp.StatusCode != http.StatusUnauthorized {
+			t.Errorf("expected status 401, got %d", resp.StatusCode)
+		}
+	})
+
+	t.Run("valid bearer token succeeds", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+		req.Header.Set(fiber.HeaderAuthorization, "Bearer valid-token")
 		resp, err := app.Test(req)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -115,4 +127,3 @@ func TestRequireRole(t *testing.T) {
 		}
 	})
 }
-

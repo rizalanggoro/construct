@@ -1,54 +1,91 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { IntlProvider } from 'react-intl'
-import { RouterProvider, createRouter } from '@tanstack/react-router'
-import { routeTree } from './routeTree.gen'
-import { AuthBootstrap } from './stores'
-import { ThemeProvider } from './components/theme-provider'
-import { client } from './api/client.gen'
-import './index.css'
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider, createRouter } from "@tanstack/react-router";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { IntlProvider } from "react-intl";
+import { client } from "./api/client.gen";
+import { ThemeProvider } from "./components/theme-provider";
+import "./index.css";
+import { routeTree } from "./routeTree.gen";
+import {
+  clearAccessToken,
+  decodeAccessToken,
+  getAccessToken,
+  isAuthRequest,
+  refreshAccess,
+  useAuthStore,
+} from "./stores";
 
 const clientConfig: Parameters<typeof client.setConfig>[0] = {
-  credentials: 'include',
-}
+  credentials: "include",
+};
 
 if (import.meta.env.VITE_API_BASE_URL) {
-  const rawBase = import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, '')
-  clientConfig.baseUrl = rawBase.endsWith('/api/v1') ? rawBase : `${rawBase}/api/v1`
+  const rawBase = import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, "");
+  clientConfig.baseUrl = rawBase.endsWith("/api/v1")
+    ? rawBase
+    : `${rawBase}/api/v1`;
 }
 
-client.setConfig(clientConfig)
+client.setConfig(clientConfig);
 
-client.interceptors.request.use((request) => {
-  const token = localStorage.getItem('musashi_token')
-  if (token && !request.headers.has('Authorization')) {
-    request.headers.set('Authorization', `Bearer ${token}`)
+const retryRequests = new WeakMap<Request, Request>();
+
+client.interceptors.request.use(async (request) => {
+  if (!isAuthRequest(request)) {
+    let token = getAccessToken();
+    if (token && !decodeAccessToken(token)) {
+      token = await refreshAccess();
+    }
+    if (token && !request.headers.has("Authorization")) {
+      request.headers.set("Authorization", `Bearer ${token}`);
+    }
   }
-  return request
-})
+  retryRequests.set(request, request.clone());
+  return request;
+});
+
+client.interceptors.response.use(async (response, request, opts) => {
+  const retry = retryRequests.get(request);
+  retryRequests.delete(request);
+
+  if (response.status !== 401 || isAuthRequest(request)) return response;
+
+  const token = await refreshAccess();
+  if (!token || !retry) {
+    clearAccessToken();
+    useAuthStore.getState().setSession(undefined);
+    if (!window.location.pathname.startsWith("/auth")) {
+      window.location.href = "/auth";
+    }
+    return response;
+  }
+
+  const headers = new Headers(retry.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+  return await (opts.fetch ?? fetch)(new Request(retry, { headers }));
+});
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
-})
+});
 
-const router = createRouter({ routeTree, defaultPreload: 'intent' })
+const router = createRouter({ routeTree, defaultPreload: "intent" });
 
-declare module '@tanstack/react-router' {
+declare module "@tanstack/react-router" {
   interface Register {
-    router: typeof router
+    router: typeof router;
   }
 }
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <IntlProvider locale="id" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
-          <AuthBootstrap />
           <RouterProvider router={router} />
         </ThemeProvider>
       </QueryClientProvider>
     </IntlProvider>
   </StrictMode>,
-)
+);

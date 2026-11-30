@@ -5,21 +5,25 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"time"
 )
 
 type Config struct {
-	AppEnv         string
-	Port           string
-	DatabaseURL    string
-	DBHost         string
-	DBPort         string
-	DBUser         string
-	DBPassword     string
-	DBName         string
-	DBSSLMode      string
-	AllowedOrigins string
-	AutoMigrate    bool
-	AutoSeed       bool
+	AppEnv          string
+	Port            string
+	DatabaseURL     string
+	DBHost          string
+	DBPort          string
+	DBUser          string
+	DBPassword      string
+	DBName          string
+	DBSSLMode       string
+	AllowedOrigins  string
+	AutoMigrate     bool
+	AutoSeed        bool
+	JWTAccessSecret string
+	JWTAccessTTL    time.Duration
+	JWTRefreshTTL   time.Duration
 }
 
 func (c Config) IsDev() bool {
@@ -70,6 +74,15 @@ func Load() Config {
 		}
 	}
 
+	accessTTL, _ := time.ParseDuration(os.Getenv("JWT_ACCESS_TTL"))
+	if accessTTL == 0 {
+		accessTTL = time.Minute
+	}
+	refreshTTL, _ := time.ParseDuration(os.Getenv("JWT_REFRESH_TTL"))
+	if refreshTTL == 0 {
+		refreshTTL = 7 * 24 * time.Hour
+	}
+
 	return Config{
 		AppEnv:         env("APP_ENV", "development"),
 		Port:           env("PORT", "8080"),
@@ -83,6 +96,10 @@ func Load() Config {
 		AllowedOrigins: env("ALLOWED_ORIGINS", "http://localhost:5173"),
 		AutoMigrate:    env("AUTO_MIGRATE", "true") == "true",
 		AutoSeed:       env("AUTO_SEED", "true") == "true",
+
+		JWTAccessSecret: env("JWT_ACCESS_SECRET", "dev-access-secret-change-me"),
+		JWTAccessTTL:    accessTTL,
+		JWTRefreshTTL:   refreshTTL,
 	}
 }
 

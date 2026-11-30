@@ -280,7 +280,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/LoginInput"
+                            "$ref": "#/definitions/LoginReq"
                         }
                     }
                 ],
@@ -288,7 +288,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/User"
+                            "$ref": "#/definitions/LoginRes"
                         }
                     },
                     "400": {
@@ -320,34 +320,37 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "boolean"
-                            }
+                            "$ref": "#/definitions/LogoutRes"
                         }
                     }
                 }
             }
         },
-        "/auth/me": {
-            "get": {
+        "/auth/refresh": {
+            "post": {
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "auth"
                 ],
-                "summary": "Get current authenticated user",
-                "operationId": "getMe",
+                "summary": "Refresh access token using the refresh cookie",
+                "operationId": "refreshToken",
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/User"
+                            "$ref": "#/definitions/RefreshRes"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -3245,7 +3248,7 @@ const docTemplate = `{
                 }
             }
         },
-        "LoginInput": {
+        "LoginReq": {
             "type": "object",
             "required": [
                 "email",
@@ -3257,6 +3260,48 @@ const docTemplate = `{
                 },
                 "password": {
                     "type": "string"
+                }
+            }
+        },
+        "LoginRes": {
+            "type": "object",
+            "required": [
+                "access_token",
+                "email",
+                "expires_in",
+                "id",
+                "name",
+                "role"
+            ],
+            "properties": {
+                "access_token": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "expires_in": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "role": {
+                    "$ref": "#/definitions/UserRole"
+                }
+            }
+        },
+        "LogoutRes": {
+            "type": "object",
+            "required": [
+                "ok"
+            ],
+            "properties": {
+                "ok": {
+                    "type": "boolean"
                 }
             }
         },
@@ -3530,6 +3575,21 @@ const docTemplate = `{
                 },
                 "total_rab": {
                     "type": "string"
+                }
+            }
+        },
+        "RefreshRes": {
+            "type": "object",
+            "required": [
+                "access_token",
+                "expires_in"
+            ],
+            "properties": {
+                "access_token": {
+                    "type": "string"
+                },
+                "expires_in": {
+                    "type": "integer"
                 }
             }
         },
@@ -3954,32 +4014,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "width": {
-                    "type": "string"
-                }
-            }
-        },
-        "User": {
-            "type": "object",
-            "required": [
-                "email",
-                "id",
-                "name",
-                "role"
-            ],
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "role": {
-                    "$ref": "#/definitions/UserRole"
-                },
-                "token": {
                     "type": "string"
                 }
             }

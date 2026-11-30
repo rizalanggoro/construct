@@ -1,24 +1,20 @@
 package auth
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/json"
 	"errors"
-	"strings"
+	"strconv"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/platform/config"
 )
 
-const (
-	CookieName   = "musashi_session"
-	CookieMaxAge = 7 * 24 * 3600 // 7 days
-)
+const RefreshCookieName = "musashi_refresh_token"
 
 var (
 	ErrInvalidCredentials = errors.New("invalid email or password")
@@ -27,90 +23,185 @@ var (
 	ErrInvalidSignature   = errors.New("invalid signature")
 )
 
-var sessionSecret = []byte("musashi-super-secret-session-key-change-in-prod")
+type Claims struct {
+	jwt.RegisteredClaims
+	Email string          `json:"email,omitempty"`
+	Name  string          `json:"name,omitempty"`
+	Role  domain.UserRole `json:"role,omitempty"`
+}
 
 type Service struct {
-	db   *gorm.DB
-	repo Repository
+	db          *gorm.DB
+	userRepo    UserRepository
+	refreshRepo RefreshTokenRepository
+	cfg         config.Config
 }
 
-func NewService(
-	db *gorm.DB,
-	repo Repository,
-) *Service {
-	return &Service{
-		db:   db,
-		repo: repo,
+func NewService(db *gorm.DB, userRepo UserRepository, refreshRepo RefreshTokenRepository, cfg config.Config) *Service {
+	return &Service{db: db, userRepo: userRepo, refreshRepo: refreshRepo, cfg: cfg}
+}
+
+func (s *Service) signToken(user *domain.User) (string, error) {
+	now := time.Now()
+	claims := Claims{
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   strconv.FormatUint(uint64(user.ID), 10),
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(s.cfg.JWTAccessTTL)),
+			ID:        uuid.NewString(),
+		},
+		Email: user.Email,
+		Name:  user.Name,
+		Role:  user.Role,
 	}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(s.cfg.JWTAccessSecret))
 }
 
-func sign(data []byte) string {
-	mac := hmac.New(sha256.New, sessionSecret)
-	mac.Write(data)
-	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+type TokenPair struct {
+	AccessToken  string `json:"access_token"`
+	RefreshToken string `json:"-"`
+	ExpiresIn    int    `json:"expires_in"`
 }
 
-func createToken(user *domain.User) (string, error) {
-	payload := SessionPayload{
-		UserID:    user.ID,
-		Email:     user.Email,
-		Name:      user.Name,
-		Role:      user.Role,
-		ExpiresAt: time.Now().Add(7 * 24 * time.Hour).Unix(),
-	}
-	bytes, err := json.Marshal(payload)
+func (s *Service) issuePair(db *gorm.DB, user *domain.User) (*TokenPair, error) {
+	access, err := s.signToken(user)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	encoded := base64.RawURLEncoding.EncodeToString(bytes)
-	signature := sign([]byte(encoded))
-	return encoded + "." + signature, nil
+	refresh := &domain.RefreshToken{
+		UserID:    user.ID,
+		Token:     uuid.NewString(),
+		ExpiresAt: time.Now().Add(s.cfg.JWTRefreshTTL),
+	}
+	if err := s.refreshRepo.Create(db, refresh); err != nil {
+		return nil, err
+	}
+	return &TokenPair{
+		AccessToken:  access,
+		RefreshToken: refresh.Token,
+		ExpiresIn:    int(s.cfg.JWTAccessTTL.Seconds()),
+	}, nil
 }
 
-func parseToken(token string) (*SessionPayload, error) {
-	parts := strings.Split(token, ".")
-	if len(parts) != 2 {
+func (s *Service) parseToken(token string) (*SessionPayload, error) {
+	claims := &Claims{}
+	parsed, err := jwt.ParseWithClaims(token, claims, func(t *jwt.Token) (interface{}, error) {
+		if t.Method.Alg() != jwt.SigningMethodHS256.Alg() {
+			return nil, ErrInvalidSignature
+		}
+		return []byte(s.cfg.JWTAccessSecret), nil
+	})
+	if err != nil {
+		switch {
+		case errors.Is(err, jwt.ErrTokenExpired):
+			return nil, ErrTokenExpired
+		case errors.Is(err, jwt.ErrTokenSignatureInvalid):
+			return nil, ErrInvalidSignature
+		default:
+			return nil, ErrInvalidToken
+		}
+	}
+	if !parsed.Valid || claims.ExpiresAt == nil || claims.Subject == "" {
 		return nil, ErrInvalidToken
 	}
-	expectedSig := sign([]byte(parts[0]))
-	if !hmac.Equal([]byte(expectedSig), []byte(parts[1])) {
-		return nil, ErrInvalidSignature
-	}
-	raw, err := base64.RawURLEncoding.DecodeString(parts[0])
+	id, err := strconv.ParseUint(claims.Subject, 10, 64)
 	if err != nil {
-		return nil, err
+		return nil, ErrInvalidToken
 	}
-	var payload SessionPayload
-	if err := json.Unmarshal(raw, &payload); err != nil {
-		return nil, err
-	}
-	if time.Now().Unix() > payload.ExpiresAt {
-		return nil, ErrTokenExpired
-	}
-	return &payload, nil
+	return &SessionPayload{
+		UserID:    uint(id),
+		Email:     claims.Email,
+		Name:      claims.Name,
+		Role:      claims.Role,
+		ExpiresAt: claims.ExpiresAt.Unix(),
+	}, nil
 }
 
 type LoginParams struct {
-	Body LoginInput
+	Body LoginReq
 }
 
-func (s *Service) Login(params LoginParams) (*domain.User, string, error) {
-	input := params.Body
-	user, err := s.repo.FindByEmail(s.db, input.Email)
+func (s *Service) Login(params LoginParams) (*domain.User, *TokenPair, error) {
+	email := params.Body.Email
+	user, err := s.userRepo.Find(s.db, UserFindOptions{Email: &email})
 	if err != nil {
-		return nil, "", ErrInvalidCredentials
+		return nil, nil, ErrInvalidCredentials
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(params.Body.Password)); err != nil {
+		return nil, nil, ErrInvalidCredentials
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(input.Password)); err != nil {
-		return nil, "", ErrInvalidCredentials
-	}
-
-	token, err := createToken(user)
+	pair, err := s.issuePair(s.db, user)
 	if err != nil {
-		return nil, "", err
+		return nil, nil, err
+	}
+	return user, pair, nil
+}
+
+type RefreshParams struct {
+	Token string
+}
+
+func (s *Service) Refresh(params RefreshParams) (*domain.User, *TokenPair, error) {
+	var user *domain.User
+	var pair *TokenPair
+
+	fn := func(tx *gorm.DB) error {
+		stored, err := s.refreshRepo.Find(tx, RefreshTokenFindOptions{Token: &params.Token})
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrInvalidToken
+			}
+			return err
+		}
+		if time.Now().After(stored.ExpiresAt) {
+			if _, err := s.refreshRepo.Delete(tx, stored.ID); err != nil {
+				return err
+			}
+			return ErrInvalidToken
+		}
+
+		user, err = s.userRepo.Find(tx, UserFindOptions{ID: &stored.UserID})
+		if err != nil {
+			return err
+		}
+		if _, err := s.refreshRepo.Delete(tx, stored.ID); err != nil {
+			return err
+		}
+
+		pair, err = s.issuePair(tx, user)
+		return err
 	}
 
-	return user, token, nil
+	var err error
+	if s.db == nil {
+		err = fn(nil)
+	} else {
+		err = s.db.Transaction(fn)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return user, pair, nil
+}
+
+type LogoutParams struct {
+	Token string
+}
+
+func (s *Service) Logout(params LogoutParams) error {
+	if params.Token == "" {
+		return nil
+	}
+	stored, err := s.refreshRepo.Find(s.db, RefreshTokenFindOptions{Token: &params.Token})
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		return err
+	}
+	_, err = s.refreshRepo.Delete(s.db, stored.ID)
+	return err
 }
 
 type ParseTokenParams struct {
@@ -118,5 +209,5 @@ type ParseTokenParams struct {
 }
 
 func (s *Service) ParseToken(params ParseTokenParams) (*SessionPayload, error) {
-	return parseToken(params.Token)
+	return s.parseToken(params.Token)
 }

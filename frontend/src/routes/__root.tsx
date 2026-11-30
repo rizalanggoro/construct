@@ -27,13 +27,20 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useActiveProject, useAuth } from "@/stores";
+import {
+  decodeAccessToken,
+  getAccessToken,
+  refreshAccess,
+  useActiveProject,
+  useAuth,
+  useAuthStore,
+} from "@/stores";
 import {
   createRootRoute,
   Link,
   Outlet,
+  redirect,
   useLocation,
-  useNavigate,
 } from "@tanstack/react-router";
 import {
   Box,
@@ -48,7 +55,7 @@ import {
   Tags,
   User as UserIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const nav = [
   {
@@ -80,39 +87,35 @@ const nav = [
 ] as const;
 
 export const Route = createRootRoute({
+  beforeLoad: async ({ location }) => {
+    const isAuthPage =
+      location.pathname === "/auth" || location.pathname === "/login";
+
+    let user = decodeAccessToken(getAccessToken());
+    if (!user) {
+      await refreshAccess();
+      user = decodeAccessToken(getAccessToken());
+    }
+    useAuthStore.getState().setSession(user);
+
+    if (!user && !isAuthPage) {
+      throw redirect({ to: "/auth", replace: true });
+    }
+    if (user && isAuthPage) {
+      throw redirect({ to: "/projects", replace: true });
+    }
+  },
   component: Shell,
 });
 
 function Shell() {
-  const { user, isLoading, logout } = useAuth();
+  const { user, logout } = useAuth();
   const activeProject = useActiveProject();
   const location = useLocation();
-  const navigate = useNavigate();
   const [isLogoutOpen, setLogoutOpen] = useState(false);
 
   const isAuthPage =
     location.pathname === "/auth" || location.pathname === "/login";
-
-  useEffect(() => {
-    if (!isLoading) {
-      if (!user && !isAuthPage) {
-        navigate({ to: "/auth", replace: true });
-      } else if (user && isAuthPage) {
-        navigate({ to: "/projects", replace: true });
-      }
-    }
-  }, [user, isLoading, isAuthPage, navigate]);
-
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-3">
-          <div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          <p className="text-xs text-muted-foreground">Memuat sesi...</p>
-        </div>
-      </div>
-    );
-  }
 
   if (isAuthPage) {
     return <Outlet />;

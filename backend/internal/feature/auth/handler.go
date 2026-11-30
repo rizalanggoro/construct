@@ -17,27 +17,51 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+func (h *Handler) setRefreshCookie(c fiber.Ctx, token string) {
+	c.Cookie(&fiber.Cookie{
+		Name:     RefreshCookieName,
+		Value:    token,
+		Path:     "/api/v1/auth",
+		HTTPOnly: true,
+		Secure:   !h.svc.cfg.IsDev(),
+		SameSite: "Lax",
+		MaxAge:   int(h.svc.cfg.JWTRefreshTTL.Seconds()),
+	})
+}
+
+func (h *Handler) clearRefreshCookie(c fiber.Ctx) {
+	c.Cookie(&fiber.Cookie{
+		Name:     RefreshCookieName,
+		Value:    "",
+		Path:     "/api/v1/auth",
+		HTTPOnly: true,
+		Secure:   !h.svc.cfg.IsDev(),
+		SameSite: "Lax",
+		MaxAge:   -1,
+	})
+}
+
 // Login godoc
 // @id          login
 // @Summary     Login
 // @Tags        auth
 // @Accept      json
 // @Produce     json
-// @Param       body body LoginInput true "Login credentials"
-// @Success     200 {object} User
+// @Param       body body LoginReq true "Login credentials"
+// @Success     200 {object} LoginRes
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     401 {object} httperr.ErrorResponse
 // @Router      /auth/login [post]
 func (h *Handler) Login(c fiber.Ctx) error {
-	var input LoginInput
-	if err := c.Bind().Body(&input); err != nil {
+	var req LoginReq
+	if err := c.Bind().Body(&req); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
-	if input.Email == "" || input.Password == "" {
+	if req.Email == "" || req.Password == "" {
 		return httperr.BadRequest(c, "Email and password are required", nil)
 	}
 
-	user, token, err := h.svc.Login(LoginParams{Body: input})
+	user, pair, err := h.svc.Login(LoginParams{Body: req})
 	if err != nil {
 		if errors.Is(err, ErrInvalidCredentials) {
 			return httperr.Unauthorized(c, "Invalid email or password")
@@ -45,22 +69,45 @@ func (h *Handler) Login(c fiber.Ctx) error {
 		return httperr.Internal(c, "Failed to create session")
 	}
 
-	c.Cookie(&fiber.Cookie{
-		Name:     CookieName,
-		Value:    token,
-		Path:     "/",
-		HTTPOnly: true,
-		SameSite: "Lax",
-		MaxAge:   CookieMaxAge,
+	h.setRefreshCookie(c, pair.RefreshToken)
+	return c.JSON(LoginRes{
+		ID:        strconv.FormatUint(uint64(user.ID), 10),
+		Email:     user.Email,
+		Name:      user.Name,
+		Role:      user.Role,
+		Token:     pair.AccessToken,
+		ExpiresIn: pair.ExpiresIn,
 	})
+}
 
-	return c.JSON(UserResponse{
-		ID:    strconv.FormatUint(uint64(user.ID), 10),
-		Email: user.Email,
-		Name:  user.Name,
-		Role:  user.Role,
-		Token: token,
-	})
+// Refresh godoc
+// @id          refreshToken
+// @Summary     Refresh access token using the refresh cookie
+// @Tags        auth
+// @Produce     json
+// @Success     200 {object} RefreshRes
+// @Failure     401 {object} httperr.ErrorResponse
+// @Failure     500 {object} httperr.ErrorResponse
+// @Router      /auth/refresh [post]
+func (h *Handler) Refresh(c fiber.Ctx) error {
+	token := c.Cookies(RefreshCookieName)
+	if token == "" {
+		return httperr.Unauthorized(c, "Refresh token required")
+	}
+
+	_, pair, err := h.svc.Refresh(RefreshParams{Token: token})
+	if err != nil {
+		switch {
+		case errors.Is(err, ErrTokenExpired), errors.Is(err, ErrInvalidToken):
+			h.clearRefreshCookie(c)
+			return httperr.Unauthorized(c, "Session expired")
+		default:
+			return httperr.Internal(c, "Failed to refresh session")
+		}
+	}
+
+	h.setRefreshCookie(c, pair.RefreshToken)
+	return c.JSON(RefreshRes{Token: pair.AccessToken, ExpiresIn: pair.ExpiresIn})
 }
 
 // Logout godoc
@@ -68,37 +115,12 @@ func (h *Handler) Login(c fiber.Ctx) error {
 // @Summary     Logout
 // @Tags        auth
 // @Produce     json
-// @Success     200 {object} map[string]bool
+// @Success     200 {object} LogoutRes
 // @Router      /auth/logout [post]
 func (h *Handler) Logout(c fiber.Ctx) error {
-	c.Cookie(&fiber.Cookie{
-		Name:     CookieName,
-		Value:    "",
-		Path:     "/",
-		HTTPOnly: true,
-		SameSite: "Lax",
-		MaxAge:   -1,
-	})
-	return c.JSON(fiber.Map{"ok": true})
-}
-
-// Me godoc
-// @id          getMe
-// @Summary     Get current authenticated user
-// @Tags        auth
-// @Produce     json
-// @Success     200 {object} User
-// @Failure     401 {object} httperr.ErrorResponse
-// @Router      /auth/me [get]
-func (h *Handler) Me(c fiber.Ctx) error {
-	user, ok := c.Locals("user").(*SessionPayload)
-	if !ok || user == nil {
-		return httperr.Unauthorized(c, "Unauthenticated")
+	if err := h.svc.Logout(LogoutParams{Token: c.Cookies(RefreshCookieName)}); err != nil {
+		return httperr.Internal(c, "Failed to logout")
 	}
-	return c.JSON(UserResponse{
-		ID:    strconv.FormatUint(uint64(user.UserID), 10),
-		Email: user.Email,
-		Name:  user.Name,
-		Role:  user.Role,
-	})
+	h.clearRefreshCookie(c)
+	return c.JSON(LogoutRes{OK: true})
 }

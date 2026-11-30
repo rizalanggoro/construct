@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { createAhsp, createGroup, createProject, createProjectPlant, createProjectSection, createRabItem, createSchedule, createUnitPrice, createUnitPriceCategory, createVolume, deleteAhsp, deleteGroup, deleteProject, deleteProjectPlant, deleteProjectSection, deleteRabItem, deleteSchedule, deleteUnitPrice, deleteUnitPriceCategory, deleteVolume, exportRabExcel, exportRabPdf, exportVolumeExcel, getAhsp, getCostEstimate, getHealth, getMe, getProject, getProjectBoq, getProjectRab, listAhsps, listBoqProjects, listGroups, listProjectPlants, listProjects, listProjectSections, listSchedules, listUnitPriceCategories, listUnitPrices, listVolumes, login, logout, type Options, updateAhsp, updateGroup, updateProject, updateProjectPlant, updateProjectSection, updateRabItem, updateSchedule, updateUnitPrice, updateUnitPriceCategory, updateVolume } from '../sdk.gen';
-import type { CreateAhspData, CreateAhspError, CreateAhspResponse, CreateGroupData, CreateGroupError, CreateGroupResponse, CreateProjectData, CreateProjectError, CreateProjectPlantData, CreateProjectPlantError, CreateProjectPlantResponse, CreateProjectResponse, CreateProjectSectionData, CreateProjectSectionError, CreateProjectSectionResponse, CreateRabItemData, CreateRabItemError, CreateRabItemResponse, CreateScheduleData, CreateScheduleError, CreateScheduleResponse, CreateUnitPriceCategoryData, CreateUnitPriceCategoryError, CreateUnitPriceCategoryResponse, CreateUnitPriceData, CreateUnitPriceError, CreateUnitPriceResponse, CreateVolumeData, CreateVolumeError, CreateVolumeResponse, DeleteAhspData, DeleteAhspError, DeleteGroupData, DeleteGroupError, DeleteProjectData, DeleteProjectError, DeleteProjectPlantData, DeleteProjectPlantError, DeleteProjectResponse, DeleteProjectSectionData, DeleteProjectSectionError, DeleteRabItemData, DeleteRabItemError, DeleteScheduleData, DeleteScheduleError, DeleteUnitPriceCategoryData, DeleteUnitPriceCategoryError, DeleteUnitPriceData, DeleteUnitPriceError, DeleteVolumeData, DeleteVolumeError, ExportRabExcelData, ExportRabExcelError, ExportRabPdfData, ExportRabPdfError, ExportVolumeExcelData, ExportVolumeExcelError, GetAhspData, GetAhspError, GetAhspResponse, GetCostEstimateData, GetCostEstimateError, GetCostEstimateResponse, GetHealthData, GetHealthError, GetHealthResponse, GetMeData, GetMeError, GetMeResponse, GetProjectBoqData, GetProjectBoqError, GetProjectBoqResponse, GetProjectData, GetProjectError, GetProjectRabData, GetProjectRabError, GetProjectRabResponse, GetProjectResponse, ListAhspsData, ListAhspsError, ListAhspsResponse, ListBoqProjectsData, ListBoqProjectsError, ListBoqProjectsResponse, ListGroupsData, ListGroupsError, ListGroupsResponse, ListProjectPlantsData, ListProjectPlantsError, ListProjectPlantsResponse, ListProjectsData, ListProjectSectionsData, ListProjectSectionsError, ListProjectSectionsResponse, ListProjectsError, ListProjectsResponse, ListSchedulesData, ListSchedulesError, ListSchedulesResponse, ListUnitPriceCategoriesData, ListUnitPriceCategoriesError, ListUnitPriceCategoriesResponse, ListUnitPricesData, ListUnitPricesError, ListUnitPricesResponse, ListVolumesData, ListVolumesError, ListVolumesResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutResponse, UpdateAhspData, UpdateAhspError, UpdateAhspResponse, UpdateGroupData, UpdateGroupError, UpdateGroupResponse, UpdateProjectData, UpdateProjectError, UpdateProjectPlantData, UpdateProjectPlantError, UpdateProjectPlantResponse, UpdateProjectResponse, UpdateProjectSectionData, UpdateProjectSectionError, UpdateProjectSectionResponse, UpdateRabItemData, UpdateRabItemError, UpdateRabItemResponse, UpdateScheduleData, UpdateScheduleError, UpdateScheduleResponse, UpdateUnitPriceCategoryData, UpdateUnitPriceCategoryError, UpdateUnitPriceCategoryResponse, UpdateUnitPriceData, UpdateUnitPriceError, UpdateUnitPriceResponse, UpdateVolumeData, UpdateVolumeError, UpdateVolumeResponse } from '../types.gen';
+import { createAhsp, createGroup, createProject, createProjectPlant, createProjectSection, createRabItem, createSchedule, createUnitPrice, createUnitPriceCategory, createVolume, deleteAhsp, deleteGroup, deleteProject, deleteProjectPlant, deleteProjectSection, deleteRabItem, deleteSchedule, deleteUnitPrice, deleteUnitPriceCategory, deleteVolume, exportRabExcel, exportRabPdf, exportVolumeExcel, getAhsp, getCostEstimate, getHealth, getProject, getProjectBoq, getProjectRab, listAhsps, listBoqProjects, listGroups, listProjectPlants, listProjects, listProjectSections, listSchedules, listUnitPriceCategories, listUnitPrices, listVolumes, login, logout, type Options, refreshToken, updateAhsp, updateGroup, updateProject, updateProjectPlant, updateProjectSection, updateRabItem, updateSchedule, updateUnitPrice, updateUnitPriceCategory, updateVolume } from '../sdk.gen';
+import type { CreateAhspData, CreateAhspError, CreateAhspResponse, CreateGroupData, CreateGroupError, CreateGroupResponse, CreateProjectData, CreateProjectError, CreateProjectPlantData, CreateProjectPlantError, CreateProjectPlantResponse, CreateProjectResponse, CreateProjectSectionData, CreateProjectSectionError, CreateProjectSectionResponse, CreateRabItemData, CreateRabItemError, CreateRabItemResponse, CreateScheduleData, CreateScheduleError, CreateScheduleResponse, CreateUnitPriceCategoryData, CreateUnitPriceCategoryError, CreateUnitPriceCategoryResponse, CreateUnitPriceData, CreateUnitPriceError, CreateUnitPriceResponse, CreateVolumeData, CreateVolumeError, CreateVolumeResponse, DeleteAhspData, DeleteAhspError, DeleteGroupData, DeleteGroupError, DeleteProjectData, DeleteProjectError, DeleteProjectPlantData, DeleteProjectPlantError, DeleteProjectResponse, DeleteProjectSectionData, DeleteProjectSectionError, DeleteRabItemData, DeleteRabItemError, DeleteScheduleData, DeleteScheduleError, DeleteUnitPriceCategoryData, DeleteUnitPriceCategoryError, DeleteUnitPriceData, DeleteUnitPriceError, DeleteVolumeData, DeleteVolumeError, ExportRabExcelData, ExportRabExcelError, ExportRabPdfData, ExportRabPdfError, ExportVolumeExcelData, ExportVolumeExcelError, GetAhspData, GetAhspError, GetAhspResponse, GetCostEstimateData, GetCostEstimateError, GetCostEstimateResponse, GetHealthData, GetHealthError, GetHealthResponse, GetProjectBoqData, GetProjectBoqError, GetProjectBoqResponse, GetProjectData, GetProjectError, GetProjectRabData, GetProjectRabError, GetProjectRabResponse, GetProjectResponse, ListAhspsData, ListAhspsError, ListAhspsResponse, ListBoqProjectsData, ListBoqProjectsError, ListBoqProjectsResponse, ListGroupsData, ListGroupsError, ListGroupsResponse, ListProjectPlantsData, ListProjectPlantsError, ListProjectPlantsResponse, ListProjectsData, ListProjectSectionsData, ListProjectSectionsError, ListProjectSectionsResponse, ListProjectsError, ListProjectsResponse, ListSchedulesData, ListSchedulesError, ListSchedulesResponse, ListUnitPriceCategoriesData, ListUnitPriceCategoriesError, ListUnitPriceCategoriesResponse, ListUnitPricesData, ListUnitPricesError, ListUnitPricesResponse, ListVolumesData, ListVolumesError, ListVolumesResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutResponse, RefreshTokenData, RefreshTokenError, RefreshTokenResponse, UpdateAhspData, UpdateAhspError, UpdateAhspResponse, UpdateGroupData, UpdateGroupError, UpdateGroupResponse, UpdateProjectData, UpdateProjectError, UpdateProjectPlantData, UpdateProjectPlantError, UpdateProjectPlantResponse, UpdateProjectResponse, UpdateProjectSectionData, UpdateProjectSectionError, UpdateProjectSectionResponse, UpdateRabItemData, UpdateRabItemError, UpdateRabItemResponse, UpdateScheduleData, UpdateScheduleError, UpdateScheduleResponse, UpdateUnitPriceCategoryData, UpdateUnitPriceCategoryError, UpdateUnitPriceCategoryResponse, UpdateUnitPriceData, UpdateUnitPriceError, UpdateUnitPriceResponse, UpdateVolumeData, UpdateVolumeError, UpdateVolumeResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -219,23 +219,22 @@ export const logoutMutation = (options?: Partial<Options<LogoutData>>): UseMutat
     return mutationOptions;
 };
 
-export const getMeQueryKey = (options?: Options<GetMeData>) => createQueryKey('getMe', options);
-
 /**
- * Get current authenticated user
+ * Refresh access token using the refresh cookie
  */
-export const getMeOptions = (options?: Options<GetMeData>) => queryOptions<GetMeResponse, GetMeError, GetMeResponse, ReturnType<typeof getMeQueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getMe({
-            ...options,
-            ...queryKey[0],
-            signal,
-            throwOnError: true
-        });
-        return data;
-    },
-    queryKey: getMeQueryKey(options)
-});
+export const refreshTokenMutation = (options?: Partial<Options<RefreshTokenData>>): UseMutationOptions<RefreshTokenResponse, RefreshTokenError, Options<RefreshTokenData>> => {
+    const mutationOptions: UseMutationOptions<RefreshTokenResponse, RefreshTokenError, Options<RefreshTokenData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await refreshToken({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export const listBoqProjectsQueryKey = (options?: Options<ListBoqProjectsData>) => createQueryKey('listBoqProjects', options);
 

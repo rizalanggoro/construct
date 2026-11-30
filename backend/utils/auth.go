@@ -5,8 +5,8 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"musashi/backend/internal/feature/auth"
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/feature/auth"
 	"musashi/backend/internal/platform/httperr"
 )
 
@@ -19,16 +19,16 @@ func GetCurrentUser(c fiber.Ctx) *auth.SessionPayload {
 	return user
 }
 
-// AuthMiddleware creates a Fiber middleware that validates session cookies or Bearer token.
+// AuthMiddleware creates a Fiber middleware that validates the Bearer access
+// token. The refresh token stays in an HttpOnly cookie and is never accepted
+// as an access credential here.
 func AuthMiddleware(parseToken func(string) (*auth.SessionPayload, error)) fiber.Handler {
 	return func(c fiber.Ctx) error {
-		token := c.Cookies(auth.CookieName)
-		if token == "" {
-			authHeader := c.Get(fiber.HeaderAuthorization)
-			if strings.HasPrefix(authHeader, "Bearer ") {
-				token = strings.TrimPrefix(authHeader, "Bearer ")
-			}
+		authHeader := c.Get(fiber.HeaderAuthorization)
+		if !strings.HasPrefix(authHeader, "Bearer ") {
+			return httperr.Unauthorized(c, "Authentication required")
 		}
+		token := strings.TrimPrefix(authHeader, "Bearer ")
 		if token == "" {
 			return httperr.Unauthorized(c, "Authentication required")
 		}
@@ -56,4 +56,3 @@ func RequireRole(roles ...domain.UserRole) fiber.Handler {
 		return httperr.Forbidden(c, "Access denied: insufficient permissions")
 	}
 }
-

@@ -75,7 +75,7 @@ func New(db *gorm.DB, cfg config.Config) *fiber.App {
 	api.Get("/health", health(db))
 
 	// Feature handlers (Repository -> Service -> Handler)
-	authSvc := auth.NewService(db, auth.NewRepository())
+	authSvc := auth.NewService(db, auth.NewUserRepository(), auth.NewRefreshTokenRepository(), cfg)
 	authHandler := auth.NewHandler(authSvc)
 	groupHandler := group.NewHandler(group.NewService(db, group.NewRepository()))
 	sectionRepo := projectsection.NewRepository()
@@ -99,8 +99,8 @@ func New(db *gorm.DB, cfg config.Config) *fiber.App {
 		return authSvc.ParseToken(auth.ParseTokenParams{Token: token})
 	}
 	api.Post("/auth/login", authHandler.Login)
+	api.Post("/auth/refresh", authHandler.Refresh)
 	api.Post("/auth/logout", authHandler.Logout)
-	api.Get("/auth/me", utils.AuthMiddleware(parseToken), authHandler.Me)
 
 	// Protected routes
 	authReq := utils.AuthMiddleware(parseToken)

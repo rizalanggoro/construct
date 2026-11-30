@@ -245,9 +245,22 @@ export type ListRes = {
     total: number;
 };
 
-export type LoginInput = {
+export type LoginReq = {
     email: string;
     password: string;
+};
+
+export type LoginRes = {
+    access_token: string;
+    email: string;
+    expires_in: number;
+    id: string;
+    name: string;
+    role: UserRole;
+};
+
+export type LogoutRes = {
+    ok: boolean;
 };
 
 export type Project = {
@@ -320,6 +333,11 @@ export type RabResponseDto = {
     items: Array<RabItemDto>;
     project_id: string;
     total_rab: string;
+};
+
+export type RefreshRes = {
+    access_token: string;
+    expires_in: number;
 };
 
 export type Schedule = {
@@ -458,14 +476,6 @@ export type UpdateVolumeInput = {
     quantity?: string;
     unit_weight?: string;
     width?: string;
-};
-
-export type User = {
-    email: string;
-    id: string;
-    name: string;
-    role: UserRole;
-    token?: string;
 };
 
 export type UserRole = 'admin' | 'staff';
@@ -701,7 +711,7 @@ export type LoginData = {
     /**
      * Login credentials
      */
-    body: LoginInput;
+    body: LoginReq;
     path?: never;
     query?: never;
     url: '/auth/login';
@@ -724,7 +734,7 @@ export type LoginResponses = {
     /**
      * OK
      */
-    200: User;
+    200: LoginRes;
 };
 
 export type LoginResponse = LoginResponses[keyof LoginResponses];
@@ -740,37 +750,39 @@ export type LogoutResponses = {
     /**
      * OK
      */
-    200: {
-        [key: string]: boolean;
-    };
+    200: LogoutRes;
 };
 
 export type LogoutResponse = LogoutResponses[keyof LogoutResponses];
 
-export type GetMeData = {
+export type RefreshTokenData = {
     body?: never;
     path?: never;
     query?: never;
-    url: '/auth/me';
+    url: '/auth/refresh';
 };
 
-export type GetMeErrors = {
+export type RefreshTokenErrors = {
     /**
      * Unauthorized
      */
     401: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
 };
 
-export type GetMeError = GetMeErrors[keyof GetMeErrors];
+export type RefreshTokenError = RefreshTokenErrors[keyof RefreshTokenErrors];
 
-export type GetMeResponses = {
+export type RefreshTokenResponses = {
     /**
      * OK
      */
-    200: User;
+    200: RefreshRes;
 };
 
-export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
+export type RefreshTokenResponse = RefreshTokenResponses[keyof RefreshTokenResponses];
 
 export type ListBoqProjectsData = {
     body?: never;

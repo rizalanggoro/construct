@@ -571,7 +571,7 @@ definitions:
     - page_size
     - total
     type: object
-  LoginInput:
+  LoginReq:
     properties:
       email:
         type: string
@@ -580,6 +580,35 @@ definitions:
     required:
     - email
     - password
+    type: object
+  LoginRes:
+    properties:
+      access_token:
+        type: string
+      email:
+        type: string
+      expires_in:
+        type: integer
+      id:
+        type: string
+      name:
+        type: string
+      role:
+        $ref: '#/definitions/UserRole'
+    required:
+    - access_token
+    - email
+    - expires_in
+    - id
+    - name
+    - role
+    type: object
+  LogoutRes:
+    properties:
+      ok:
+        type: boolean
+    required:
+    - ok
     type: object
   Project:
     properties:
@@ -776,6 +805,16 @@ definitions:
     - items
     - project_id
     - total_rab
+    type: object
+  RefreshRes:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+    required:
+    - access_token
+    - expires_in
     type: object
   Schedule:
     properties:
@@ -1071,24 +1110,6 @@ definitions:
       width:
         type: string
     type: object
-  User:
-    properties:
-      email:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-      role:
-        $ref: '#/definitions/UserRole'
-      token:
-        type: string
-    required:
-    - email
-    - id
-    - name
-    - role
-    type: object
   UserRole:
     enum:
     - admin
@@ -1368,14 +1389,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/LoginInput'
+          $ref: '#/definitions/LoginReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/User'
+            $ref: '#/definitions/LoginRes'
         "400":
           description: Bad Request
           schema:
@@ -1396,27 +1417,29 @@ paths:
         "200":
           description: OK
           schema:
-            additionalProperties:
-              type: boolean
-            type: object
+            $ref: '#/definitions/LogoutRes'
       summary: Logout
       tags:
       - auth
-  /auth/me:
-    get:
-      operationId: getMe
+  /auth/refresh:
+    post:
+      operationId: refreshToken
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/User'
+            $ref: '#/definitions/RefreshRes'
         "401":
           description: Unauthorized
           schema:
             $ref: '#/definitions/ErrorResponse'
-      summary: Get current authenticated user
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Refresh access token using the refresh cookie
       tags:
       - auth
   /boq/summary:
