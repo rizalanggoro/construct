@@ -243,7 +243,7 @@ func TestRabHandler_GetProjectRab_ValidProject_ReturnsOK(t *testing.T) {
 		},
 	}
 	app := fiber.New()
-	app.Get("/projects/:id/rab", NewHandler(NewService(nil, repo, &mockVolumeRepo{})).GetProjectRab)
+	app.Get("/projects/:id/rab", NewHandler(NewService(nil, repo, &mockVolumeRepo{})).getProjectRab)
 
 	req := httptest.NewRequest(http.MethodGet, "/projects/1/rab", nil)
 	resp, err := app.Test(req)
@@ -254,7 +254,7 @@ func TestRabHandler_GetProjectRab_ValidProject_ReturnsOK(t *testing.T) {
 
 func TestRabHandler_Create_ValidBody_ReturnsCreated(t *testing.T) {
 	app := fiber.New()
-	app.Post("/projects/:id/rab", NewHandler(NewService(nil, &mockRabRepo{}, &mockVolumeRepo{})).Create)
+	app.Post("/projects/:id/rab", NewHandler(NewService(nil, &mockRabRepo{}, &mockVolumeRepo{})).create)
 
 	body := `{"work_item":"Dinding","unit":"m2","volume":"20","unit_price":"50000"}`
 	req := httptest.NewRequest(http.MethodPost, "/projects/1/rab", strings.NewReader(body))

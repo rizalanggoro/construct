@@ -254,10 +254,10 @@ func TestUnitPriceHandler(t *testing.T) {
 	handler := NewHandler(svc)
 
 	app := fiber.New()
-	app.Get("/unit-prices", handler.List)
-	app.Post("/unit-prices", handler.Create)
-	app.Put("/unit-prices/:id", handler.Update)
-	app.Delete("/unit-prices/:id", handler.Delete)
+	app.Get("/unit-prices", handler.list)
+	app.Post("/unit-prices", handler.create)
+	app.Put("/unit-prices/:id", handler.update)
+	app.Delete("/unit-prices/:id", handler.delete)
 
 	t.Run("HTTP List", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/unit-prices?category=LABOR", nil)

@@ -97,7 +97,7 @@ func TestCostEstimateHandler(t *testing.T) {
 	handler := NewHandler(svc)
 
 	app := fiber.New()
-	app.Get("/projects/:id/cost-estimate", handler.GetSummary)
+	app.Get("/projects/:id/cost-estimate", handler.getSummary)
 
 	t.Run("HTTP GetSummary", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/projects/1/cost-estimate", nil)

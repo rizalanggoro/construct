@@ -18,6 +18,17 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+// RegisterRoutes registers the feature's HTTP routes.
+func (h *Handler) RegisterRoutes(
+	api fiber.Router,
+	authReq fiber.Handler,
+	adminOnly fiber.Handler,
+) {
+	api.Get("/projects/:id/exports/volume.xlsx", authReq, h.volumeExcel)
+	api.Get("/projects/:id/exports/rab.xlsx", authReq, h.rabExcel)
+	api.Get("/projects/:id/exports/rab.pdf", authReq, h.rabPdf)
+}
+
 // VolumeExcel godoc
 // @id          exportVolumeExcel
 // @Summary     Export project volume take-off as Excel
@@ -29,7 +40,7 @@ func NewHandler(svc *Service) *Handler {
 // @Failure     404  {object}  httperr.ErrorResponse
 // @Failure     500  {object}  httperr.ErrorResponse
 // @Router      /projects/{id}/exports/volume.xlsx [get]
-func (h *Handler) VolumeExcel(c fiber.Ctx) error {
+func (h *Handler) volumeExcel(c fiber.Ctx) error {
 	projectID, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
@@ -59,7 +70,7 @@ func (h *Handler) VolumeExcel(c fiber.Ctx) error {
 // @Failure     404  {object}  httperr.ErrorResponse
 // @Failure     500  {object}  httperr.ErrorResponse
 // @Router      /projects/{id}/exports/rab.xlsx [get]
-func (h *Handler) RabExcel(c fiber.Ctx) error {
+func (h *Handler) rabExcel(c fiber.Ctx) error {
 	projectID, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
@@ -89,7 +100,7 @@ func (h *Handler) RabExcel(c fiber.Ctx) error {
 // @Failure     404  {object}  httperr.ErrorResponse
 // @Failure     500  {object}  httperr.ErrorResponse
 // @Router      /projects/{id}/exports/rab.pdf [get]
-func (h *Handler) RabPdf(c fiber.Ctx) error {
+func (h *Handler) rabPdf(c fiber.Ctx) error {
 	projectID, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)

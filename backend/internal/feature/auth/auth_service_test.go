@@ -283,9 +283,9 @@ func TestAuthHandler(t *testing.T) {
 
 	handler := NewHandler(NewService(nil, repo, refreshRepo, testConfig()))
 	app := fiber.New()
-	app.Post("/auth/login", handler.Login)
-	app.Post("/auth/refresh", handler.Refresh)
-	app.Post("/auth/logout", handler.Logout)
+	app.Post("/auth/login", handler.login)
+	app.Post("/auth/refresh", handler.refresh)
+	app.Post("/auth/logout", handler.logout)
 
 	var refreshCookie *http.Cookie
 

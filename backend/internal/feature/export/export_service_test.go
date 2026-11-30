@@ -155,9 +155,9 @@ func TestExportHandler(t *testing.T) {
 	handler := NewHandler(svc)
 
 	app := fiber.New()
-	app.Get("/export/volume/:id/excel", handler.VolumeExcel)
-	app.Get("/export/rab/:id/excel", handler.RabExcel)
-	app.Get("/export/rab/:id/pdf", handler.RabPdf)
+	app.Get("/export/volume/:id/excel", handler.volumeExcel)
+	app.Get("/export/rab/:id/excel", handler.rabExcel)
+	app.Get("/export/rab/:id/pdf", handler.rabPdf)
 
 	t.Run("HTTP ExportVolumeExcel", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/export/volume/1/excel", nil)

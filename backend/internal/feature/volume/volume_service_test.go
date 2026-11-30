@@ -226,7 +226,7 @@ func TestVolumeHandler_List_ValidProject_ReturnsOK(t *testing.T) {
 		},
 	}
 	app := fiber.New()
-	app.Get("/projects/:id/volumes", NewHandler(NewService(nil, repo)).List)
+	app.Get("/projects/:id/volumes", NewHandler(NewService(nil, repo)).list)
 
 	req := httptest.NewRequest(http.MethodGet, "/projects/1/volumes", nil)
 	resp, err := app.Test(req)
@@ -237,7 +237,7 @@ func TestVolumeHandler_List_ValidProject_ReturnsOK(t *testing.T) {
 
 func TestVolumeHandler_Create_ValidBody_ReturnsCreated(t *testing.T) {
 	app := fiber.New()
-	app.Post("/projects/:id/volumes", NewHandler(NewService(nil, &mockVolumeRepo{})).Create)
+	app.Post("/projects/:id/volumes", NewHandler(NewService(nil, &mockVolumeRepo{})).create)
 
 	body := `{"work_item":"Pasang Bata","unit":"m2","planned_volume":"50"}`
 	req := httptest.NewRequest(http.MethodPost, "/projects/1/volumes", strings.NewReader(body))

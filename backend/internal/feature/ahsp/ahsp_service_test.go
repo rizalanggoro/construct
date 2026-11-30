@@ -245,11 +245,11 @@ func TestAhspHandler(t *testing.T) {
 	handler := NewHandler(svc)
 
 	app := fiber.New()
-	app.Get("/ahsps", handler.List)
-	app.Get("/ahsps/:id", handler.Get)
-	app.Post("/ahsps", handler.Create)
-	app.Put("/ahsps/:id", handler.Update)
-	app.Delete("/ahsps/:id", handler.Delete)
+	app.Get("/ahsps", handler.list)
+	app.Get("/ahsps/:id", handler.get)
+	app.Post("/ahsps", handler.create)
+	app.Put("/ahsps/:id", handler.update)
+	app.Delete("/ahsps/:id", handler.delete)
 
 	t.Run("HTTP List", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/ahsps", nil)

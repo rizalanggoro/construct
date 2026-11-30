@@ -17,6 +17,17 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+// RegisterRoutes registers the feature's HTTP routes.
+func (h *Handler) RegisterRoutes(
+	api fiber.Router,
+	authReq fiber.Handler,
+	adminOnly fiber.Handler,
+) {
+	api.Post("/auth/login", h.login)
+	api.Post("/auth/refresh", h.refresh)
+	api.Post("/auth/logout", h.logout)
+}
+
 func (h *Handler) setRefreshCookie(c fiber.Ctx, token string) {
 	c.Cookie(&fiber.Cookie{
 		Name:     RefreshCookieName,
@@ -52,7 +63,7 @@ func (h *Handler) clearRefreshCookie(c fiber.Ctx) {
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     401 {object} httperr.ErrorResponse
 // @Router      /auth/login [post]
-func (h *Handler) Login(c fiber.Ctx) error {
+func (h *Handler) login(c fiber.Ctx) error {
 	var req LoginReq
 	if err := c.Bind().Body(&req); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
@@ -89,7 +100,7 @@ func (h *Handler) Login(c fiber.Ctx) error {
 // @Failure     401 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /auth/refresh [post]
-func (h *Handler) Refresh(c fiber.Ctx) error {
+func (h *Handler) refresh(c fiber.Ctx) error {
 	token := c.Cookies(RefreshCookieName)
 	if token == "" {
 		return httperr.Unauthorized(c, "Refresh token required")
@@ -117,7 +128,7 @@ func (h *Handler) Refresh(c fiber.Ctx) error {
 // @Produce     json
 // @Success     200 {object} LogoutRes
 // @Router      /auth/logout [post]
-func (h *Handler) Logout(c fiber.Ctx) error {
+func (h *Handler) logout(c fiber.Ctx) error {
 	if err := h.svc.Logout(LogoutParams{Token: c.Cookies(RefreshCookieName)}); err != nil {
 		return httperr.Internal(c, "Failed to logout")
 	}

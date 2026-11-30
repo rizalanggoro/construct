@@ -97,84 +97,23 @@ func New(db *gorm.DB, cfg config.Config) *fiber.App {
 	parseToken := func(token string) (*auth.SessionPayload, error) {
 		return authSvc.ParseToken(auth.ParseTokenParams{Token: token})
 	}
-	api.Post("/auth/login", authHandler.Login)
-	api.Post("/auth/refresh", authHandler.Refresh)
-	api.Post("/auth/logout", authHandler.Logout)
-
-	// Protected routes
 	authReq := utils.AuthMiddleware(parseToken)
 	adminOnly := utils.RequireRole(domain.RoleAdmin)
 
-	// Groups
-	api.Get("/groups", authReq, groupHandler.List)
-	api.Post("/groups", authReq, adminOnly, groupHandler.Create)
-	api.Put("/groups/:id", authReq, adminOnly, groupHandler.Update)
-	api.Delete("/groups/:id", authReq, adminOnly, groupHandler.Delete)
-
-	// Project Sections
-	api.Get("/project-sections", authReq, sectionHandler.List)
-	api.Post("/project-sections", authReq, adminOnly, sectionHandler.Create)
-	api.Put("/project-sections/:id", authReq, adminOnly, sectionHandler.Update)
-	api.Delete("/project-sections/:id", authReq, adminOnly, sectionHandler.Delete)
-
-	// Project Plants
-	api.Get("/project-plants", authReq, plantHandler.List)
-	api.Post("/project-plants", authReq, adminOnly, plantHandler.Create)
-	api.Put("/project-plants/:id", authReq, adminOnly, plantHandler.Update)
-	api.Delete("/project-plants/:id", authReq, adminOnly, plantHandler.Delete)
-
-	// Projects
-	api.Get("/projects", authReq, projectHandler.List)
-	api.Post("/projects", authReq, adminOnly, projectHandler.Create)
-	api.Get("/projects/:id", authReq, projectHandler.Get)
-	api.Put("/projects/:id", authReq, adminOnly, projectHandler.Update)
-	api.Delete("/projects/:id", authReq, adminOnly, projectHandler.Delete)
-
-	// Schedules
-	api.Get("/projects/:id/schedules", authReq, scheduleHandler.ListByProject)
-	api.Post("/projects/:id/schedules", authReq, adminOnly, scheduleHandler.Create)
-	api.Put("/schedules/:id", authReq, adminOnly, scheduleHandler.Update)
-	api.Delete("/schedules/:id", authReq, adminOnly, scheduleHandler.Delete)
-
-	// Unit Prices
-	api.Get("/unit-prices", authReq, unitPriceHandler.List)
-	api.Post("/unit-prices", authReq, adminOnly, unitPriceHandler.Create)
-	api.Put("/unit-prices/:id", authReq, adminOnly, unitPriceHandler.Update)
-	api.Delete("/unit-prices/:id", authReq, adminOnly, unitPriceHandler.Delete)
-
-	// Unit Price Categories
-	api.Get("/unit-price-categories", authReq, unitPriceCategoryHandler.List)
-	api.Post("/unit-price-categories", authReq, adminOnly, unitPriceCategoryHandler.Create)
-	api.Put("/unit-price-categories/:id", authReq, adminOnly, unitPriceCategoryHandler.Update)
-	api.Delete("/unit-price-categories/:id", authReq, adminOnly, unitPriceCategoryHandler.Delete)
-
-	// AHSP
-	api.Get("/ahsps", authReq, ahspHandler.List)
-	api.Post("/ahsps", authReq, adminOnly, ahspHandler.Create)
-	api.Get("/ahsps/:id", authReq, ahspHandler.Get)
-	api.Put("/ahsps/:id", authReq, adminOnly, ahspHandler.Update)
-	api.Delete("/ahsps/:id", authReq, adminOnly, ahspHandler.Delete)
-
-	// Volume (take-off)
-	api.Get("/projects/:id/volumes", authReq, volumeHandler.List)
-	api.Post("/projects/:id/volumes", authReq, volumeHandler.Create)
-	api.Put("/volumes/:id", authReq, volumeHandler.Update)
-	api.Delete("/volumes/:id", authReq, adminOnly, volumeHandler.Delete)
-
-	// RAB
-	api.Get("/projects/:id/rab", authReq, rabHandler.GetProjectRab)
-	api.Post("/projects/:id/rab", authReq, adminOnly, rabHandler.Create)
-	api.Put("/rab-items/:id", authReq, adminOnly, rabHandler.Update)
-	api.Delete("/rab-items/:id", authReq, adminOnly, rabHandler.Delete)
-
-	// Cost Estimate
-	api.Get("/projects/:id/cost-estimate", authReq, costEstimateHandler.GetSummary)
-
-	// Exports
-	api.Get("/projects/:id/exports/volume.xlsx", authReq, exportHandler.VolumeExcel)
-	api.Get("/projects/:id/exports/rab.xlsx", authReq, exportHandler.RabExcel)
-	api.Get("/projects/:id/exports/rab.pdf", authReq, exportHandler.RabPdf)
-
+	// Feature-owned routes
+	authHandler.RegisterRoutes(api, authReq, adminOnly)
+	groupHandler.RegisterRoutes(api, authReq, adminOnly)
+	sectionHandler.RegisterRoutes(api, authReq, adminOnly)
+	plantHandler.RegisterRoutes(api, authReq, adminOnly)
+	projectHandler.RegisterRoutes(api, authReq, adminOnly)
+	scheduleHandler.RegisterRoutes(api, authReq, adminOnly)
+	unitPriceHandler.RegisterRoutes(api, authReq, adminOnly)
+	unitPriceCategoryHandler.RegisterRoutes(api, authReq, adminOnly)
+	ahspHandler.RegisterRoutes(api, authReq, adminOnly)
+	volumeHandler.RegisterRoutes(api, authReq, adminOnly)
+	rabHandler.RegisterRoutes(api, authReq, adminOnly)
+	costEstimateHandler.RegisterRoutes(api, authReq, adminOnly)
+	exportHandler.RegisterRoutes(api, authReq, adminOnly)
 	return app
 }
 

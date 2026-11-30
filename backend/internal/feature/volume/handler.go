@@ -17,6 +17,18 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+// RegisterRoutes registers the feature's HTTP routes.
+func (h *Handler) RegisterRoutes(
+	api fiber.Router,
+	authReq fiber.Handler,
+	adminOnly fiber.Handler,
+) {
+	api.Get("/projects/:id/volumes", authReq, h.list)
+	api.Post("/projects/:id/volumes", authReq, h.create)
+	api.Put("/volumes/:id", authReq, h.update)
+	api.Delete("/volumes/:id", authReq, adminOnly, h.delete)
+}
+
 // List godoc
 // @id          listVolumes
 // @Summary     List project volume rows
@@ -28,7 +40,7 @@ func NewHandler(svc *Service) *Handler {
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects/{id}/volumes [get]
-func (h *Handler) List(c fiber.Ctx) error {
+func (h *Handler) list(c fiber.Ctx) error {
 	projectID, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
@@ -58,7 +70,7 @@ func (h *Handler) List(c fiber.Ctx) error {
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects/{id}/volumes [post]
-func (h *Handler) Create(c fiber.Ctx) error {
+func (h *Handler) create(c fiber.Ctx) error {
 	projectID, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
@@ -96,7 +108,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /volumes/{id} [put]
-func (h *Handler) Update(c fiber.Ctx) error {
+func (h *Handler) update(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid volume ID", nil)
@@ -131,7 +143,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /volumes/{id} [delete]
-func (h *Handler) Delete(c fiber.Ctx) error {
+func (h *Handler) delete(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid volume ID", nil)

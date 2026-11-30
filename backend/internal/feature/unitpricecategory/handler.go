@@ -17,6 +17,18 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+// RegisterRoutes registers the feature's HTTP routes.
+func (h *Handler) RegisterRoutes(
+	api fiber.Router,
+	authReq fiber.Handler,
+	adminOnly fiber.Handler,
+) {
+	api.Get("/unit-price-categories", authReq, h.list)
+	api.Post("/unit-price-categories", authReq, adminOnly, h.create)
+	api.Put("/unit-price-categories/:id", authReq, adminOnly, h.update)
+	api.Delete("/unit-price-categories/:id", authReq, adminOnly, h.delete)
+}
+
 // List godoc
 // @id          listUnitPriceCategories
 // @Summary     List unit price categories
@@ -25,7 +37,7 @@ func NewHandler(svc *Service) *Handler {
 // @Success     200 {array} UnitPriceCategoryDTO
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /unit-price-categories [get]
-func (h *Handler) List(c fiber.Ctx) error {
+func (h *Handler) list(c fiber.Ctx) error {
 	data, err := h.svc.List()
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch unit price categories")
@@ -45,7 +57,7 @@ func (h *Handler) List(c fiber.Ctx) error {
 // @Failure     409 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /unit-price-categories [post]
-func (h *Handler) Create(c fiber.Ctx) error {
+func (h *Handler) create(c fiber.Ctx) error {
 	var input CreateUnitPriceCategoryInput
 	if err := c.Bind().Body(&input); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
@@ -78,7 +90,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 // @Failure     409 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /unit-price-categories/{id} [put]
-func (h *Handler) Update(c fiber.Ctx) error {
+func (h *Handler) update(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid category ID", nil)
@@ -113,7 +125,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 // @Failure     409 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /unit-price-categories/{id} [delete]
-func (h *Handler) Delete(c fiber.Ctx) error {
+func (h *Handler) delete(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid category ID", nil)

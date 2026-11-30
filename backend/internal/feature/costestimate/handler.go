@@ -17,6 +17,15 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+// RegisterRoutes registers the feature's HTTP routes.
+func (h *Handler) RegisterRoutes(
+	api fiber.Router,
+	authReq fiber.Handler,
+	adminOnly fiber.Handler,
+) {
+	api.Get("/projects/:id/cost-estimate", authReq, h.getSummary)
+}
+
 // GetSummary godoc
 // @id          getCostEstimate
 // @Summary     Get project cost estimate summary
@@ -28,7 +37,7 @@ func NewHandler(svc *Service) *Handler {
 // @Failure     404  {object}  httperr.ErrorResponse
 // @Failure     500  {object}  httperr.ErrorResponse
 // @Router      /projects/{id}/cost-estimate [get]
-func (h *Handler) GetSummary(c fiber.Ctx) error {
+func (h *Handler) getSummary(c fiber.Ctx) error {
 	projectID, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)

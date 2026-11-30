@@ -214,10 +214,10 @@ func TestScheduleHandler(t *testing.T) {
 	handler := NewHandler(svc)
 
 	app := fiber.New()
-	app.Get("/projects/:id/schedules", handler.ListByProject)
-	app.Post("/projects/:id/schedules", handler.Create)
-	app.Put("/schedules/:id", handler.Update)
-	app.Delete("/schedules/:id", handler.Delete)
+	app.Get("/projects/:id/schedules", handler.listByProject)
+	app.Post("/projects/:id/schedules", handler.create)
+	app.Put("/schedules/:id", handler.update)
+	app.Delete("/schedules/:id", handler.delete)
 
 	t.Run("HTTP ListByProject", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/projects/1/schedules", nil)

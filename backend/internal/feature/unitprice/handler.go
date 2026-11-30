@@ -19,6 +19,18 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+// RegisterRoutes registers the feature's HTTP routes.
+func (h *Handler) RegisterRoutes(
+	api fiber.Router,
+	authReq fiber.Handler,
+	adminOnly fiber.Handler,
+) {
+	api.Get("/unit-prices", authReq, h.list)
+	api.Post("/unit-prices", authReq, adminOnly, h.create)
+	api.Put("/unit-prices/:id", authReq, adminOnly, h.update)
+	api.Delete("/unit-prices/:id", authReq, adminOnly, h.delete)
+}
+
 // List godoc
 // @id          listUnitPrices
 // @Summary     List unit prices
@@ -31,7 +43,7 @@ func NewHandler(svc *Service) *Handler {
 // @Success     200 {object} UnitPriceListRes
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /unit-prices [get]
-func (h *Handler) List(c fiber.Ctx) error {
+func (h *Handler) list(c fiber.Ctx) error {
 	q := c.Query("q")
 	category := c.Query("category")
 
@@ -66,7 +78,7 @@ func (h *Handler) List(c fiber.Ctx) error {
 // @Failure     409 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /unit-prices [post]
-func (h *Handler) Create(c fiber.Ctx) error {
+func (h *Handler) create(c fiber.Ctx) error {
 	var input CreateUnitPriceInput
 	if err := c.Bind().Body(&input); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
@@ -103,7 +115,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 // @Failure     409 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /unit-prices/{id} [put]
-func (h *Handler) Update(c fiber.Ctx) error {
+func (h *Handler) update(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid unit price ID", nil)
@@ -141,7 +153,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Failure     409 {object} httperr.ErrorResponse
 // @Router      /unit-prices/{id} [delete]
-func (h *Handler) Delete(c fiber.Ctx) error {
+func (h *Handler) delete(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid unit price ID", nil)

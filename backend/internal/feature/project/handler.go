@@ -20,6 +20,19 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+// RegisterRoutes registers the feature's HTTP routes.
+func (h *Handler) RegisterRoutes(
+	api fiber.Router,
+	authReq fiber.Handler,
+	adminOnly fiber.Handler,
+) {
+	api.Get("/projects", authReq, h.list)
+	api.Post("/projects", authReq, adminOnly, h.create)
+	api.Get("/projects/:id", authReq, h.get)
+	api.Put("/projects/:id", authReq, adminOnly, h.update)
+	api.Delete("/projects/:id", authReq, adminOnly, h.delete)
+}
+
 // List godoc
 // @id          listProjects
 // @Summary     List projects
@@ -31,7 +44,7 @@ func NewHandler(svc *Service) *Handler {
 // @Success     200 {object} ListRes
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects [get]
-func (h *Handler) List(c fiber.Ctx) error {
+func (h *Handler) list(c fiber.Ctx) error {
 	keyword := strings.TrimSpace(c.Query("keyword"))
 	page, _ := strconv.Atoi(c.Query("page", "1"))
 	pageSize, _ := strconv.Atoi(c.Query("page_size", "25"))
@@ -62,7 +75,7 @@ func (h *Handler) List(c fiber.Ctx) error {
 // @Failure     409 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects [post]
-func (h *Handler) Create(c fiber.Ctx) error {
+func (h *Handler) create(c fiber.Ctx) error {
 	req := CreateReq{}
 	if err := c.Bind().Body(&req); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
@@ -99,7 +112,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects/{id} [get]
-func (h *Handler) Get(c fiber.Ctx) error {
+func (h *Handler) get(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
@@ -130,7 +143,7 @@ func (h *Handler) Get(c fiber.Ctx) error {
 // @Failure     409 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects/{id} [put]
-func (h *Handler) Update(c fiber.Ctx) error {
+func (h *Handler) update(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
@@ -171,7 +184,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects/{id} [delete]
-func (h *Handler) Delete(c fiber.Ctx) error {
+func (h *Handler) delete(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)

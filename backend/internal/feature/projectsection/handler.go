@@ -17,6 +17,18 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+// RegisterRoutes registers the feature's HTTP routes.
+func (h *Handler) RegisterRoutes(
+	api fiber.Router,
+	authReq fiber.Handler,
+	adminOnly fiber.Handler,
+) {
+	api.Get("/project-sections", authReq, h.list)
+	api.Post("/project-sections", authReq, adminOnly, h.create)
+	api.Put("/project-sections/:id", authReq, adminOnly, h.update)
+	api.Delete("/project-sections/:id", authReq, adminOnly, h.delete)
+}
+
 // List godoc
 // @id          listProjectSections
 // @Summary     List project sections
@@ -25,7 +37,7 @@ func NewHandler(svc *Service) *Handler {
 // @Success     200 {array} ProjectSectionDTO
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /project-sections [get]
-func (h *Handler) List(c fiber.Ctx) error {
+func (h *Handler) list(c fiber.Ctx) error {
 	data, err := h.svc.List(ListParams{Keyword: c.Query("q")})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch project sections")
@@ -45,7 +57,7 @@ func (h *Handler) List(c fiber.Ctx) error {
 // @Failure     409 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /project-sections [post]
-func (h *Handler) Create(c fiber.Ctx) error {
+func (h *Handler) create(c fiber.Ctx) error {
 	var input CreateProjectSectionInput
 	if err := c.Bind().Body(&input); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
@@ -78,7 +90,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 // @Failure     409 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /project-sections/{id} [put]
-func (h *Handler) Update(c fiber.Ctx) error {
+func (h *Handler) update(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project section ID", nil)
@@ -116,7 +128,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 // @Failure     409 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /project-sections/{id} [delete]
-func (h *Handler) Delete(c fiber.Ctx) error {
+func (h *Handler) delete(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project section ID", nil)

@@ -329,11 +329,11 @@ func TestProjectHandler(t *testing.T) {
 	handler := NewHandler(svc)
 
 	app := fiber.New()
-	app.Get("/projects", handler.List)
-	app.Get("/projects/:id", handler.Get)
-	app.Post("/projects", handler.Create)
-	app.Put("/projects/:id", handler.Update)
-	app.Delete("/projects/:id", handler.Delete)
+	app.Get("/projects", handler.list)
+	app.Get("/projects/:id", handler.get)
+	app.Post("/projects", handler.create)
+	app.Put("/projects/:id", handler.update)
+	app.Delete("/projects/:id", handler.delete)
 
 	t.Run("HTTP List", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/projects?page=1&per_page=10", nil)

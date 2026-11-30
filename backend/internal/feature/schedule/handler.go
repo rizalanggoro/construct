@@ -17,6 +17,18 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+// RegisterRoutes registers the feature's HTTP routes.
+func (h *Handler) RegisterRoutes(
+	api fiber.Router,
+	authReq fiber.Handler,
+	adminOnly fiber.Handler,
+) {
+	api.Get("/projects/:id/schedules", authReq, h.listByProject)
+	api.Post("/projects/:id/schedules", authReq, adminOnly, h.create)
+	api.Put("/schedules/:id", authReq, adminOnly, h.update)
+	api.Delete("/schedules/:id", authReq, adminOnly, h.delete)
+}
+
 // ListByProject godoc
 // @id          listSchedules
 // @Summary     List project schedules
@@ -27,7 +39,7 @@ func NewHandler(svc *Service) *Handler {
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects/{id}/schedules [get]
-func (h *Handler) ListByProject(c fiber.Ctx) error {
+func (h *Handler) listByProject(c fiber.Ctx) error {
 	projectID, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
@@ -55,7 +67,7 @@ func (h *Handler) ListByProject(c fiber.Ctx) error {
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects/{id}/schedules [post]
-func (h *Handler) Create(c fiber.Ctx) error {
+func (h *Handler) create(c fiber.Ctx) error {
 	projectID, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
@@ -93,7 +105,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /schedules/{id} [put]
-func (h *Handler) Update(c fiber.Ctx) error {
+func (h *Handler) update(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid schedule ID", nil)
@@ -128,7 +140,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /schedules/{id} [delete]
-func (h *Handler) Delete(c fiber.Ctx) error {
+func (h *Handler) delete(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid schedule ID", nil)

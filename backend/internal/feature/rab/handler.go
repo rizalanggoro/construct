@@ -17,6 +17,18 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+// RegisterRoutes registers the feature's HTTP routes.
+func (h *Handler) RegisterRoutes(
+	api fiber.Router,
+	authReq fiber.Handler,
+	adminOnly fiber.Handler,
+) {
+	api.Get("/projects/:id/rab", authReq, h.getProjectRab)
+	api.Post("/projects/:id/rab", authReq, adminOnly, h.create)
+	api.Put("/rab-items/:id", authReq, adminOnly, h.update)
+	api.Delete("/rab-items/:id", authReq, adminOnly, h.delete)
+}
+
 // GetProjectRab godoc
 // @id          getProjectRab
 // @Summary     Get project RAB
@@ -28,7 +40,7 @@ func NewHandler(svc *Service) *Handler {
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects/{id}/rab [get]
-func (h *Handler) GetProjectRab(c fiber.Ctx) error {
+func (h *Handler) getProjectRab(c fiber.Ctx) error {
 	projectID, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
@@ -58,7 +70,7 @@ func (h *Handler) GetProjectRab(c fiber.Ctx) error {
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /projects/{id}/rab [post]
-func (h *Handler) Create(c fiber.Ctx) error {
+func (h *Handler) create(c fiber.Ctx) error {
 	projectID, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
@@ -96,7 +108,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /rab/{id} [put]
-func (h *Handler) Update(c fiber.Ctx) error {
+func (h *Handler) update(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid RAB item ID", nil)
@@ -131,7 +143,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /rab/{id} [delete]
-func (h *Handler) Delete(c fiber.Ctx) error {
+func (h *Handler) delete(c fiber.Ctx) error {
 	id, err := utils.ParseID(c.Params("id"))
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid RAB item ID", nil)
