@@ -136,13 +136,6 @@ export function ProjectDetailDialog({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => onNavigate(`/schedule?projectId=${project.id}`)}
-            >
-              Jadwal
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
               onClick={() => onNavigate(`/volume?projectId=${project.id}`)}
             >
               Volume Take-off

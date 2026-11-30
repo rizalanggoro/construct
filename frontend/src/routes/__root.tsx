@@ -38,8 +38,6 @@ import {
   Box,
   Building2,
   Calculator,
-  Calendar,
-  FileSpreadsheet,
   FolderKanban,
   Layers,
   LogOut,
@@ -56,7 +54,6 @@ const nav = [
     group: "Pemantauan",
     items: [
       { to: "/projects", label: "Proyek", icon: FolderKanban },
-      { to: "/schedule", label: "Jadwal", icon: Calendar },
     ],
   },
   {
@@ -64,7 +61,6 @@ const nav = [
     items: [
       { to: "/unit-prices", label: "Harga Satuan", icon: Tag },
       { to: "/ahsp", label: "AHSP", icon: Calculator },
-      { to: "/boq", label: "BOQ", icon: FileSpreadsheet },
       { to: "/volume", label: "Volume Take-off", icon: Box },
       { to: "/rab", label: "RAB", icon: Receipt },
     ],

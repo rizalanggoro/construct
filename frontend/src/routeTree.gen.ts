@@ -12,14 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AhspIndexRouteImport } from './routes/ahsp/index'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
-import { Route as BoqIndexRouteImport } from './routes/boq/index'
 import { Route as GroupsIndexRouteImport } from './routes/groups/index'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
 import { Route as ProjectPlantsIndexRouteImport } from './routes/project-plants/index'
 import { Route as ProjectSectionsIndexRouteImport } from './routes/project-sections/index'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as RabIndexRouteImport } from './routes/rab/index'
-import { Route as ScheduleIndexRouteImport } from './routes/schedule/index'
 import { Route as UnitPricesIndexRouteImport } from './routes/unit-prices/index'
 import { Route as VolumeIndexRouteImport } from './routes/volume/index'
 import { Route as AhspIdIndexRouteImport } from './routes/ahsp/$id/index'
@@ -41,11 +39,6 @@ const AhspIndexRoute = AhspIndexRouteImport.update({
 const AuthIndexRoute = AuthIndexRouteImport.update({
   id: '/auth/',
   path: '/auth/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BoqIndexRoute = BoqIndexRouteImport.update({
-  id: '/boq/',
-  path: '/boq/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GroupsIndexRoute = GroupsIndexRouteImport.update({
@@ -76,11 +69,6 @@ const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
 const RabIndexRoute = RabIndexRouteImport.update({
   id: '/rab/',
   path: '/rab/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScheduleIndexRoute = ScheduleIndexRouteImport.update({
-  id: '/schedule/',
-  path: '/schedule/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UnitPricesIndexRoute = UnitPricesIndexRouteImport.update({
@@ -124,14 +112,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ahsp/': typeof AhspIndexRoute
   '/auth/': typeof AuthIndexRoute
-  '/boq/': typeof BoqIndexRoute
   '/groups/': typeof GroupsIndexRoute
   '/login/': typeof LoginIndexRoute
   '/project-plants/': typeof ProjectPlantsIndexRoute
   '/project-sections/': typeof ProjectSectionsIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/rab/': typeof RabIndexRoute
-  '/schedule/': typeof ScheduleIndexRoute
   '/unit-prices/': typeof UnitPricesIndexRoute
   '/volume/': typeof VolumeIndexRoute
   '/ahsp/$id/': typeof AhspIdIndexRoute
@@ -144,14 +130,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ahsp': typeof AhspIndexRoute
   '/auth': typeof AuthIndexRoute
-  '/boq': typeof BoqIndexRoute
   '/groups': typeof GroupsIndexRoute
   '/login': typeof LoginIndexRoute
   '/project-plants': typeof ProjectPlantsIndexRoute
   '/project-sections': typeof ProjectSectionsIndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/rab': typeof RabIndexRoute
-  '/schedule': typeof ScheduleIndexRoute
   '/unit-prices': typeof UnitPricesIndexRoute
   '/volume': typeof VolumeIndexRoute
   '/ahsp/$id': typeof AhspIdIndexRoute
@@ -165,14 +149,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/ahsp/': typeof AhspIndexRoute
   '/auth/': typeof AuthIndexRoute
-  '/boq/': typeof BoqIndexRoute
   '/groups/': typeof GroupsIndexRoute
   '/login/': typeof LoginIndexRoute
   '/project-plants/': typeof ProjectPlantsIndexRoute
   '/project-sections/': typeof ProjectSectionsIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/rab/': typeof RabIndexRoute
-  '/schedule/': typeof ScheduleIndexRoute
   '/unit-prices/': typeof UnitPricesIndexRoute
   '/volume/': typeof VolumeIndexRoute
   '/ahsp/$id/': typeof AhspIdIndexRoute
@@ -187,14 +169,12 @@ export interface FileRouteTypes {
     | '/'
     | '/ahsp/'
     | '/auth/'
-    | '/boq/'
     | '/groups/'
     | '/login/'
     | '/project-plants/'
     | '/project-sections/'
     | '/projects/'
     | '/rab/'
-    | '/schedule/'
     | '/unit-prices/'
     | '/volume/'
     | '/ahsp/$id/'
@@ -207,14 +187,12 @@ export interface FileRouteTypes {
     | '/'
     | '/ahsp'
     | '/auth'
-    | '/boq'
     | '/groups'
     | '/login'
     | '/project-plants'
     | '/project-sections'
     | '/projects'
     | '/rab'
-    | '/schedule'
     | '/unit-prices'
     | '/volume'
     | '/ahsp/$id'
@@ -227,14 +205,12 @@ export interface FileRouteTypes {
     | '/'
     | '/ahsp/'
     | '/auth/'
-    | '/boq/'
     | '/groups/'
     | '/login/'
     | '/project-plants/'
     | '/project-sections/'
     | '/projects/'
     | '/rab/'
-    | '/schedule/'
     | '/unit-prices/'
     | '/volume/'
     | '/ahsp/$id/'
@@ -248,14 +224,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AhspIndexRoute: typeof AhspIndexRoute
   AuthIndexRoute: typeof AuthIndexRoute
-  BoqIndexRoute: typeof BoqIndexRoute
   GroupsIndexRoute: typeof GroupsIndexRoute
   LoginIndexRoute: typeof LoginIndexRoute
   ProjectPlantsIndexRoute: typeof ProjectPlantsIndexRoute
   ProjectSectionsIndexRoute: typeof ProjectSectionsIndexRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   RabIndexRoute: typeof RabIndexRoute
-  ScheduleIndexRoute: typeof ScheduleIndexRoute
   UnitPricesIndexRoute: typeof UnitPricesIndexRoute
   VolumeIndexRoute: typeof VolumeIndexRoute
   AhspIdIndexRoute: typeof AhspIdIndexRoute
@@ -286,13 +260,6 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth/'
       preLoaderRoute: typeof AuthIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/boq/': {
-      id: '/boq/'
-      path: '/boq'
-      fullPath: '/boq/'
-      preLoaderRoute: typeof BoqIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/groups/': {
@@ -335,13 +302,6 @@ declare module '@tanstack/react-router' {
       path: '/rab'
       fullPath: '/rab/'
       preLoaderRoute: typeof RabIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/schedule/': {
-      id: '/schedule/'
-      path: '/schedule'
-      fullPath: '/schedule/'
-      preLoaderRoute: typeof ScheduleIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/unit-prices/': {
@@ -400,14 +360,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AhspIndexRoute: AhspIndexRoute,
   AuthIndexRoute: AuthIndexRoute,
-  BoqIndexRoute: BoqIndexRoute,
   GroupsIndexRoute: GroupsIndexRoute,
   LoginIndexRoute: LoginIndexRoute,
   ProjectPlantsIndexRoute: ProjectPlantsIndexRoute,
   ProjectSectionsIndexRoute: ProjectSectionsIndexRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   RabIndexRoute: RabIndexRoute,
-  ScheduleIndexRoute: ScheduleIndexRoute,
   UnitPricesIndexRoute: UnitPricesIndexRoute,
   VolumeIndexRoute: VolumeIndexRoute,
   AhspIdIndexRoute: AhspIdIndexRoute,
