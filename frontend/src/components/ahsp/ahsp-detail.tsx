@@ -1,5 +1,4 @@
 import type { AhspDetailDto, AhspItemDto } from '@/api/types.gen'
-import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Table,
@@ -75,12 +74,7 @@ export function AhspDetail({ ahsp }: { ahsp: AhspDetailDto }) {
     <div className="flex flex-col gap-6">
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>{ahsp.work_item}</CardTitle>
-            <Badge variant={ahsp.status === 'final' ? 'default' : 'secondary'}>
-              {ahsp.status}
-            </Badge>
-          </div>
+          <CardTitle>{ahsp.work_item}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 text-sm sm:grid-cols-3">

@@ -2351,7 +2351,6 @@
                 "id",
                 "note",
                 "overhead_profit_pct",
-                "status",
                 "total_cost",
                 "total_equipment",
                 "total_labor",
@@ -2371,9 +2370,6 @@
                     "type": "string"
                 },
                 "overhead_profit_pct": {
-                    "type": "string"
-                },
-                "status": {
                     "type": "string"
                 },
                 "total_cost": {
@@ -2407,7 +2403,6 @@
                 "items",
                 "note",
                 "overhead_profit_pct",
-                "status",
                 "total_cost",
                 "total_equipment",
                 "total_labor",
@@ -2433,9 +2428,6 @@
                     "type": "string"
                 },
                 "overhead_profit_pct": {
-                    "type": "string"
-                },
-                "status": {
                     "type": "string"
                 },
                 "total_cost": {
@@ -2571,7 +2563,6 @@
                 "items",
                 "note",
                 "overhead_profit_pct",
-                "status",
                 "unit",
                 "work_item"
             ],
@@ -2589,9 +2580,6 @@
                     "type": "string"
                 },
                 "overhead_profit_pct": {
-                    "type": "string"
-                },
-                "status": {
                     "type": "string"
                 },
                 "unit": {

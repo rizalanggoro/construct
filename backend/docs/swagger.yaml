@@ -10,8 +10,6 @@ definitions:
         type: string
       overhead_profit_pct:
         type: string
-      status:
-        type: string
       total_cost:
         type: string
       total_equipment:
@@ -31,7 +29,6 @@ definitions:
     - id
     - note
     - overhead_profit_pct
-    - status
     - total_cost
     - total_equipment
     - total_labor
@@ -54,8 +51,6 @@ definitions:
         type: string
       overhead_profit_pct:
         type: string
-      status:
-        type: string
       total_cost:
         type: string
       total_equipment:
@@ -76,7 +71,6 @@ definitions:
     - items
     - note
     - overhead_profit_pct
-    - status
     - total_cost
     - total_equipment
     - total_labor
@@ -171,8 +165,6 @@ definitions:
         type: string
       overhead_profit_pct:
         type: string
-      status:
-        type: string
       unit:
         type: string
       work_item:
@@ -181,7 +173,6 @@ definitions:
     - items
     - note
     - overhead_profit_pct
-    - status
     - unit
     - work_item
     type: object

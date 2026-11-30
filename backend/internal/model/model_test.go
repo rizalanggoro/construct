@@ -199,7 +199,6 @@ func TestAhspModelMapping(t *testing.T) {
 			OverheadProfitPct: 10,
 			TotalCost:         500000,
 			UnitPriceOfWork:   550000,
-			Status:            domain.AhspStatusDraft,
 			Items: []domain.AhspItem{
 				{
 					ID:          1,

@@ -249,7 +249,6 @@ func seedAhsps(db *gorm.DB, upMap map[string]model.UnitPrice) (map[string]model.
 			TotalEquipment:    totalEquipment,
 			TotalCost:         totalCost,
 			UnitPriceOfWork:   totalCost + overhead,
-			Status:            domain.AhspStatusFinal,
 			Note:              "Diekstrak dari Renovasi Beton Bertulang.xlsx",
 			Items:             items,
 		}

@@ -2358,7 +2358,6 @@ const docTemplate = `{
                 "id",
                 "note",
                 "overhead_profit_pct",
-                "status",
                 "total_cost",
                 "total_equipment",
                 "total_labor",
@@ -2378,9 +2377,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "overhead_profit_pct": {
-                    "type": "string"
-                },
-                "status": {
                     "type": "string"
                 },
                 "total_cost": {
@@ -2414,7 +2410,6 @@ const docTemplate = `{
                 "items",
                 "note",
                 "overhead_profit_pct",
-                "status",
                 "total_cost",
                 "total_equipment",
                 "total_labor",
@@ -2440,9 +2435,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "overhead_profit_pct": {
-                    "type": "string"
-                },
-                "status": {
                     "type": "string"
                 },
                 "total_cost": {
@@ -2578,7 +2570,6 @@ const docTemplate = `{
                 "items",
                 "note",
                 "overhead_profit_pct",
-                "status",
                 "unit",
                 "work_item"
             ],
@@ -2596,9 +2587,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "overhead_profit_pct": {
-                    "type": "string"
-                },
-                "status": {
                     "type": "string"
                 },
                 "unit": {

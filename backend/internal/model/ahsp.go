@@ -8,17 +8,16 @@ import (
 
 type Ahsp struct {
 	gorm.Model
-	Code              string            `gorm:"uniqueIndex;not null"`
-	WorkItem          string            `gorm:"not null"`
-	Unit              string            `gorm:"not null"`
-	OverheadProfitPct float64           `gorm:"type:numeric(6,2);not null;default:10.00"`
-	TotalLabor        int64             `gorm:"not null;default:0"`
-	TotalMaterial     int64             `gorm:"not null;default:0"`
-	TotalEquipment    int64             `gorm:"not null;default:0"`
-	TotalCost         int64             `gorm:"not null;default:0"`
-	UnitPriceOfWork   int64             `gorm:"not null;default:0"`
-	Status            domain.AhspStatus `gorm:"type:text;default:'draft'"`
-	Note              string            `gorm:"not null;default:''"`
+	Code              string  `gorm:"uniqueIndex;not null"`
+	WorkItem          string  `gorm:"not null"`
+	Unit              string  `gorm:"not null"`
+	OverheadProfitPct float64 `gorm:"type:numeric(6,2);not null;default:10.00"`
+	TotalLabor        int64   `gorm:"not null;default:0"`
+	TotalMaterial     int64   `gorm:"not null;default:0"`
+	TotalEquipment    int64   `gorm:"not null;default:0"`
+	TotalCost         int64   `gorm:"not null;default:0"`
+	UnitPriceOfWork   int64   `gorm:"not null;default:0"`
+	Note              string  `gorm:"not null;default:''"`
 
 	Items []AhspItem `gorm:"foreignKey:AhspID"`
 }
@@ -44,7 +43,6 @@ func (a *Ahsp) ToDomain() *domain.Ahsp {
 		TotalEquipment:    a.TotalEquipment,
 		TotalCost:         a.TotalCost,
 		UnitPriceOfWork:   a.UnitPriceOfWork,
-		Status:            a.Status,
 		Note:              a.Note,
 	}
 
@@ -72,7 +70,6 @@ func FromAhspDomain(d *domain.Ahsp) *Ahsp {
 		TotalEquipment:    d.TotalEquipment,
 		TotalCost:         d.TotalCost,
 		UnitPriceOfWork:   d.UnitPriceOfWork,
-		Status:            d.Status,
 		Note:              d.Note,
 	}
 	a.ID = d.ID
@@ -149,4 +146,3 @@ func FromAhspItemDomain(d *domain.AhspItem) *AhspItem {
 	item.UpdatedAt = d.UpdatedAt
 	return item
 }
-

@@ -129,7 +129,7 @@ func strPtr(s string) *string {
 
 func createTestAhsp(t *testing.T, db *gorm.DB, code string) domain.Ahsp {
 	t.Helper()
-	a := domain.Ahsp{Code: code, WorkItem: "Galian", Unit: "m3", Status: domain.AhspStatusDraft}
+	a := domain.Ahsp{Code: code, WorkItem: "Galian", Unit: "m3"}
 	if err := NewRepository().Create(db, &a); err != nil {
 		t.Fatalf("create ahsp: %v", err)
 	}

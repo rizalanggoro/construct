@@ -9,7 +9,6 @@ export type AhspDto = {
     id: string;
     note: string;
     overhead_profit_pct: string;
-    status: string;
     total_cost: string;
     total_equipment: string;
     total_labor: string;
@@ -25,7 +24,6 @@ export type AhspDetailDto = {
     items: Array<AhspItemDto>;
     note: string;
     overhead_profit_pct: string;
-    status: string;
     total_cost: string;
     total_equipment: string;
     total_labor: string;
@@ -69,7 +67,6 @@ export type CreateAhspInput = {
     items: Array<CreateAhspItemInput>;
     note: string;
     overhead_profit_pct: string;
-    status: string;
     unit: string;
     work_item: string;
 };

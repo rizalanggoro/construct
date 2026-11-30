@@ -108,11 +108,6 @@ func calculateAndBuild(input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, 
 	overheadCostE := roundHalfUp((overheadPct / 100.0) * float64(totalCostD))
 	unitPriceOfWorkF := totalCostD + overheadCostE
 
-	status := domain.AhspStatusDraft
-	if input.Status == "final" {
-		status = domain.AhspStatusFinal
-	}
-
 	ahsp := &domain.Ahsp{
 		Code:              code,
 		WorkItem:          input.WorkItem,
@@ -123,7 +118,6 @@ func calculateAndBuild(input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, 
 		TotalEquipment:    totalEquipment,
 		TotalCost:         totalCostD,
 		UnitPriceOfWork:   unitPriceOfWorkF,
-		Status:            status,
 		Note:              input.Note,
 	}
 

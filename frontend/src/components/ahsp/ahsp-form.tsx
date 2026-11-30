@@ -22,14 +22,6 @@ import {
   EmptyDescription,
   EmptyContent,
 } from '@/components/ui/empty'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { formatRupiah } from '@/lib/utils'
 import { useAuth } from '@/stores'
@@ -50,11 +42,6 @@ import {
 type LocalItem = CreateAhspItemInput & { id: string }
 type Category = 'LABOR' | 'MATERIALS' | 'EQUIPMENT'
 
-const statusOptions: { label: string; value: 'draft' | 'final' }[] = [
-  { label: 'Draf', value: 'draft' },
-  { label: 'Final / Disetujui', value: 'final' },
-]
-
 type AhspFormProps = {
   id?: string
 }
@@ -65,7 +52,6 @@ const formSchema = z.object({
   unit: z.string().trim().min(1, 'Satuan wajib diisi.'),
   overhead_profit_pct: z.string(),
   note: z.string(),
-  status: z.enum(['draft', 'final']),
 })
 
 type FormValues = z.infer<typeof formSchema>
@@ -106,7 +92,6 @@ function AhspFormContent({ id, initialData }: { id?: string; initialData?: AhspD
       unit: initialData?.unit || '',
       overhead_profit_pct: initialData?.overhead_profit_pct || '10.00',
       note: initialData?.note || '',
-      status: (initialData?.status as FormValues['status']) || 'draft',
     },
   })
   const {
@@ -208,7 +193,6 @@ function AhspFormContent({ id, initialData }: { id?: string; initialData?: AhspD
         work_item: values.work_item.trim(),
         unit: values.unit.trim(),
         overhead_profit_pct: values.overhead_profit_pct,
-        status: values.status,
         note: values.note.trim(),
         items: items.map((it, idx) => ({
           unit_price_id: it.unit_price_id || undefined,
@@ -357,40 +341,6 @@ function AhspFormContent({ id, initialData }: { id?: string; initialData?: AhspD
                       placeholder="Catatan metode kerja, spesifikasi standar, atau referensi SNI..."
                       rows={2}
                     />
-                    {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
-                    )}
-                  </Field>
-                )}
-              />
-
-              <Controller
-                name="status"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="ahsp-status">Status</FieldLabel>
-                    <Select
-                      name={field.name}
-                      items={statusOptions}
-                      value={field.value}
-                      onValueChange={(value) => {
-                        if (value) field.onChange(value)
-                      }}
-                    >
-                      <SelectTrigger id="ahsp-status" aria-invalid={fieldState.invalid}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {statusOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
                     {fieldState.invalid && (
                       <FieldError errors={[fieldState.error]} />
                     )}
