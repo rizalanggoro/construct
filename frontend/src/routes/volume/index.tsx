@@ -41,7 +41,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DeleteVolumeDialog, VolumeDetailDialog } from "@/components/volume";
+import {
+  DeleteVolumeDialog,
+  UpsertVolumeDialog,
+  VolumeDetailDialog,
+} from "@/components/volume";
 import { cn, formatDecimal } from "@/lib/utils";
 import { renderDimensions } from "@/lib/volume";
 import { useActiveProject, useAuth } from "@/stores";
@@ -76,6 +80,7 @@ function VolumePage() {
   const storedProject = useActiveProject();
 
   const [keywordInput, setKeywordInput] = useState(keyword ?? "");
+  const [isUpsertOpen, setIsUpsertOpen] = useState(false);
   const [deletingRow, setDeletingRow] = useState<VolumeRowDto | null>(null);
   const [detailRow, setDetailRow] = useState<VolumeRowDto | null>(null);
 
@@ -123,10 +128,7 @@ function VolumePage() {
       alert("Pilih proyek terlebih dahulu.");
       return;
     }
-    navigate({
-      to: "/volume/new",
-      search: { projectId: activeProjectId },
-    });
+    setIsUpsertOpen(true);
   };
 
   const handleUpdateGroup = async (id: string, nextGroup: string) => {
@@ -442,6 +444,11 @@ function VolumePage() {
           if (!open) setDetailRow(null);
         }}
         groupLabel={detailRow ? groupLabel(detailRow.group || "-") : undefined}
+      />
+
+      <UpsertVolumeDialog
+        open={isUpsertOpen}
+        onOpenChange={setIsUpsertOpen}
       />
 
       <DeleteVolumeDialog

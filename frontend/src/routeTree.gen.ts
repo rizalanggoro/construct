@@ -23,7 +23,6 @@ import { Route as VolumeIndexRouteImport } from './routes/volume/index'
 import { Route as AhspIdIndexRouteImport } from './routes/ahsp/$id/index'
 import { Route as AhspNewIndexRouteImport } from './routes/ahsp/new/index'
 import { Route as UnitPricesCategoriesIndexRouteImport } from './routes/unit-prices/categories/index'
-import { Route as VolumeNewIndexRouteImport } from './routes/volume/new/index'
 import { Route as AhspIdEditIndexRouteImport } from './routes/ahsp/$id/edit/index'
 
 const IndexRoute = IndexRouteImport.update({
@@ -97,11 +96,6 @@ const UnitPricesCategoriesIndexRoute =
     path: '/unit-prices/categories/',
     getParentRoute: () => rootRouteImport,
   } as any)
-const VolumeNewIndexRoute = VolumeNewIndexRouteImport.update({
-  id: '/volume/new/',
-  path: '/volume/new/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AhspIdEditIndexRoute = AhspIdEditIndexRouteImport.update({
   id: '/ahsp/$id/edit/',
   path: '/ahsp/$id/edit/',
@@ -123,7 +117,6 @@ export interface FileRoutesByFullPath {
   '/ahsp/$id/': typeof AhspIdIndexRoute
   '/ahsp/new/': typeof AhspNewIndexRoute
   '/unit-prices/categories/': typeof UnitPricesCategoriesIndexRoute
-  '/volume/new/': typeof VolumeNewIndexRoute
   '/ahsp/$id/edit/': typeof AhspIdEditIndexRoute
 }
 export interface FileRoutesByTo {
@@ -141,7 +134,6 @@ export interface FileRoutesByTo {
   '/ahsp/$id': typeof AhspIdIndexRoute
   '/ahsp/new': typeof AhspNewIndexRoute
   '/unit-prices/categories': typeof UnitPricesCategoriesIndexRoute
-  '/volume/new': typeof VolumeNewIndexRoute
   '/ahsp/$id/edit': typeof AhspIdEditIndexRoute
 }
 export interface FileRoutesById {
@@ -160,7 +152,6 @@ export interface FileRoutesById {
   '/ahsp/$id/': typeof AhspIdIndexRoute
   '/ahsp/new/': typeof AhspNewIndexRoute
   '/unit-prices/categories/': typeof UnitPricesCategoriesIndexRoute
-  '/volume/new/': typeof VolumeNewIndexRoute
   '/ahsp/$id/edit/': typeof AhspIdEditIndexRoute
 }
 export interface FileRouteTypes {
@@ -180,7 +171,6 @@ export interface FileRouteTypes {
     | '/ahsp/$id/'
     | '/ahsp/new/'
     | '/unit-prices/categories/'
-    | '/volume/new/'
     | '/ahsp/$id/edit/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -198,7 +188,6 @@ export interface FileRouteTypes {
     | '/ahsp/$id'
     | '/ahsp/new'
     | '/unit-prices/categories'
-    | '/volume/new'
     | '/ahsp/$id/edit'
   id:
     | '__root__'
@@ -216,7 +205,6 @@ export interface FileRouteTypes {
     | '/ahsp/$id/'
     | '/ahsp/new/'
     | '/unit-prices/categories/'
-    | '/volume/new/'
     | '/ahsp/$id/edit/'
   fileRoutesById: FileRoutesById
 }
@@ -235,7 +223,6 @@ export interface RootRouteChildren {
   AhspIdIndexRoute: typeof AhspIdIndexRoute
   AhspNewIndexRoute: typeof AhspNewIndexRoute
   UnitPricesCategoriesIndexRoute: typeof UnitPricesCategoriesIndexRoute
-  VolumeNewIndexRoute: typeof VolumeNewIndexRoute
   AhspIdEditIndexRoute: typeof AhspIdEditIndexRoute
 }
 
@@ -339,13 +326,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnitPricesCategoriesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/volume/new/': {
-      id: '/volume/new/'
-      path: '/volume/new'
-      fullPath: '/volume/new/'
-      preLoaderRoute: typeof VolumeNewIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/ahsp/$id/edit/': {
       id: '/ahsp/$id/edit/'
       path: '/ahsp/$id/edit'
@@ -371,7 +351,6 @@ const rootRouteChildren: RootRouteChildren = {
   AhspIdIndexRoute: AhspIdIndexRoute,
   AhspNewIndexRoute: AhspNewIndexRoute,
   UnitPricesCategoriesIndexRoute: UnitPricesCategoriesIndexRoute,
-  VolumeNewIndexRoute: VolumeNewIndexRoute,
   AhspIdEditIndexRoute: AhspIdEditIndexRoute,
 }
 export const routeTree = rootRouteImport
