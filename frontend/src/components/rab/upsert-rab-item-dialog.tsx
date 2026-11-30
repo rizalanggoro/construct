@@ -1,8 +1,10 @@
+import type { RabItemDto } from "@/api";
 import {
   createRabItemMutation,
   listAhspsOptions,
-  listProjectsOptions,
+  listGroupsOptions,
   listVolumesOptions,
+  updateRabItemMutation,
 } from "@/api/@tanstack/react-query.gen";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -34,43 +36,56 @@ import {
   ItemDescription,
   ItemTitle,
 } from "@/components/ui/item";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { formatRupiah } from "@/lib/utils";
+import { useActiveProject } from "@/stores";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
-export interface AddRabItemDialogProps {
+export interface UpsertRabItemDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  projectId: string;
+  /** Baris RAB yang diedit. Tanpa ini, dialog ber-mode tambah. */
+  item?: RabItemDto;
 }
 
 const formSchema = z.object({
-  project_id: z.string().min(1, "Proyek wajib dipilih."),
+  group: z.string().min(1, "Grup pekerjaan wajib dipilih."),
   ahsp_id: z.string().min(1, "AHSP wajib dipilih."),
   volume_id: z.string().min(1, "Volume take-off wajib dipilih."),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
-export function AddRabItemDialog({
+const emptyValues: FormValues = { group: "", ahsp_id: "", volume_id: "" };
+
+export function UpsertRabItemDialog({
   open,
   onOpenChange,
-  projectId,
-}: AddRabItemDialogProps) {
+  item,
+}: UpsertRabItemDialogProps) {
   const queryClient = useQueryClient();
+  const activeProjectId = useActiveProject()?.id || "";
+  const isEdit = Boolean(item);
 
-  const { data: projectsData } = useQuery({
-    ...listProjectsOptions({ query: { page_size: 100 } }),
+  const { data: groups = [] } = useQuery({
+    ...listGroupsOptions(),
     enabled: open,
   });
-  const projects = projectsData?.data ?? [];
-  const projectItems = projects.map((p) => ({
-    value: String(p.id),
-    label: `${p.name}${p.section ? ` (${p.section})` : ""}`,
+  const groupItems = groups.map((g) => ({
+    value: g.code,
+    label: `${g.code} — ${g.name}`,
   }));
 
   const { data: ahspData } = useQuery({
@@ -84,49 +99,62 @@ export function AddRabItemDialog({
     description: `${a.code} · ${a.unit} · ${formatRupiah(Number(a.unit_price_of_work))}`,
   }));
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      project_id: projectId,
-      ahsp_id: "",
-      volume_id: "",
-    },
-  });
-
-  const {
-    control,
-    handleSubmit,
-    reset,
-    setValue,
-    setError,
-    formState: { errors, isSubmitting },
-  } = form;
-
-  const selectedProjectId = useWatch({ control, name: "project_id" });
-
   const { data: volumeRows = [] } = useQuery({
-    ...listVolumesOptions({ path: { id: selectedProjectId } }),
-    enabled: open && !!selectedProjectId,
+    ...listVolumesOptions({ path: { id: activeProjectId } }),
+    enabled: open && !!activeProjectId,
   });
   const volumeItems = volumeRows.map((v) => ({
     value: v.id,
     label: `${v.work_item} — ${v.total_quantity} ${v.unit}`,
   }));
 
-  useEffect(() => {
-    if (open) {
-      reset({ project_id: projectId, ahsp_id: "", volume_id: "" });
-    }
-  }, [open, projectId, reset]);
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    getValues,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: emptyValues,
+  });
 
   useEffect(() => {
-    setValue("volume_id", "");
-  }, [selectedProjectId, setValue]);
+    if (open) reset(item ? { ...emptyValues, group: item.group } : emptyValues);
+  }, [open, item, reset]);
+
+  // Saat edit, data katalog baru tersedia setelah query selesai — cocokkan
+  // baris RAB ke AHSP (work_item + unit) dan volume (boq_item_id).
+  useEffect(() => {
+    if (!open || !item) return;
+    const values = getValues();
+    if (!values.ahsp_id) {
+      const ahsp =
+        ahsps.find(
+          (a) => a.work_item === item.work_item && a.unit === item.unit,
+        ) ?? ahsps.find((a) => a.work_item === item.work_item);
+      if (ahsp) setValue("ahsp_id", ahsp.id);
+    }
+    if (!values.volume_id) {
+      const volume =
+        volumeRows.find((v) => v.boq_item_id === item.boq_item_id) ??
+        volumeRows.find((v) => v.work_item === item.work_item);
+      if (volume) setValue("volume_id", volume.id);
+    }
+  }, [open, item, ahsps, volumeRows, getValues, setValue]);
 
   const createMut = useMutation(createRabItemMutation());
-  const isPending = isSubmitting || createMut.isPending;
+  const updateMut = useMutation(updateRabItemMutation());
+  const isPending = isSubmitting || createMut.isPending || updateMut.isPending;
 
   const onSubmit = async (values: FormValues) => {
+    if (!activeProjectId) {
+      setError("root", { message: "Pilih proyek aktif terlebih dahulu." });
+      return;
+    }
+
     const ahsp = ahsps.find((a) => a.id === values.ahsp_id);
     const volumeRow = volumeRows.find((v) => v.id === values.volume_id);
     if (!ahsp || !volumeRow) {
@@ -134,23 +162,30 @@ export function AddRabItemDialog({
       return;
     }
 
+    const body = {
+      group: values.group || undefined,
+      work_item: ahsp.work_item,
+      unit: ahsp.unit,
+      unit_price: ahsp.unit_price_of_work,
+      volume: volumeRow.total_quantity,
+    };
+
     try {
-      await createMut.mutateAsync({
-        path: { id: values.project_id },
-        body: {
-          boq_item_id: volumeRow.boq_item_id,
-          group: volumeRow.group,
-          work_item: ahsp.work_item,
-          unit: ahsp.unit,
-          unit_price: ahsp.unit_price_of_work,
-          volume: volumeRow.total_quantity,
-        },
-      });
+      if (item) {
+        await updateMut.mutateAsync({ path: { id: item.id }, body });
+      } else {
+        await createMut.mutateAsync({
+          path: { id: activeProjectId },
+          body: { ...body, boq_item_id: volumeRow.boq_item_id },
+        });
+      }
       await queryClient.invalidateQueries();
       onOpenChange(false);
     } catch (err: any) {
       setError("root", {
-        message: err?.message || "Gagal menambahkan baris RAB.",
+        message:
+          err?.message ||
+          (item ? "Gagal mengubah baris RAB." : "Gagal menambahkan baris RAB."),
       });
     }
   };
@@ -161,9 +196,13 @@ export function AddRabItemDialog({
         {open && (
           <>
             <DialogHeader>
-              <DialogTitle>Tambah Item RAB</DialogTitle>
+              <DialogTitle>
+                {isEdit ? "Ubah Item RAB" : "Tambah Item RAB"}
+              </DialogTitle>
               <DialogDescription>
-                Tambahkan baris rencana anggaran biaya proyek.
+                {isEdit
+                  ? "Ubah grup, AHSP, dan volume take-off baris RAB."
+                  : "Tambahkan baris rencana anggaran biaya proyek."}
               </DialogDescription>
             </DialogHeader>
 
@@ -177,36 +216,33 @@ export function AddRabItemDialog({
               <form id="rab-item-form" onSubmit={handleSubmit(onSubmit)}>
                 <FieldGroup>
                   <Controller
-                    name="project_id"
+                    name="group"
                     control={control}
                     render={({ field, fieldState }) => (
                       <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor="rab-project">Proyek</FieldLabel>
-                        <Combobox
-                          value={field.value || null}
-                          onValueChange={(value) =>
-                            field.onChange(value ?? "")
-                          }
+                        <FieldLabel htmlFor="rab-group">
+                          Grup Pekerjaan
+                        </FieldLabel>
+                        <Select
+                          items={groupItems}
+                          value={field.value}
+                          onValueChange={(val) => {
+                            if (val) field.onChange(val);
+                          }}
                         >
-                          <ComboboxInput
-                            id="rab-project"
-                            className="w-full"
-                            placeholder="Cari proyek..."
-                            aria-invalid={fieldState.invalid}
-                          />
-                          <ComboboxContent>
-                            <ComboboxEmpty>
-                              Proyek tidak ditemukan
-                            </ComboboxEmpty>
-                            <ComboboxList>
-                              {projectItems.map((p) => (
-                                <ComboboxItem key={p.value} value={p.value}>
-                                  {p.label}
-                                </ComboboxItem>
+                          <SelectTrigger id="rab-group">
+                            <SelectValue placeholder="-- Pilih Grup --" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {groupItems.map((g) => (
+                                <SelectItem key={g.value} value={g.value}>
+                                  {g.label}
+                                </SelectItem>
                               ))}
-                            </ComboboxList>
-                          </ComboboxContent>
-                        </Combobox>
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
                         {fieldState.invalid && (
                           <FieldError errors={[fieldState.error]} />
                         )}
@@ -222,9 +258,7 @@ export function AddRabItemDialog({
                         <FieldLabel htmlFor="rab-ahsp">AHSP</FieldLabel>
                         <Combobox
                           value={field.value || null}
-                          onValueChange={(value) =>
-                            field.onChange(value ?? "")
-                          }
+                          onValueChange={(value) => field.onChange(value ?? "")}
                         >
                           <ComboboxInput
                             id="rab-ahsp"
@@ -233,9 +267,7 @@ export function AddRabItemDialog({
                             aria-invalid={fieldState.invalid}
                           />
                           <ComboboxContent>
-                            <ComboboxEmpty>
-                              AHSP tidak ditemukan
-                            </ComboboxEmpty>
+                            <ComboboxEmpty>AHSP tidak ditemukan</ComboboxEmpty>
                             <ComboboxList>
                               {ahspItems.map((a) => (
                                 <ComboboxItem
@@ -271,9 +303,7 @@ export function AddRabItemDialog({
                         </FieldLabel>
                         <Combobox
                           value={field.value || null}
-                          onValueChange={(value) =>
-                            field.onChange(value ?? "")
-                          }
+                          onValueChange={(value) => field.onChange(value ?? "")}
                         >
                           <ComboboxInput
                             id="rab-volume"
@@ -311,13 +341,9 @@ export function AddRabItemDialog({
                 >
                   Batal
                 </Button>
-                <Button
-                  type="submit"
-                  form="rab-item-form"
-                  disabled={isPending}
-                >
+                <Button type="submit" form="rab-item-form" disabled={isPending}>
                   {isPending && <Spinner data-icon="inline-start" />}
-                  Simpan Item
+                  {isEdit ? "Simpan Perubahan" : "Simpan Item"}
                 </Button>
               </DialogFooter>
             </div>

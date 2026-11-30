@@ -1,10 +1,11 @@
+import type { RabItemDto } from "@/api";
 import {
   deleteRabItemMutation,
   getProjectRabOptions,
   listGroupsOptions,
   updateRabItemMutation,
 } from "@/api/@tanstack/react-query.gen";
-import { AddRabItemDialog } from "@/components/rab";
+import { UpsertRabItemDialog } from "@/components/rab";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,6 +52,7 @@ import {
   EllipsisVertical,
   FileSpreadsheet,
   FileText,
+  Pencil,
   Plus,
   Search,
   Tags,
@@ -76,6 +78,7 @@ function RabPage() {
   const activeProject = useActiveProject();
 
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<RabItemDto | null>(null);
 
   const { data: groups = [] } = useQuery({
     ...listGroupsOptions(),
@@ -103,6 +106,16 @@ function RabPage() {
       alert("Pilih proyek terlebih dahulu.");
       return;
     }
+    setEditingItem(null);
+    setIsAddOpen(true);
+  };
+
+  const handleOpenEdit = (item: RabItemDto) => {
+    if (!user) {
+      openLoginModal();
+      return;
+    }
+    setEditingItem(item);
     setIsAddOpen(true);
   };
 
@@ -342,6 +355,12 @@ function RabPage() {
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
                                       <DropdownMenuGroup>
+                                        <DropdownMenuItem
+                                          onClick={() => handleOpenEdit(item)}
+                                        >
+                                          <Pencil />
+                                          <span>Ubah</span>
+                                        </DropdownMenuItem>
                                         <DropdownMenuSub>
                                           <DropdownMenuSubTrigger>
                                             <Tags />
@@ -443,10 +462,13 @@ function RabPage() {
         </Card>
       )}
 
-      <AddRabItemDialog
+      <UpsertRabItemDialog
         open={isAddOpen}
-        onOpenChange={setIsAddOpen}
-        projectId={activeProjectId}
+        onOpenChange={(v) => {
+          setIsAddOpen(v);
+          if (!v) setEditingItem(null);
+        }}
+        item={editingItem ?? undefined}
       />
     </div>
   );

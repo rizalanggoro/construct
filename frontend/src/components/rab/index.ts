@@ -1,1 +1,1 @@
-export * from "./add-rab-item-dialog";
+export * from "./upsert-rab-item-dialog";
