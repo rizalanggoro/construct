@@ -15,6 +15,7 @@ import (
 type Repository interface {
 	crud.Repository[domain.UnitPrice, FindOptions, ListOptions]
 
+	Count(db *gorm.DB, opts ListOptions) (int64, error)
 	CountAhspUsage(db *gorm.DB, id uint) (int64, error)
 }
 
@@ -63,13 +64,17 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.UnitPrice, err
 	return m.ToDomain(), nil
 }
 
-// ListOptions filters unit prices by keyword and category code.
+// ListOptions filters unit prices by keyword and category code. When Paginate
+// is false, List returns every matching row; Count ignores pagination fields.
 type ListOptions struct {
 	Keyword  string
 	Category string
+	Paginate bool
+	Page     int
+	PerPage  int
 }
 
-func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.UnitPrice, error) {
+func (r *repository) listQuery(db *gorm.DB, opts ListOptions) *gorm.DB {
 	query := db.Model(&model.UnitPrice{})
 	if opts.Keyword != "" {
 		like := "%" + strings.ToLower(opts.Keyword) + "%"
@@ -78,9 +83,17 @@ func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.UnitPrice, er
 	if opts.Category != "" {
 		query = query.Where("category = ?", opts.Category)
 	}
+	return query
+}
+
+func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.UnitPrice, error) {
+	query := r.listQuery(db, opts).Order("category ASC, code ASC")
+	if opts.Paginate {
+		query = query.Offset((opts.Page - 1) * opts.PerPage).Limit(opts.PerPage)
+	}
 
 	var models []model.UnitPrice
-	if err := query.Order("category ASC, code ASC").Find(&models).Error; err != nil {
+	if err := query.Find(&models).Error; err != nil {
 		return nil, err
 	}
 	items := make([]domain.UnitPrice, len(models))
@@ -88,6 +101,14 @@ func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.UnitPrice, er
 		items[i] = *models[i].ToDomain()
 	}
 	return items, nil
+}
+
+func (r *repository) Count(db *gorm.DB, opts ListOptions) (int64, error) {
+	var total int64
+	if err := r.listQuery(db, opts).Count(&total).Error; err != nil {
+		return 0, err
+	}
+	return total, nil
 }
 
 func (r *repository) Create(db *gorm.DB, u *domain.UnitPrice) error {

@@ -10,12 +10,14 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/feature/unitpricecategory"
 )
 
 type mockUnitPriceRepo struct {
 	listFn           func(opts ListOptions) ([]domain.UnitPrice, error)
+	countFn          func(opts ListOptions) (int64, error)
 	findFn           func(opts FindOptions) (*domain.UnitPrice, error)
 	countAhspUsageFn func(id uint) (int64, error)
 	createFn         func(u *domain.UnitPrice) error
@@ -28,6 +30,13 @@ func (m *mockUnitPriceRepo) List(db *gorm.DB, opts ListOptions) ([]domain.UnitPr
 		return m.listFn(opts)
 	}
 	return nil, nil
+}
+
+func (m *mockUnitPriceRepo) Count(db *gorm.DB, opts ListOptions) (int64, error) {
+	if m.countFn != nil {
+		return m.countFn(opts)
+	}
+	return 0, nil
 }
 
 func (m *mockUnitPriceRepo) Find(db *gorm.DB, opts FindOptions) (*domain.UnitPrice, error) {
@@ -96,11 +105,19 @@ func TestUnitPriceService(t *testing.T) {
 					{ID: 1, Code: "UP-01", Category: domain.CategoryLabor, WorkItem: "Tukang", Unit: "OH", UnitPrice: 100000},
 				}, nil
 			},
+			countFn: func(opts ListOptions) (int64, error) {
+				return 42, nil
+			},
 		}
 		svc := NewService(nil, repo, newMockCategoryRepo())
-		list, err := svc.List(ListParams{Keyword: "", Category: ""})
-		if err != nil || len(list) != 1 || list[0].Code != "UP-01" {
-			t.Fatalf("unexpected list: %v, list: %+v", err, list)
+		res, err := svc.List(ListParams{
+			Keyword:    "",
+			Category:   "",
+			Pagination: &crud.PaginationParams{Page: 2, PageSize: 10},
+		})
+		if err != nil || len(res.Data) != 1 || res.Data[0].Code != "UP-01" ||
+			res.Total != 42 || res.Page != 2 || res.PageSize != 10 {
+			t.Fatalf("unexpected list: %v, res: %+v", err, res)
 		}
 	})
 

@@ -45,12 +45,13 @@ export function UnitPricePickerDialog({
   const [search, setSearch] = useState('')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
-  const { data: allUnitPrices = [], isLoading } = useQuery({
+  const { data, isLoading } = useQuery({
     ...listUnitPricesOptions({
       query: { category, q: search.trim() || undefined },
     }),
     enabled: open,
   })
+  const allUnitPrices = data?.data ?? []
 
   const meta = categoryMeta[category] || {
     title: 'Pilih Harga Satuan',

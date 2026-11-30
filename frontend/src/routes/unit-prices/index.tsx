@@ -1,56 +1,101 @@
 import {
-  deleteUnitPriceMutation,
   listUnitPriceCategoriesOptions,
   listUnitPricesOptions,
 } from "@/api/@tanstack/react-query.gen";
 import type { UnitPriceDto } from "@/api/types.gen";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
 import {
-  UnitPriceTable,
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DeleteUnitPriceDialog,
   UpsertUnitPriceDialog,
 } from "@/components/unit-prices";
 import { ALL_UNIT_PRICE_CATEGORY } from "@/components/unit-prices/constants";
+import { cn, formatRupiah } from "@/lib/utils";
 import { useAuth } from "@/stores";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Filter, Plus, Search } from "lucide-react";
-import { useState } from "react";
+import {
+  EllipsisVertical,
+  Filter,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { Fragment, useState } from "react";
+import { z } from "zod";
+
+const unitPriceSearchSchema = z.object({
+  q: z.string().optional(),
+  category: z.string().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+});
 
 export const Route = createFileRoute("/unit-prices/")({
   component: UnitPricesPage,
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { q?: string; category?: string } => ({
-    q: (search.q as string) || undefined,
-    category: (search.category as string) || undefined,
-  }),
+  validateSearch: unitPriceSearchSchema,
 });
 
 function UnitPricesPage() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const { q, category } = Route.useSearch();
+  const { q, category, page } = Route.useSearch();
   const { isAdmin, user, openLoginModal } = useAuth();
 
   const currentCategory = category || ALL_UNIT_PRICE_CATEGORY;
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<UnitPriceDto | null>(null);
+  const [deletingItem, setDeletingItem] = useState<UnitPriceDto | null>(null);
+  const [detailItem, setDetailItem] = useState<UnitPriceDto | null>(null);
 
-  const { data: items = [], isLoading } = useQuery({
+  const { data, isLoading } = useQuery({
     ...listUnitPricesOptions({
       query: {
         q: q || undefined,
@@ -58,6 +103,8 @@ function UnitPricesPage() {
           currentCategory === ALL_UNIT_PRICE_CATEGORY
             ? undefined
             : currentCategory,
+        page,
+        page_size: 25,
       },
     }),
   });
@@ -68,7 +115,26 @@ function UnitPricesPage() {
     ...categories.map((c) => c.code),
   ];
 
-  const deleteMut = useMutation(deleteUnitPriceMutation());
+  const items = data?.data ?? [];
+  const pageSize = data?.page_size ?? 25;
+  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize));
+  const visiblePages = Array.from(
+    { length: totalPages },
+    (_, i) => i + 1,
+  ).filter(
+    (value) =>
+      totalPages <= 7 ||
+      value === 1 ||
+      value === totalPages ||
+      Math.abs(value - page) <= 1,
+  );
+
+  const goToPage = (nextPage: number) => {
+    navigate({
+      search: ((prev: any) => ({ ...prev, page: nextPage })) as any,
+      replace: true,
+    });
+  };
 
   const handleOpenAdd = () => {
     if (!user) {
@@ -86,19 +152,6 @@ function UnitPricesPage() {
     }
     setEditingItem(item);
     setIsDialogOpen(true);
-  };
-
-  const handleDelete = async (item: UnitPriceDto) => {
-    if (!confirm(`Hapus harga satuan ${item.code}?`)) return;
-    try {
-      await deleteMut.mutateAsync({ path: { id: item.id } });
-      await queryClient.invalidateQueries();
-    } catch (err: any) {
-      alert(
-        err?.message ||
-          "Gagal menghapus: Item mungkin sedang digunakan pada AHSP.",
-      );
-    }
   };
 
   return (
@@ -121,6 +174,7 @@ function UnitPricesPage() {
                     search: ((prev: any) => ({
                       ...prev,
                       q: e.target.value || undefined,
+                      page: 1,
                     })) as any,
                     replace: true,
                   })
@@ -145,6 +199,7 @@ function UnitPricesPage() {
                           ...prev,
                           category:
                             val === ALL_UNIT_PRICE_CATEGORY ? undefined : val,
+                          page: 1,
                         })) as any,
                         replace: true,
                       })
@@ -169,14 +224,241 @@ function UnitPricesPage() {
         </div>
       </div>
 
-      <UnitPriceTable
-        items={items}
-        isLoading={isLoading}
-        isAdmin={isAdmin}
-        search={q || ""}
-        onEdit={handleOpenEdit}
-        onDelete={handleDelete}
-      />
+      {isLoading ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <Skeleton className="h-5 w-48" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+          </CardContent>
+        </Card>
+      ) : items.length === 0 ? (
+        <Card>
+          <CardContent>
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>Tidak ada harga satuan</EmptyTitle>
+                <EmptyDescription>
+                  {q
+                    ? `Tidak ada item yang cocok dengan "${q}".`
+                    : "Mulai tambahkan daftar harga satuan baru."}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="min-w-full gap-0 py-0">
+          <CardContent className="px-0">
+            <div className="overflow-x-auto">
+              <div className="w-full">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-12 pl-(--card-spacing)">
+                        No
+                      </TableHead>
+                      <TableHead>Kode</TableHead>
+                      <TableHead>Kategori</TableHead>
+                      <TableHead>Item Pekerjaan</TableHead>
+                      <TableHead>Satuan</TableHead>
+                      <TableHead
+                        className={cn(
+                          "text-right",
+                          !isAdmin && "pr-(--card-spacing)",
+                        )}
+                      >
+                        Harga Satuan
+                      </TableHead>
+                      {isAdmin && (
+                        <TableHead className="w-14 px-1 pr-(--card-spacing)">
+                          Aksi
+                        </TableHead>
+                      )}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {items.map((item, idx) => (
+                      <TableRow
+                        key={item.id}
+                        className="cursor-pointer"
+                        onClick={() => setDetailItem(item)}
+                      >
+                        <TableCell className="w-12 pl-(--card-spacing)">
+                          {(page - 1) * pageSize + idx + 1}
+                        </TableCell>
+                        <TableCell>{item.code}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{item.category}</Badge>
+                        </TableCell>
+                        <TableCell>{item.work_item}</TableCell>
+                        <TableCell>{item.unit}</TableCell>
+                        <TableCell
+                          className={cn(
+                            "text-right",
+                            !isAdmin && "pr-(--card-spacing)",
+                          )}
+                        >
+                          {formatRupiah(item.unit_price)}
+                        </TableCell>
+                        {isAdmin && (
+                          <TableCell
+                            className="w-14 px-1 pr-(--card-spacing)"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={<Button variant="ghost" size="icon" />}
+                              >
+                                <EllipsisVertical />
+                                <span className="sr-only">Aksi</span>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuGroup>
+                                  <DropdownMenuItem
+                                    onClick={() => handleOpenEdit(item)}
+                                  >
+                                    <Pencil />
+                                    <span>Ubah</span>
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    variant="destructive"
+                                    onClick={() => setDeletingItem(item)}
+                                  >
+                                    <Trash2 />
+                                    <span>Hapus</span>
+                                  </DropdownMenuItem>
+                                </DropdownMenuGroup>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Dialog
+        open={Boolean(detailItem)}
+        onOpenChange={(open) => {
+          if (!open) setDetailItem(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {detailItem?.work_item || "Detail Harga Satuan"}
+            </DialogTitle>
+            <DialogDescription>
+              Kode {detailItem?.code || "-"} · Kategori{" "}
+              {detailItem?.category || "-"}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex flex-col divide-y divide-border/60 rounded-lg border bg-muted/20 text-sm">
+            <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+              <span className="text-muted-foreground">Kode</span>
+              <span className="font-medium text-foreground">
+                {detailItem?.code || "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+              <span className="text-muted-foreground">Kategori</span>
+              <Badge variant="outline">{detailItem?.category || "-"}</Badge>
+            </div>
+            <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+              <span className="text-muted-foreground">Item Pekerjaan</span>
+              <span className="text-foreground">
+                {detailItem?.work_item || "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+              <span className="text-muted-foreground">Satuan</span>
+              <span className="text-foreground">{detailItem?.unit || "-"}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+              <span className="text-muted-foreground">Harga Satuan</span>
+              <span className="font-semibold text-foreground">
+                {formatRupiah(detailItem?.unit_price)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+              <span className="text-muted-foreground">Catatan</span>
+              <span className="text-foreground">{detailItem?.note || "-"}</span>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDetailItem(null)}
+            >
+              Tutup
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Pagination className="justify-end">
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              href="#"
+              aria-disabled={page <= 1}
+              className={
+                page <= 1 ? "pointer-events-none opacity-50" : undefined
+              }
+              onClick={(e) => {
+                e.preventDefault();
+                goToPage(Math.max(1, page - 1));
+              }}
+            />
+          </PaginationItem>
+          {visiblePages.map((value, idx) => (
+            <Fragment key={value}>
+              {idx > 0 && value - visiblePages[idx - 1] > 1 && (
+                <PaginationItem>
+                  <PaginationEllipsis />
+                </PaginationItem>
+              )}
+              <PaginationItem>
+                <PaginationLink
+                  href="#"
+                  isActive={value === page}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    goToPage(value);
+                  }}
+                >
+                  {value}
+                </PaginationLink>
+              </PaginationItem>
+            </Fragment>
+          ))}
+          <PaginationItem>
+            <PaginationNext
+              href="#"
+              aria-disabled={page >= totalPages}
+              className={
+                page >= totalPages
+                  ? "pointer-events-none opacity-50"
+                  : undefined
+              }
+              onClick={(e) => {
+                e.preventDefault();
+                goToPage(Math.min(totalPages, page + 1));
+              }}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
 
       <UpsertUnitPriceDialog
         open={isDialogOpen}
@@ -185,6 +467,14 @@ function UnitPricesPage() {
           if (!open) setEditingItem(null);
         }}
         item={editingItem}
+      />
+
+      <DeleteUnitPriceDialog
+        item={deletingItem}
+        open={Boolean(deletingItem)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingItem(null);
+        }}
       />
     </div>
   );

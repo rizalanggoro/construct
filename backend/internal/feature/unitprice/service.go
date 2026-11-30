@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/feature/unitpricecategory"
 )
@@ -39,15 +40,30 @@ func NewService(
 }
 
 type ListParams struct {
-	Keyword  string
-	Category string
+	Keyword    string
+	Category   string
+	Pagination *crud.PaginationParams
 }
 
-func (s *Service) List(params ListParams) ([]UnitPriceDTO, error) {
-	items, err := s.repo.List(s.db, ListOptions{
+func (s *Service) List(params ListParams) (*UnitPriceListRes, error) {
+	opts := ListOptions{
 		Keyword:  strings.TrimSpace(params.Keyword),
 		Category: strings.TrimSpace(params.Category),
-	})
+	}
+	page, pageSize := 0, 0
+	if params.Pagination != nil {
+		p := params.Pagination.Normalize()
+		opts.Paginate = true
+		opts.Page = p.Page
+		opts.PerPage = p.PageSize
+		page, pageSize = p.Page, p.PageSize
+	}
+
+	items, err := s.repo.List(s.db, opts)
+	if err != nil {
+		return nil, err
+	}
+	total, err := s.repo.Count(s.db, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +72,9 @@ func (s *Service) List(params ListParams) ([]UnitPriceDTO, error) {
 	for i := range items {
 		data[i] = toDTO(&items[i])
 	}
-	return data, nil
+
+	res := toListRes(data, page, pageSize, total)
+	return &res, nil
 }
 
 func (s *Service) resolveCategory(code string) (*domain.UnitPriceCategoryRecord, error) {

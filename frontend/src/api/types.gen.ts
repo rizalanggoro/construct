@@ -362,6 +362,13 @@ export type UnitPriceDto = {
     work_item: string;
 };
 
+export type UnitPriceListRes = {
+    data: Array<UnitPriceDto>;
+    page: number;
+    page_size: number;
+    total: number;
+};
+
 export type UpdateGroupInput = {
     code?: string;
     name?: string;
@@ -2137,6 +2144,14 @@ export type ListUnitPricesData = {
          * Filter by unit price category code
          */
         category?: string;
+        /**
+         * Page number (enables pagination)
+         */
+        page?: number;
+        /**
+         * Items per page (used with page)
+         */
+        page_size?: number;
     };
     url: '/unit-prices';
 };
@@ -2154,7 +2169,7 @@ export type ListUnitPricesResponses = {
     /**
      * OK
      */
-    200: Array<UnitPriceDto>;
+    200: UnitPriceListRes;
 };
 
 export type ListUnitPricesResponse = ListUnitPricesResponses[keyof ListUnitPricesResponses];

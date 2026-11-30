@@ -155,7 +155,11 @@ export function UpsertUnitPriceDialog({
               </Alert>
             )}
 
-            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+            <form
+              id="unit-price-form"
+              onSubmit={handleSubmit(onSubmit)}
+              className="flex flex-col gap-4"
+            >
               <FieldGroup>
                 <Controller
                   name="code"
@@ -298,20 +302,20 @@ export function UpsertUnitPriceDialog({
                   )}
                 />
               </FieldGroup>
-
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onOpenChange(false)}
-                >
-                  Batal
-                </Button>
-                <Button type="submit" disabled={isPending}>
-                  {isPending ? "Menyimpan..." : "Simpan"}
-                </Button>
-              </DialogFooter>
             </form>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" form="unit-price-form" disabled={isPending}>
+                {isPending ? "Menyimpan..." : "Simpan"}
+              </Button>
+            </DialogFooter>
           </>
         )}
       </DialogContent>

@@ -919,6 +919,36 @@ export const listUnitPricesOptions = (options?: Options<ListUnitPricesData>) => 
     queryKey: listUnitPricesQueryKey(options)
 });
 
+export const listUnitPricesInfiniteQueryKey = (options?: Options<ListUnitPricesData>): QueryKey<Options<ListUnitPricesData>> => createQueryKey('listUnitPrices', options, true);
+
+/**
+ * List unit prices
+ */
+export const listUnitPricesInfiniteOptions = (options?: Options<ListUnitPricesData>) => {
+    const opts = infiniteQueryOptions<ListUnitPricesResponse, ListUnitPricesError, InfiniteData<ListUnitPricesResponse>, QueryKey<Options<ListUnitPricesData>>, number | Pick<QueryKey<Options<ListUnitPricesData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ListUnitPricesData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    page: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await listUnitPrices({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: listUnitPricesInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
 /**
  * Create unit price
  */

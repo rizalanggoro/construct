@@ -2,9 +2,11 @@ package unitprice
 
 import (
 	"errors"
+	"strconv"
 
 	"github.com/gofiber/fiber/v3"
 
+	"musashi/backend/internal/crud"
 	"musashi/backend/internal/platform/httperr"
 	"musashi/backend/utils"
 )
@@ -24,16 +26,26 @@ func NewHandler(svc *Service) *Handler {
 // @Produce     json
 // @Param       q query string false "Search query"
 // @Param       category query string false "Filter by unit price category code"
-// @Success     200 {array} UnitPriceDTO
+// @Param       page query int false "Page number (enables pagination)"
+// @Param       page_size query int false "Items per page (used with page)"
+// @Success     200 {object} UnitPriceListRes
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /unit-prices [get]
 func (h *Handler) List(c fiber.Ctx) error {
 	q := c.Query("q")
 	category := c.Query("category")
 
+	var pagination *crud.PaginationParams
+	if c.Query("page") != "" || c.Query("page_size") != "" {
+		page, _ := strconv.Atoi(c.Query("page", "1"))
+		pageSize, _ := strconv.Atoi(c.Query("page_size", "25"))
+		pagination = &crud.PaginationParams{Page: page, PageSize: pageSize}
+	}
+
 	data, err := h.svc.List(ListParams{
-		Keyword:  q,
-		Category: category,
+		Keyword:    q,
+		Category:   category,
+		Pagination: pagination,
 	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch unit prices")

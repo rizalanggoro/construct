@@ -2136,16 +2136,25 @@ const docTemplate = `{
                         "description": "Filter by unit price category code",
                         "name": "category",
                         "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number (enables pagination)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page (used with page)",
+                        "name": "page_size",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/UnitPriceDTO"
-                            }
+                            "$ref": "#/definitions/UnitPriceListRes"
                         }
                     },
                     "500": {
@@ -3661,6 +3670,32 @@ const docTemplate = `{
                 },
                 "work_item": {
                     "type": "string"
+                }
+            }
+        },
+        "UnitPriceListRes": {
+            "type": "object",
+            "required": [
+                "data",
+                "page",
+                "page_size",
+                "total"
+            ],
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/UnitPriceDTO"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
                 }
             }
         },
