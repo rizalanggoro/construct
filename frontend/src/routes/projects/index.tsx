@@ -1,11 +1,10 @@
 import { listProjectsOptions } from "@/api/@tanstack/react-query.gen";
 import type { Project } from "@/api/types.gen";
 import {
-  AddProjectDialog,
   DeleteProjectDialog,
-  EditProjectDialog,
   PROGRESS_STAGES,
   ProjectDetailDialog,
+  UpsertProjectDialog,
 } from "@/components/projects";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,6 +27,15 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -37,7 +45,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, formatRupiah } from "@/lib/utils";
+import { formatRupiah } from "@/lib/utils";
 import {
   useActiveProject,
   useActiveProjectStore,
@@ -53,63 +61,68 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { useIntl } from "react-intl";
+import { z } from "zod";
+
+const projectSearchSchema = z.object({
+  keyword: z.string().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+});
 
 export const Route = createFileRoute("/projects/")({
   component: ProjectsPage,
-  validateSearch: (search: Record<string, unknown>): { q?: string } => ({
-    q: (search.q as string) || undefined,
-  }),
+  validateSearch: projectSearchSchema,
 });
-
-const columnLabels = [
-  "No",
-  "Proyek",
-  "Bagian",
-  "Plant",
-  "Tanggal Rencana",
-  "Anggaran",
-  "Progres",
-] as const;
-
-// Same widths on every screen so columns line up consistently.
-const columnWidths = [
-  "w-12",
-  "w-64",
-  "w-48",
-  "w-40",
-  "w-32",
-  "w-40",
-  "w-28",
-] as const;
 
 function ProjectsPage() {
   const navigate = useNavigate();
-  const { q } = Route.useSearch();
+  const intl = useIntl();
+  const { keyword, page } = Route.useSearch();
   const { isAdmin, user, openLoginModal } = useAuth();
   const activeProject = useActiveProject();
   const setActiveProject = useActiveProjectStore(
     (state) => state.setActiveProject,
   );
 
-  const [page] = useState(1);
-  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [keywordInput, setKeywordInput] = useState(keyword ?? "");
+  const [isUpsertOpen, setIsUpsertOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [deletingProject, setDeletingProject] = useState<Project | null>(null);
 
   const { data, isLoading } = useQuery({
     ...listProjectsOptions({
-      query: { keyword: q || undefined, page, page_size: 25 },
+      query: { keyword: keyword || undefined, page, page_size: 25 },
     }),
   });
+
+  useEffect(() => {
+    setKeywordInput(keyword ?? "");
+  }, [keyword]);
+
+  useEffect(() => {
+    if (keywordInput === (keyword ?? "")) return;
+    const timer = setTimeout(() => {
+      navigate({
+        search: ((prev: any) => ({
+          ...prev,
+          keyword: keywordInput || undefined,
+          page: 1,
+        })) as any,
+        replace: true,
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [keywordInput, keyword, navigate]);
 
   const handleOpenAdd = () => {
     if (!user) {
       openLoginModal();
       return;
     }
-    setIsAddOpen(true);
+    setEditingProject(null);
+    setIsUpsertOpen(true);
   };
 
   const handleOpenEdit = (p: Project) => {
@@ -118,9 +131,33 @@ function ProjectsPage() {
       return;
     }
     setEditingProject(p);
+    setIsUpsertOpen(true);
   };
 
   const projects = data?.data ?? [];
+  const pageSize = data?.page_size ?? 25;
+  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize));
+  const visiblePages = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
+    (value) =>
+      totalPages <= 7 ||
+      value === 1 ||
+      value === totalPages ||
+      Math.abs(value - page) <= 1,
+  );
+
+  const goToPage = (nextPage: number) => {
+    navigate({
+      search: ((prev: any) => ({ ...prev, page: nextPage })) as any,
+      replace: true,
+    });
+  };
+
+  const formatMonthYear = (value: string) => {
+    if (!value) return "-";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return intl.formatDate(date, { month: "long", year: "numeric" });
+  };
 
   return (
     <div className="flex flex-col gap-6 min-w-0">
@@ -138,16 +175,8 @@ function ProjectsPage() {
               </InputGroupAddon>
               <InputGroupInput
                 placeholder="Cari..."
-                value={q || ""}
-                onChange={(e) =>
-                  navigate({
-                    search: ((prev: any) => ({
-                      ...prev,
-                      q: e.target.value || undefined,
-                    })) as any,
-                    replace: true,
-                  })
-                }
+                value={keywordInput}
+                onChange={(e) => setKeywordInput(e.target.value)}
               />
             </InputGroup>
           </div>
@@ -176,8 +205,8 @@ function ProjectsPage() {
               <EmptyHeader>
                 <EmptyTitle>Belum ada proyek</EmptyTitle>
                 <EmptyDescription>
-                  {q
-                    ? `Tidak ada proyek yang cocok dengan "${q}".`
+                  {keyword
+                    ? `Tidak ada proyek yang cocok dengan "${keyword}".`
                     : "Mulai dengan menambahkan proyek baru."}
                 </EmptyDescription>
               </EmptyHeader>
@@ -192,18 +221,15 @@ function ProjectsPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      {columnLabels.map((label, i) => (
-                        <TableHead
-                          key={label}
-                          className={cn(
-                            columnWidths[i],
-                            i === 0 && "pl-(--card-spacing)",
-                            i === 5 && "text-right",
-                          )}
-                        >
-                          {label}
-                        </TableHead>
-                      ))}
+                      <TableHead className="w-12 pl-(--card-spacing)">
+                        No
+                      </TableHead>
+                      <TableHead>Proyek</TableHead>
+                      <TableHead>Bagian</TableHead>
+                      <TableHead>Plant</TableHead>
+                      <TableHead>Tanggal Rencana</TableHead>
+                      <TableHead className="text-right">Anggaran</TableHead>
+                      <TableHead>Progres</TableHead>
                       <TableHead className="w-14 pr-(--card-spacing)">
                         Aksi
                       </TableHead>
@@ -212,7 +238,7 @@ function ProjectsPage() {
                   <TableBody>
                     {projects.map((p, idx) => {
                       const doneStages = PROGRESS_STAGES.filter(
-                        (s) => (p as any)[s.key] === "done",
+                        (s) => Boolean((p as any)[s.key]),
                       );
 
                       return (
@@ -221,18 +247,20 @@ function ProjectsPage() {
                           onClick={() => setSelectedProject(p)}
                         >
                           <TableCell className="w-12 pl-(--card-spacing)">
-                            {(page - 1) * 25 + idx + 1}
+                            {(page - 1) * pageSize + idx + 1}
                           </TableCell>
-                          <TableCell className="flex items-center gap-2">
-                            {p.name}
-                            {activeProject?.id === String(p.id) && (
-                              <Badge variant="secondary">Aktif</Badge>
-                            )}
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              {p.name}
+                              {activeProject?.id === String(p.id) && (
+                                <Badge variant="secondary">Aktif</Badge>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell>{p.section || "-"}</TableCell>
                           <TableCell>{p.plant || "-"}</TableCell>
                           <TableCell>
-                            {p.implementation_plan || "-"}
+                            {formatMonthYear(p.implementation_plan)}
                           </TableCell>
                           <TableCell className="text-right">
                             {formatRupiah(p.budget)}
@@ -299,7 +327,64 @@ function ProjectsPage() {
         </Card>
       )}
 
-      <AddProjectDialog open={isAddOpen} onOpenChange={setIsAddOpen} />
+      <Pagination className="justify-end">
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              href="#"
+              aria-disabled={page <= 1}
+              className={page <= 1 ? "pointer-events-none opacity-50" : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                goToPage(Math.max(1, page - 1));
+              }}
+            />
+          </PaginationItem>
+          {visiblePages.map((value, idx) => (
+            <Fragment key={value}>
+              {idx > 0 && value - visiblePages[idx - 1] > 1 && (
+                <PaginationItem>
+                  <PaginationEllipsis />
+                </PaginationItem>
+              )}
+              <PaginationItem>
+                <PaginationLink
+                  href="#"
+                  isActive={value === page}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    goToPage(value);
+                  }}
+                >
+                  {value}
+                </PaginationLink>
+              </PaginationItem>
+            </Fragment>
+          ))}
+          <PaginationItem>
+            <PaginationNext
+              href="#"
+              aria-disabled={page >= totalPages}
+              className={
+                page >= totalPages ? "pointer-events-none opacity-50" : undefined
+              }
+              onClick={(e) => {
+                e.preventDefault();
+                goToPage(Math.min(totalPages, page + 1));
+              }}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
+
+      <UpsertProjectDialog
+        open={isUpsertOpen}
+        onOpenChange={(open) => {
+          setIsUpsertOpen(open);
+          if (!open) setEditingProject(null);
+        }}
+        project={editingProject}
+      />
 
       <DeleteProjectDialog
         project={deletingProject}
@@ -309,23 +394,11 @@ function ProjectsPage() {
         }}
       />
 
-      <EditProjectDialog
-        project={editingProject}
-        open={Boolean(editingProject)}
-        onOpenChange={(open) => {
-          if (!open) setEditingProject(null);
-        }}
-      />
-
       {selectedProject && (
         <ProjectDetailDialog
-          project={selectedProject}
+          projectId={String(selectedProject.id)}
           open={Boolean(selectedProject)}
           onClose={() => setSelectedProject(null)}
-          onNavigate={(path) => {
-            setSelectedProject(null);
-            navigate({ to: path });
-          }}
         />
       )}
     </div>

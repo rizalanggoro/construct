@@ -26,11 +26,11 @@ export function toMasterDataFormValues(
 export function buildProgressPayload(
   stages: readonly StageKey[],
   selected: readonly StageKey[]
-): Record<string, string> {
+): Record<string, boolean> {
   return Object.fromEntries(
     stages.map((stage) => [
       stage.key,
-      selected.some((item) => item.key === stage.key) ? "done" : "pending",
+      selected.some((item) => item.key === stage.key),
     ])
   );
 }

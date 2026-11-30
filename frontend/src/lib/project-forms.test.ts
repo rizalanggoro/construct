@@ -47,9 +47,9 @@ describe("toMasterDataFormValues", () => {
 describe("buildProgressPayload", () => {
   it("marks only selected stages as done", () => {
     expect(buildProgressPayload(stages, [{ key: "progress_rab" }])).toEqual({
-      progress_ppt: "pending",
-      progress_rab: "done",
-      progress_bast: "pending",
+      progress_ppt: false,
+      progress_rab: true,
+      progress_bast: false,
     });
   });
 });
@@ -76,9 +76,9 @@ describe("buildProjectBody", () => {
       implementation_plan: "2026-06-01",
       budget: "1500000",
       note: "catatan",
-      progress_ppt: "pending",
-      progress_rab: "done",
-      progress_bast: "pending",
+      progress_ppt: false,
+      progress_rab: true,
+      progress_bast: false,
     });
   });
 
@@ -97,6 +97,6 @@ describe("buildProjectBody", () => {
     );
     expect(body.budget).toBe("0");
     expect(body.implementation_plan).toBe("2026-07-01");
-    expect(body.progress_ppt).toBe("pending");
+    expect(body.progress_ppt).toBe(false);
   });
 });

@@ -1,5 +1,7 @@
-import { getCostEstimateOptions } from "@/api/@tanstack/react-query.gen";
-import type { Project } from "@/api/types.gen";
+import {
+  getCostEstimateOptions,
+  getProjectOptions,
+} from "@/api/@tanstack/react-query.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,22 +18,27 @@ import { Check } from "lucide-react";
 import { PROGRESS_STAGES } from "./constants";
 
 export interface ProjectDetailDialogProps {
-  project: Project;
+  projectId: string;
   open: boolean;
   onClose: () => void;
-  onNavigate: (to: string) => void;
 }
 
 export function ProjectDetailDialog({
-  project,
+  projectId,
   open,
   onClose,
-  onNavigate,
 }: ProjectDetailDialogProps) {
-  const { data: cost } = useQuery({
-    ...getCostEstimateOptions({ path: { id: String(project.id) } }),
-    enabled: open,
+  const { data: detail } = useQuery({
+    ...getProjectOptions({ path: { id: projectId } }),
+    enabled: open && !!projectId,
   });
+  const { data: cost } = useQuery({
+    ...getCostEstimateOptions({ path: { id: projectId } }),
+    enabled: open && !!projectId,
+  });
+
+  const project = detail?.data;
+  if (!project) return null;
 
   return (
     <Dialog open={open} onOpenChange={(val) => !val && onClose()}>
@@ -70,13 +77,17 @@ export function ProjectDetailDialog({
               </span>
             </div>
             <div className="flex items-center justify-between px-4 py-2.5 bg-muted/30">
-              <span className="text-muted-foreground">Selisih (Anggaran - RAB)</span>
+              <span className="text-muted-foreground">
+                Selisih (Anggaran - RAB)
+              </span>
               <span className="font-semibold text-foreground">
                 {formatRupiah(cost?.variance ?? "0")}
               </span>
             </div>
             <div className="flex items-center justify-between px-4 py-2.5 bg-muted/30">
-              <span className="text-muted-foreground">Sisa Anggaran (Anggaran - SPB)</span>
+              <span className="text-muted-foreground">
+                Sisa Anggaran (Anggaran - SPB)
+              </span>
               <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                 {formatRupiah(cost?.sisa ?? "0")}
               </span>
@@ -88,7 +99,9 @@ export function ProjectDetailDialog({
             <div className="flex flex-col gap-1.5 text-xs text-muted-foreground px-1">
               {project.implementation_plan && (
                 <div>
-                  <span className="font-medium text-foreground">Tanggal Rencana:</span>{" "}
+                  <span className="font-medium text-foreground">
+                    Tanggal Rencana:
+                  </span>{" "}
                   {project.implementation_plan}
                 </div>
               )}
@@ -108,20 +121,14 @@ export function ProjectDetailDialog({
             </span>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {PROGRESS_STAGES.map((s) => {
-                const isDone = (project as any)[s.key] === "done";
+                const isDone = Boolean((project as any)[s.key]);
                 return isDone ? (
-                  <Badge
-                    key={s.key}
-                    variant="secondary"
-                  >
+                  <Badge key={s.key} variant="secondary">
                     <Check className="size-3.5 stroke-[2.5]" />
                     <span>{s.label}</span>
                   </Badge>
                 ) : (
-                  <Badge
-                    key={s.key}
-                    variant="outline"
-                  >
+                  <Badge key={s.key} variant="outline">
                     <span className="size-1.5 rounded-full bg-muted-foreground/40" />
                     <span>{s.label}</span>
                   </Badge>
@@ -132,23 +139,7 @@ export function ProjectDetailDialog({
         </div>
 
         <DialogFooter>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onNavigate(`/volume?projectId=${project.id}`)}
-            >
-              Volume Take-off
-            </Button>
-            <Button
-              size="sm"
-              variant="default"
-              onClick={() => onNavigate(`/rab?projectId=${project.id}`)}
-            >
-              RAB
-            </Button>
-          </div>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="outline" size="sm" onClick={onClose}>
             Tutup
           </Button>
         </DialogFooter>
@@ -156,4 +147,3 @@ export function ProjectDetailDialog({
     </Dialog>
   );
 }
-
