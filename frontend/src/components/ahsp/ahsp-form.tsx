@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { FieldGroup, Field, FieldLabel } from '@/components/ui/field'
+import { FieldGroup, Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   Empty,
@@ -33,6 +33,9 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { formatRupiah } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { z } from 'zod'
 import { UnitPricePickerDialog } from './unit-price-picker-dialog'
 import {
   Plus,
@@ -55,6 +58,17 @@ const statusOptions: { label: string; value: 'draft' | 'final' }[] = [
 type AhspFormProps = {
   id?: string
 }
+
+const formSchema = z.object({
+  code: z.string().trim(),
+  work_item: z.string().trim().min(1, 'Uraian pekerjaan wajib diisi.'),
+  unit: z.string().trim().min(1, 'Satuan wajib diisi.'),
+  overhead_profit_pct: z.string(),
+  note: z.string(),
+  status: z.enum(['draft', 'final']),
+})
+
+type FormValues = z.infer<typeof formSchema>
 
 export function AhspForm({ id }: AhspFormProps) {
   const isEdit = Boolean(id)
@@ -82,16 +96,30 @@ function AhspFormContent({ id, initialData }: { id?: string; initialData?: AhspD
   const queryClient = useQueryClient()
   const { user, openLoginModal } = useAuth()
 
-  const [errorMessage, setErrorMessage] = useState('')
   const [pickerCategory, setPickerCategory] = useState<Category | null>(null)
 
-  // Header State
-  const [code, setCode] = useState(initialData?.code || '')
-  const [workItem, setWorkItem] = useState(initialData?.work_item || '')
-  const [unit, setUnit] = useState(initialData?.unit || '')
-  const [overheadPct, setOverheadPct] = useState(initialData?.overhead_profit_pct || '10.00')
-  const [note, setNote] = useState(initialData?.note || '')
-  const [status, setStatus] = useState<'draft' | 'final'>((initialData?.status as any) || 'draft')
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      code: initialData?.code || '',
+      work_item: initialData?.work_item || '',
+      unit: initialData?.unit || '',
+      overhead_profit_pct: initialData?.overhead_profit_pct || '10.00',
+      note: initialData?.note || '',
+      status: (initialData?.status as FormValues['status']) || 'draft',
+    },
+  })
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = form
+
+  const code = useWatch({ control, name: 'code' })
+  const overheadPct = useWatch({ control, name: 'overhead_profit_pct' })
+  const unit = useWatch({ control, name: 'unit' })
+
   const [items, setItems] = useState<LocalItem[]>(() => {
     if (initialData?.items && initialData.items.length > 0) {
       return initialData.items.map((it) => ({
@@ -111,7 +139,7 @@ function AhspFormContent({ id, initialData }: { id?: string; initialData?: AhspD
 
   const createMut = useMutation(createAhspMutation())
   const updateMut = useMutation(updateAhspMutation())
-  const isPending = isEdit ? updateMut.isPending : createMut.isPending
+  const isPending = isSubmitting || (isEdit ? updateMut.isPending : createMut.isPending)
 
   const handleOpenPicker = (category: Category) => {
     setPickerCategory(category)
@@ -168,28 +196,20 @@ function AhspFormContent({ id, initialData }: { id?: string; initialData?: AhspD
     return { labor, material, equipment, d, e, f }
   }, [items, overheadPct])
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setErrorMessage('')
-
+  const onSubmit = async (values: FormValues) => {
     if (!user) {
       openLoginModal()
       return
     }
 
-    if (!workItem.trim() || !unit.trim()) {
-      setErrorMessage('Uraian pekerjaan dan satuan unit wajib diisi.')
-      return
-    }
-
     try {
       const payload = {
-        code: code.trim(),
-        work_item: workItem.trim(),
-        unit: unit.trim(),
-        overhead_profit_pct: overheadPct,
-        status,
-        note: note.trim(),
+        code: values.code.trim(),
+        work_item: values.work_item.trim(),
+        unit: values.unit.trim(),
+        overhead_profit_pct: values.overhead_profit_pct,
+        status: values.status,
+        note: values.note.trim(),
         items: items.map((it, idx) => ({
           unit_price_id: it.unit_price_id || undefined,
           category: it.category,
@@ -216,9 +236,9 @@ function AhspFormContent({ id, initialData }: { id?: string; initialData?: AhspD
       await queryClient.invalidateQueries()
       navigate({ to: '/ahsp' })
     } catch (err: any) {
-      setErrorMessage(
-        err?.message || (isEdit ? 'Gagal memperbarui data AHSP.' : 'Gagal menyimpan data AHSP baru.')
-      )
+      setError('root', {
+        message: err?.message || (isEdit ? 'Gagal memperbarui data AHSP.' : 'Gagal menyimpan data AHSP baru.'),
+      })
     }
   }
 
@@ -241,13 +261,13 @@ function AhspFormContent({ id, initialData }: { id?: string; initialData?: AhspD
         </p>
       </div>
 
-      {errorMessage && (
+      {errors.root?.message && (
         <Alert variant="destructive">
-          <AlertDescription>{errorMessage}</AlertDescription>
+          <AlertDescription>{errors.root.message}</AlertDescription>
         </Alert>
       )}
 
-      <form onSubmit={handleSave} className="flex flex-col gap-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
         {/* Section 1: Header AHSP Info */}
         <Card>
           <CardHeader>
@@ -258,81 +278,125 @@ function AhspFormContent({ id, initialData }: { id?: string; initialData?: AhspD
           </CardHeader>
           <CardContent>
             <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="ahsp-code">
-                  Kode AHSP{" "}
-                  <span className="text-xs font-normal text-muted-foreground">
-                    (opsional)
-                  </span>
-                </FieldLabel>
-                <Input
-                  id="ahsp-code"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder="mis. AHSP-BETON-01"
-                />
-              </Field>
+              <Controller
+                name="code"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="ahsp-code">
+                      Kode AHSP{" "}
+                      <span className="text-xs font-normal text-muted-foreground">
+                        (opsional)
+                      </span>
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id="ahsp-code"
+                      aria-invalid={fieldState.invalid}
+                      placeholder="mis. AHSP-BETON-01"
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
 
-              <Field>
-                <FieldLabel htmlFor="ahsp-work-item">
-                  Uraian Pekerjaan <span className="text-destructive">*</span>
-                </FieldLabel>
-                <Input
-                  id="ahsp-work-item"
-                  value={workItem}
-                  onChange={(e) => setWorkItem(e.target.value)}
-                  placeholder="mis. Pembuatan 1 m3 Beton Mutu K-225"
-                  required
-                />
-              </Field>
+              <Controller
+                name="work_item"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="ahsp-work-item">
+                      Uraian Pekerjaan <span className="text-destructive">*</span>
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id="ahsp-work-item"
+                      aria-invalid={fieldState.invalid}
+                      placeholder="mis. Pembuatan 1 m3 Beton Mutu K-225"
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
 
-              <Field>
-                <FieldLabel htmlFor="ahsp-unit">
-                  Satuan <span className="text-destructive">*</span>
-                </FieldLabel>
-                <Input
-                  id="ahsp-unit"
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                  placeholder="mis. m3, m2, kg, OH"
-                  required
-                />
-              </Field>
+              <Controller
+                name="unit"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="ahsp-unit">
+                      Satuan <span className="text-destructive">*</span>
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id="ahsp-unit"
+                      aria-invalid={fieldState.invalid}
+                      placeholder="mis. m3, m2, kg, OH"
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
 
-              <Field>
-                <FieldLabel htmlFor="ahsp-note">Catatan / Spesifikasi Teknis</FieldLabel>
-                <Textarea
-                  id="ahsp-note"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Catatan metode kerja, spesifikasi standar, atau referensi SNI..."
-                  rows={2}
-                />
-              </Field>
+              <Controller
+                name="note"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="ahsp-note">Catatan / Spesifikasi Teknis</FieldLabel>
+                    <Textarea
+                      {...field}
+                      id="ahsp-note"
+                      aria-invalid={fieldState.invalid}
+                      placeholder="Catatan metode kerja, spesifikasi standar, atau referensi SNI..."
+                      rows={2}
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
 
-              <Field>
-                <FieldLabel htmlFor="ahsp-status">Status</FieldLabel>
-                <Select
-                  items={statusOptions}
-                  value={status}
-                  onValueChange={(value) => {
-                    if (value) setStatus(value as 'draft' | 'final')
-                  }}
-                >
-                  <SelectTrigger id="ahsp-status">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {statusOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
+              <Controller
+                name="status"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="ahsp-status">Status</FieldLabel>
+                    <Select
+                      name={field.name}
+                      items={statusOptions}
+                      value={field.value}
+                      onValueChange={(value) => {
+                        if (value) field.onChange(value)
+                      }}
+                    >
+                      <SelectTrigger id="ahsp-status" aria-invalid={fieldState.invalid}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {statusOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
             </FieldGroup>
           </CardContent>
         </Card>
@@ -413,12 +477,27 @@ function AhspFormContent({ id, initialData }: { id?: string; initialData?: AhspD
                   Biaya Umum & Keuntungan
                 </CardTitle>
                 <div className="flex items-center gap-1.5">
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={overheadPct}
-                    onChange={(e) => setOverheadPct(e.target.value)}
+                  <Controller
+                    name="overhead_profit_pct"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel className="sr-only" htmlFor="ahsp-overhead">
+                          Persentase biaya umum dan keuntungan
+                        </FieldLabel>
+                        <Input
+                          {...field}
+                          id="ahsp-overhead"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          aria-invalid={fieldState.invalid}
+                        />
+                        {fieldState.invalid && (
+                          <FieldError errors={[fieldState.error]} />
+                        )}
+                      </Field>
+                    )}
                   />
                   <span className="text-xs font-semibold">%</span>
                 </div>
