@@ -501,7 +501,6 @@ function RabPage() {
         open={isAddOpen}
         onOpenChange={setIsAddOpen}
         projectId={activeProjectId}
-        groups={groupItems}
       />
     </div>
   );
