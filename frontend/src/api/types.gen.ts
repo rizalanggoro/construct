@@ -170,9 +170,7 @@ export type CreateScheduleInput = {
 export type CreateUnitPriceCategoryInput = {
     code?: string;
     code_prefix: string;
-    is_active?: boolean;
     name: string;
-    sort_order: number;
 };
 
 export type CreateUnitPriceInput = {
@@ -353,9 +351,7 @@ export type UnitPriceCategoryDto = {
     code: string;
     code_prefix: string;
     id: string;
-    is_active: boolean;
     name: string;
-    sort_order: number;
 };
 
 export type UnitPriceDto = {
@@ -428,9 +424,7 @@ export type UpdateScheduleInput = {
 export type UpdateUnitPriceCategoryInput = {
     code?: string;
     code_prefix?: string;
-    is_active?: boolean;
     name?: string;
-    sort_order?: number;
 };
 
 export type UpdateUnitPriceInput = {

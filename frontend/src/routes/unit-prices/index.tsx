@@ -65,7 +65,7 @@ function UnitPricesPage() {
   const { data: categories = [] } = useQuery(listUnitPriceCategoriesOptions());
   const filterCategories = [
     ALL_UNIT_PRICE_CATEGORY,
-    ...categories.filter((c) => c.is_active).map((c) => c.code),
+    ...categories.map((c) => c.code),
   ];
 
   const deleteMut = useMutation(deleteUnitPriceMutation());

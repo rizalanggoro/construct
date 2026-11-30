@@ -40,8 +40,6 @@ const columnLabels = [
   "Kode",
   "Nama",
   "Prefix",
-  "Urutan",
-  "Status",
 ] as const;
 
 export function UnitPriceCategoryTable({
@@ -111,18 +109,10 @@ export function UnitPriceCategoryTable({
                         </TableCell>
                         <TableCell>{item.code}</TableCell>
                         <TableCell>{item.name}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{item.code_prefix}</Badge>
-                        </TableCell>
-                        <TableCell>{item.sort_order}</TableCell>
                         <TableCell
                           className={cn(!isAdmin && "pr-(--card-spacing)")}
                         >
-                          <Badge
-                            variant={item.is_active ? "secondary" : "outline"}
-                          >
-                            {item.is_active ? "Aktif" : "Nonaktif"}
-                          </Badge>
+                          <Badge variant="outline">{item.code_prefix}</Badge>
                         </TableCell>
                         {isAdmin && (
                           <TableCell className="w-14 pr-(--card-spacing)">
