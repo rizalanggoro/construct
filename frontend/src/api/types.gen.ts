@@ -55,38 +55,6 @@ export type AhspListRes = {
     total: number;
 };
 
-export type BoqItem = {
-    ahsp_id?: number;
-    created_at: string;
-    group: string;
-    id: number;
-    planned_volume: number;
-    project_id: number;
-    unit: string;
-    updated_at: string;
-    volumes?: Array<Volume>;
-    work_item: string;
-};
-
-export type BoqItemDto = {
-    ahsp_id: string;
-    group: string;
-    id: string;
-    planned_volume: string;
-    project_id: string;
-    unit: string;
-    work_item: string;
-};
-
-export type BoqProjectSummaryDto = {
-    id: string;
-    name: string;
-    plant: string;
-    rab_status: string;
-    section: string;
-    volume_status: string;
-};
-
 export type CostEstimateDto = {
     budget: string;
     project_id: string;
@@ -133,11 +101,11 @@ export type CreateProjectSectionInput = {
 };
 
 export type CreateRabItemInput = {
-    boq_item_id?: string;
     group?: string;
     unit: string;
     unit_price: string;
     volume: string;
+    volume_id?: string;
     work_item: string;
 };
 
@@ -191,7 +159,6 @@ export type CreateUnitPriceInput = {
 
 export type CreateVolumeInput = {
     ahsp_id?: string;
-    boq_item_id?: string;
     date?: string;
     description: string;
     formula?: string;
@@ -264,7 +231,6 @@ export type LogoutRes = {
 };
 
 export type Project = {
-    boq_items?: Array<BoqItem>;
     budget: number;
     created_at: string;
     id: number;
@@ -304,7 +270,6 @@ export type ProjectSectionDto = {
 export type ProjectStatus = 'planning' | 'on_going' | 'completed' | 'cancelled';
 
 export type RabItem = {
-    boq_item_id?: number;
     created_at: string;
     group: string;
     id: number;
@@ -314,11 +279,11 @@ export type RabItem = {
     unit_price: number;
     updated_at: string;
     volume: number;
+    volume_id?: number;
     work_item: string;
 };
 
 export type RabItemDto = {
-    boq_item_id: string;
     group: string;
     id: string;
     project_id: string;
@@ -326,6 +291,7 @@ export type RabItemDto = {
     unit: string;
     unit_price: string;
     volume: string;
+    volume_id?: string;
     work_item: string;
 };
 
@@ -414,6 +380,7 @@ export type UpdateRabItemInput = {
     unit?: string;
     unit_price?: string;
     volume?: string;
+    volume_id?: string;
     work_item?: string;
 };
 
@@ -467,37 +434,24 @@ export type UpdateUnitPriceInput = {
 };
 
 export type UpdateVolumeInput = {
+    ahsp_id?: string;
     date?: string;
     description?: string;
     formula?: string;
     group?: string;
     height?: string;
     length?: string;
+    planned_volume?: string;
     quantity?: string;
+    unit?: string;
     unit_weight?: string;
     width?: string;
+    work_item?: string;
 };
 
 export type UserRole = 'admin' | 'staff';
 
-export type Volume = {
-    boq_item_id: number;
-    created_at: string;
-    date: string;
-    description: string;
-    formula: string;
-    height: number;
-    id: number;
-    length: number;
-    quantity: number;
-    total_quantity: number;
-    unit_weight: number;
-    updated_at: string;
-    width: number;
-};
-
 export type VolumeRowDto = {
-    boq_item_id: string;
     date: string;
     description: string;
     formula: string;
@@ -783,36 +737,6 @@ export type RefreshTokenResponses = {
 };
 
 export type RefreshTokenResponse = RefreshTokenResponses[keyof RefreshTokenResponses];
-
-export type ListBoqProjectsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Search query
-         */
-        q?: string;
-    };
-    url: '/boq/summary';
-};
-
-export type ListBoqProjectsErrors = {
-    /**
-     * Internal Server Error
-     */
-    500: ErrorResponse;
-};
-
-export type ListBoqProjectsError = ListBoqProjectsErrors[keyof ListBoqProjectsErrors];
-
-export type ListBoqProjectsResponses = {
-    /**
-     * OK
-     */
-    200: Array<BoqProjectSummaryDto>;
-};
-
-export type ListBoqProjectsResponse = ListBoqProjectsResponses[keyof ListBoqProjectsResponses];
 
 export type ListGroupsData = {
     body?: never;
@@ -1459,40 +1383,6 @@ export type UpdateProjectResponses = {
 };
 
 export type UpdateProjectResponse = UpdateProjectResponses[keyof UpdateProjectResponses];
-
-export type GetProjectBoqData = {
-    body?: never;
-    path: {
-        /**
-         * Project ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/projects/{id}/boq';
-};
-
-export type GetProjectBoqErrors = {
-    /**
-     * Bad Request
-     */
-    400: ErrorResponse;
-    /**
-     * Internal Server Error
-     */
-    500: ErrorResponse;
-};
-
-export type GetProjectBoqError = GetProjectBoqErrors[keyof GetProjectBoqErrors];
-
-export type GetProjectBoqResponses = {
-    /**
-     * OK
-     */
-    200: Array<BoqItemDto>;
-};
-
-export type GetProjectBoqResponse = GetProjectBoqResponses[keyof GetProjectBoqResponses];
 
 export type GetCostEstimateData = {
     body?: never;

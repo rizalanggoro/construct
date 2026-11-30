@@ -126,7 +126,7 @@ export function UpsertRabItemDialog({
   }, [open, item, reset]);
 
   // Saat edit, data katalog baru tersedia setelah query selesai — cocokkan
-  // baris RAB ke AHSP (work_item + unit) dan volume (boq_item_id).
+  // baris RAB ke AHSP (work_item + unit) dan volume (volume_id).
   useEffect(() => {
     if (!open || !item) return;
     const values = getValues();
@@ -139,7 +139,7 @@ export function UpsertRabItemDialog({
     }
     if (!values.volume_id) {
       const volume =
-        volumeRows.find((v) => v.boq_item_id === item.boq_item_id) ??
+        volumeRows.find((v) => v.id === item.volume_id) ??
         volumeRows.find((v) => v.work_item === item.work_item);
       if (volume) setValue("volume_id", volume.id);
     }
@@ -168,6 +168,7 @@ export function UpsertRabItemDialog({
       unit: ahsp.unit,
       unit_price: ahsp.unit_price_of_work,
       volume: volumeRow.total_quantity,
+      volume_id: volumeRow.id,
     };
 
     try {
@@ -176,7 +177,7 @@ export function UpsertRabItemDialog({
       } else {
         await createMut.mutateAsync({
           path: { id: activeProjectId },
-          body: { ...body, boq_item_id: volumeRow.boq_item_id },
+          body,
         });
       }
       await queryClient.invalidateQueries();

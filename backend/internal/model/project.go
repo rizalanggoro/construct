@@ -29,7 +29,6 @@ type Project struct {
 	ProgressBAST         bool                 `gorm:"column:progress_bast;type:boolean;default:false"`
 
 	Schedules []Schedule `gorm:"foreignKey:ProjectID"`
-	BoqItems  []BoqItem  `gorm:"foreignKey:ProjectID"`
 	RabItems  []RabItem  `gorm:"foreignKey:ProjectID"`
 }
 
@@ -68,12 +67,6 @@ func (p *Project) ToDomain() *domain.Project {
 		d.Schedules = make([]domain.Schedule, len(p.Schedules))
 		for i := range p.Schedules {
 			d.Schedules[i] = *p.Schedules[i].ToDomain()
-		}
-	}
-	if len(p.BoqItems) > 0 {
-		d.BoqItems = make([]domain.BoqItem, len(p.BoqItems))
-		for i := range p.BoqItems {
-			d.BoqItems[i] = *p.BoqItems[i].ToDomain()
 		}
 	}
 	if len(p.RabItems) > 0 {
@@ -117,12 +110,6 @@ func FromProjectDomain(d *domain.Project) *Project {
 		p.Schedules = make([]Schedule, len(d.Schedules))
 		for i := range d.Schedules {
 			p.Schedules[i] = *FromScheduleDomain(&d.Schedules[i])
-		}
-	}
-	if len(d.BoqItems) > 0 {
-		p.BoqItems = make([]BoqItem, len(d.BoqItems))
-		for i := range d.BoqItems {
-			p.BoqItems[i] = *FromBoqItemDomain(&d.BoqItems[i])
 		}
 	}
 	if len(d.RabItems) > 0 {

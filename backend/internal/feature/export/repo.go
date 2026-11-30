@@ -30,10 +30,8 @@ func (r *repository) GetProject(db *gorm.DB, projectID uint) (*domain.Project, e
 func (r *repository) GetVolumeExportRows(db *gorm.DB, projectID uint) ([]VolumeExportRow, error) {
 	var rows []VolumeExportRow
 	query := db.Table("volumes").
-		Select("volumes.*, boq_items.work_item, boq_items.unit, boq_items.planned_volume").
-		Joins("JOIN boq_items ON boq_items.id = volumes.boq_item_id").
-		Where("boq_items.project_id = ?", projectID).
-		Order("boq_items.created_at ASC, volumes.created_at ASC")
+		Where("project_id = ?", projectID).
+		Order("created_at ASC, id ASC")
 
 	if err := query.Scan(&rows).Error; err != nil {
 		return nil, err

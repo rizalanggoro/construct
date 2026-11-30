@@ -187,7 +187,7 @@ type volumeSeed struct {
 	Quantity, UnitWeight, TotalQuantity float64
 }
 
-type boqSeed struct {
+type workItemSeed struct {
 	Group          string
 	WorkItem, Unit string
 	PlannedVolume  float64
@@ -196,7 +196,7 @@ type boqSeed struct {
 	Volumes        []volumeSeed
 }
 
-var boqSeeds = []boqSeed{
+var workItemSeeds = []workItemSeed{
 	{
 		Group: "A", WorkItem: "Pekerjaan persiapan, include:", Unit: "lot", PlannedVolume: 1.0, AhspCode: "", SheetPrice: 3000000,
 		Volumes: []volumeSeed{

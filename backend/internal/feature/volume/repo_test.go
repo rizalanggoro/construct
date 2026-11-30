@@ -15,7 +15,6 @@ import (
 	"gorm.io/gorm/logger"
 
 	"musashi/backend/internal/domain"
-	"musashi/backend/internal/feature/boq"
 	"musashi/backend/internal/model"
 )
 
@@ -98,8 +97,19 @@ func connectTestDB() (*gorm.DB, error) {
 	if err := db.Exec("SELECT 1").Error; err != nil {
 		return nil, err
 	}
-	if err := db.AutoMigrate(&model.BoqItem{}, &model.Volume{}); err != nil {
+	if err := db.AutoMigrate(&model.Volume{}); err != nil {
 		return nil, err
+	}
+	// Drop the pre-BOQ-removal schema from an existing test database.
+	cleanup := []string{
+		"DROP TABLE IF EXISTS boq_items CASCADE",
+		"ALTER TABLE volumes DROP COLUMN IF EXISTS boq_item_id",
+		"DO $$ BEGIN IF to_regclass('rab_items') IS NOT NULL THEN ALTER TABLE rab_items DROP COLUMN IF EXISTS boq_item_id; END IF; END $$",
+	}
+	for _, stmt := range cleanup {
+		if err := db.Exec(stmt).Error; err != nil {
+			return nil, err
+		}
 	}
 	return db, nil
 }
@@ -125,25 +135,14 @@ func openTestDB(t *testing.T) *gorm.DB {
 	return tx
 }
 
-func createTestBoqItem(t *testing.T, db *gorm.DB, projectID uint, workItem, unit, group string, plannedVolume float64) domain.BoqItem {
+func createTestVolume(t *testing.T, db *gorm.DB, projectID uint, workItem, unit, group string, plannedVolume float64, description string) domain.Volume {
 	t.Helper()
-	item := domain.BoqItem{
+	vol := domain.Volume{
 		ProjectID:     projectID,
 		Group:         group,
 		WorkItem:      workItem,
 		Unit:          unit,
 		PlannedVolume: plannedVolume,
-	}
-	if err := boq.NewItemRepository().Create(db, &item); err != nil {
-		t.Fatalf("create boq item: %v", err)
-	}
-	return item
-}
-
-func createTestVolume(t *testing.T, db *gorm.DB, boqItemID uint, description string) domain.Volume {
-	t.Helper()
-	vol := domain.Volume{
-		BoqItemID:     boqItemID,
 		Quantity:      1,
 		UnitWeight:    1,
 		TotalQuantity: 1,
@@ -171,8 +170,7 @@ func TestVolumeRepository_Find_NoID_ReturnsRequiresIDError(t *testing.T) {
 func TestVolumeRepository_Create_NewVolume_PersistsWithID(t *testing.T) {
 	// Arrange
 	db := openTestDB(t)
-	item := createTestBoqItem(t, db, 101, "Galian", "m3", "Pekerjaan Tanah", 10)
-	vol := domain.Volume{BoqItemID: item.ID, Quantity: 2, UnitWeight: 1, TotalQuantity: 2}
+	vol := domain.Volume{ProjectID: 101, WorkItem: "Galian", Unit: "m3", Quantity: 2, UnitWeight: 1, TotalQuantity: 2}
 
 	// Act
 	err := NewRepository().Create(db, &vol)
@@ -189,15 +187,29 @@ func TestVolumeRepository_Create_NewVolume_PersistsWithID(t *testing.T) {
 func TestVolumeRepository_Find_ByID_ReturnsExpectedVolume(t *testing.T) {
 	// Arrange
 	db := openTestDB(t)
-	item := createTestBoqItem(t, db, 102, "Galian", "m3", "Pekerjaan Tanah", 10)
-	created := createTestVolume(t, db, item.ID, "Section 1")
+	created := createTestVolume(t, db, 102, "Galian", "m3", "Pekerjaan Tanah", 10, "Section 1")
 
 	// Act
 	found, err := NewRepository().Find(db, FindOptions{ID: &created.ID})
 
 	// Assert
-	if err != nil || found.ID != created.ID || found.Description != "Section 1" {
+	if err != nil || found.ID != created.ID || found.Description != "Section 1" || found.WorkItem != "Galian" {
 		t.Fatalf("unexpected Find result: %+v, err: %v", found, err)
+	}
+}
+
+func TestVolumeRepository_Find_WrongProject_ReturnsRecordNotFound(t *testing.T) {
+	// Arrange
+	db := openTestDB(t)
+	created := createTestVolume(t, db, 103, "Galian", "m3", "Pekerjaan Tanah", 10, "Section 1")
+	otherProject := uint(999)
+
+	// Act
+	_, err := NewRepository().Find(db, FindOptions{ID: &created.ID, ProjectID: &otherProject})
+
+	// Assert
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("expected ErrRecordNotFound, got %v", err)
 	}
 }
 
@@ -205,8 +217,7 @@ func TestVolumeRepository_Update_ExistingVolume_PersistsChanges(t *testing.T) {
 	// Arrange
 	db := openTestDB(t)
 	repo := NewRepository()
-	item := createTestBoqItem(t, db, 103, "Galian", "m3", "Pekerjaan Tanah", 10)
-	created := createTestVolume(t, db, item.ID, "Before")
+	created := createTestVolume(t, db, 104, "Galian", "m3", "Pekerjaan Tanah", 10, "Before")
 	created.Description = "After"
 	created.Quantity = 5
 
@@ -224,8 +235,7 @@ func TestVolumeRepository_Delete_ExistingVolume_RemovesRecord(t *testing.T) {
 	// Arrange
 	db := openTestDB(t)
 	repo := NewRepository()
-	item := createTestBoqItem(t, db, 104, "Galian", "m3", "Pekerjaan Tanah", 10)
-	created := createTestVolume(t, db, item.ID, "Section 1")
+	created := createTestVolume(t, db, 105, "Galian", "m3", "Pekerjaan Tanah", 10, "Section 1")
 
 	// Act
 	deleted, err := repo.Delete(db, created.ID)
@@ -244,16 +254,14 @@ func TestVolumeRepository_List_ProjectScoped_ReturnsOnlyProjectVolumes(t *testin
 	// Arrange
 	db := openTestDB(t)
 	repo := NewRepository()
-	itemA := createTestBoqItem(t, db, 105, "Galian", "m3", "Pekerjaan Tanah", 10)
-	itemB := createTestBoqItem(t, db, 106, "Pengecoran", "m3", "Pekerjaan Beton", 20)
-	createTestVolume(t, db, itemA.ID, "Project 105")
-	createTestVolume(t, db, itemB.ID, "Project 106")
+	createTestVolume(t, db, 106, "Galian", "m3", "Pekerjaan Tanah", 10, "Project 106")
+	createTestVolume(t, db, 107, "Pengecoran", "m3", "Pekerjaan Beton", 20, "Project 107")
 
 	// Act
-	result, err := repo.List(db, ListOptions{ProjectID: 105})
+	result, err := repo.List(db, ListOptions{ProjectID: 106})
 
 	// Assert
-	if err != nil || len(result) != 1 || result[0].BoqItemID != itemA.ID {
+	if err != nil || len(result) != 1 || result[0].ProjectID != 106 {
 		t.Fatalf("unexpected List result: %+v, err: %v", result, err)
 	}
 }
@@ -262,13 +270,11 @@ func TestVolumeRepository_List_KeywordMatchesWorkItemOrDescription_ReturnsMatchi
 	// Arrange
 	db := openTestDB(t)
 	repo := NewRepository()
-	itemA := createTestBoqItem(t, db, 107, "Galian Tanah", "m3", "Pekerjaan Tanah", 10)
-	itemB := createTestBoqItem(t, db, 107, "Pengecoran", "m3", "Pekerjaan Beton", 20)
-	createTestVolume(t, db, itemA.ID, "Section 1")
-	createTestVolume(t, db, itemB.ID, "Galian dalam")
+	createTestVolume(t, db, 108, "Galian Tanah", "m3", "Pekerjaan Tanah", 10, "Section 1")
+	createTestVolume(t, db, 108, "Pengecoran", "m3", "Pekerjaan Beton", 20, "Galian dalam")
 
 	// Act
-	result, err := repo.List(db, ListOptions{ProjectID: 107, Keyword: "galian"})
+	result, err := repo.List(db, ListOptions{ProjectID: 108, Keyword: "galian"})
 
 	// Assert
 	if err != nil || len(result) != 2 {
@@ -280,29 +286,9 @@ func TestVolumeRepository_List_SoftDeletedVolume_ExcludesFromResult(t *testing.T
 	// Arrange
 	db := openTestDB(t)
 	repo := NewRepository()
-	item := createTestBoqItem(t, db, 108, "Galian", "m3", "Pekerjaan Tanah", 10)
-	created := createTestVolume(t, db, item.ID, "Deleted")
+	created := createTestVolume(t, db, 109, "Galian", "m3", "Pekerjaan Tanah", 10, "Deleted")
 	if err := db.Delete(&model.Volume{}, created.ID).Error; err != nil {
 		t.Fatalf("soft delete volume: %v", err)
-	}
-
-	// Act
-	result, err := repo.List(db, ListOptions{ProjectID: 108})
-
-	// Assert
-	if err != nil || len(result) != 0 {
-		t.Fatalf("expected soft-deleted volume to be excluded, got %+v, err: %v", result, err)
-	}
-}
-
-func TestVolumeRepository_List_SoftDeletedBoqItem_ExcludesVolume(t *testing.T) {
-	// Arrange
-	db := openTestDB(t)
-	repo := NewRepository()
-	item := createTestBoqItem(t, db, 109, "Galian", "m3", "Pekerjaan Tanah", 10)
-	createTestVolume(t, db, item.ID, "Section 1")
-	if err := db.Delete(&model.BoqItem{}, item.ID).Error; err != nil {
-		t.Fatalf("soft delete boq item: %v", err)
 	}
 
 	// Act
@@ -310,34 +296,30 @@ func TestVolumeRepository_List_SoftDeletedBoqItem_ExcludesVolume(t *testing.T) {
 
 	// Assert
 	if err != nil || len(result) != 0 {
-		t.Fatalf("expected volume of deleted boq item to be excluded, got %+v, err: %v", result, err)
+		t.Fatalf("expected soft-deleted volume to be excluded, got %+v, err: %v", result, err)
 	}
 }
 
-func TestVolumeRepository_List_MultipleBoqItems_OrdersByBoqCreatedAt(t *testing.T) {
+func TestVolumeRepository_List_MultipleVolumes_OrdersByCreatedAt(t *testing.T) {
 	// Arrange
 	db := openTestDB(t)
 	repo := NewRepository()
 	earlier := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	later := earlier.Add(time.Hour)
-
-	items := boq.NewItemRepository()
-	first := domain.BoqItem{ProjectID: 110, WorkItem: "First", Unit: "m3", CreatedAt: earlier}
-	if err := items.Create(db, &first); err != nil {
-		t.Fatalf("create first boq item: %v", err)
-	}
-	second := domain.BoqItem{ProjectID: 110, WorkItem: "Second", Unit: "m3", CreatedAt: later}
-	if err := items.Create(db, &second); err != nil {
-		t.Fatalf("create second boq item: %v", err)
-	}
-	createTestVolume(t, db, first.ID, "first volume")
-	createTestVolume(t, db, second.ID, "second volume")
+	repo.Create(db, &domain.Volume{
+		ProjectID: 110, WorkItem: "First", Unit: "m3", CreatedAt: earlier,
+		Quantity: 1, UnitWeight: 1, TotalQuantity: 1,
+	})
+	repo.Create(db, &domain.Volume{
+		ProjectID: 110, WorkItem: "Second", Unit: "m3", CreatedAt: later,
+		Quantity: 1, UnitWeight: 1, TotalQuantity: 1,
+	})
 
 	// Act
 	result, err := repo.List(db, ListOptions{ProjectID: 110})
 
 	// Assert
-	if err != nil || len(result) != 2 || result[0].BoqItemID != first.ID || result[1].BoqItemID != second.ID {
+	if err != nil || len(result) != 2 || result[0].WorkItem != "First" || result[1].WorkItem != "Second" {
 		t.Fatalf("unexpected List order: %+v, err: %v", result, err)
 	}
 }

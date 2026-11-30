@@ -104,21 +104,21 @@ func (r *repository) Update(db *gorm.DB, g *domain.Group) error {
 }
 
 func (r *repository) RenameCode(db *gorm.DB, oldCode, newCode string) error {
-	if err := db.Table("boq_items").Where("lower(item_group) = lower(?)", oldCode).Update("item_group", newCode).Error; err != nil {
+	if err := db.Table("volumes").Where("lower(item_group) = lower(?)", oldCode).Update("item_group", newCode).Error; err != nil {
 		return err
 	}
 	return db.Table("rab_items").Where("lower(item_group) = lower(?)", oldCode).Update("item_group", newCode).Error
 }
 
 func (r *repository) CountReferences(db *gorm.DB, code string) (int64, error) {
-	var boqCount, rabCount int64
-	if err := db.Table("boq_items").Where("lower(item_group) = lower(?)", code).Where("deleted_at IS NULL").Count(&boqCount).Error; err != nil {
+	var volumeCount, rabCount int64
+	if err := db.Table("volumes").Where("lower(item_group) = lower(?)", code).Where("deleted_at IS NULL").Count(&volumeCount).Error; err != nil {
 		return 0, err
 	}
 	if err := db.Table("rab_items").Where("lower(item_group) = lower(?)", code).Where("deleted_at IS NULL").Count(&rabCount).Error; err != nil {
 		return 0, err
 	}
-	return boqCount + rabCount, nil
+	return volumeCount + rabCount, nil
 }
 
 func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {

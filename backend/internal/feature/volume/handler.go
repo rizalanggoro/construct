@@ -74,10 +74,7 @@ func (h *Handler) Create(c fiber.Ctx) error {
 		Body:      input,
 	})
 	if err != nil {
-		if errors.Is(err, ErrBoqItemNotFound) {
-			return httperr.NotFound(c, "BOQ item not found")
-		}
-		if errors.Is(err, ErrRequiredBoqField) {
+		if errors.Is(err, ErrRequiredFields) {
 			return httperr.BadRequest(c, err.Error(), nil)
 		}
 		return httperr.Internal(c, "Failed to create volume take-off")
@@ -117,9 +114,6 @@ func (h *Handler) Update(c fiber.Ctx) error {
 	if err != nil {
 		if errors.Is(err, ErrVolumeNotFound) {
 			return httperr.NotFound(c, "Volume row not found")
-		}
-		if errors.Is(err, ErrBoqItemNotFound) {
-			return httperr.NotFound(c, "Associated BOQ item not found")
 		}
 		return httperr.Internal(c, "Failed to update volume row")
 	}

@@ -8,7 +8,7 @@ type RabItem struct {
 	UpdatedAt time.Time `json:"updated_at"`
 	ProjectID uint      `json:"project_id"`
 	Group     string    `json:"group"`
-	BoqItemID *uint     `json:"boq_item_id,omitempty"`
+	VolumeID  *uint     `json:"volume_id,omitempty"`
 	WorkItem  string    `json:"work_item"`
 	Unit      string    `json:"unit"`
 	Volume    float64   `json:"volume"`

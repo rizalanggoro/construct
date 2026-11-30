@@ -80,16 +80,13 @@ func TestProjectModelMapping(t *testing.T) {
 			Schedules: []domain.Schedule{
 				{ID: 2, ProjectID: 1, Code: "SCH-01", WorkItem: "Pembersihan", Duration: 3},
 			},
-			BoqItems: []domain.BoqItem{
-				{ID: 3, ProjectID: 1, WorkItem: "Galian", Unit: "m3", PlannedVolume: 50},
-			},
 			RabItems: []domain.RabItem{
 				{ID: 4, ProjectID: 1, WorkItem: "Galian", Unit: "m3", Volume: 50, UnitPrice: 20000, TotalCost: 1000000},
 			},
 		}
 
 		m := FromProjectDomain(d)
-		if m.ID != 1 || len(m.Schedules) != 1 || len(m.BoqItems) != 1 || len(m.RabItems) != 1 {
+		if m.ID != 1 || len(m.Schedules) != 1 || len(m.RabItems) != 1 {
 			t.Fatalf("unexpected project model: %+v", m)
 		}
 		if m.TableName() != "projects" {
@@ -97,7 +94,7 @@ func TestProjectModelMapping(t *testing.T) {
 		}
 
 		back := m.ToDomain()
-		if back.Name != d.Name || len(back.Schedules) != 1 || len(back.BoqItems) != 1 || len(back.RabItems) != 1 {
+		if back.Name != d.Name || len(back.Schedules) != 1 || len(back.RabItems) != 1 {
 			t.Fatalf("roundtrip project mismatch: %+v", back)
 		}
 	})
@@ -235,72 +232,66 @@ func TestAhspModelMapping(t *testing.T) {
 	})
 }
 
-func TestBoqVolumeRabMapping(t *testing.T) {
-	t.Run("boq nil safety", func(t *testing.T) {
-		var b *BoqItem
-		if b.ToDomain() != nil || FromBoqItemDomain(nil) != nil {
-			t.Error("expected nil")
-		}
+func TestVolumeRabMapping_NilAndRoundtrip_ReturnsExpectedValues(t *testing.T) {
+	t.Run("NilPointers_ReturnNil", func(t *testing.T) {
 		var v *Volume
 		if v.ToDomain() != nil || FromVolumeDomain(nil) != nil {
-			t.Error("expected nil")
+			t.Error("expected nil for volume pointers")
 		}
 		var r *RabItem
 		if r.ToDomain() != nil || FromRabItemDomain(nil) != nil {
-			t.Error("expected nil")
+			t.Error("expected nil for rab pointers")
 		}
 	})
 
-	t.Run("boq and volume bidirectional", func(t *testing.T) {
+	t.Run("VolumeRoundtrip_PreservesDenormalizedFields", func(t *testing.T) {
 		l, w, h := 10.0, 5.0, 2.0
-		b := &domain.BoqItem{
-			ID:            12,
+		d := &domain.Volume{
+			ID:            20,
 			ProjectID:     1,
+			Group:         "B",
 			WorkItem:      "Galian Tanah",
 			Unit:          "m3",
 			PlannedVolume: 100,
-			Volumes: []domain.Volume{
-				{
-					ID:            20,
-					BoqItemID:     12,
-					Length:        &l,
-					Width:         &w,
-					Height:        &h,
-					Quantity:      100,
-					UnitWeight:    1,
-					TotalQuantity: 100,
-					Description:   "Section A",
-				},
-			},
+			Length:        &l,
+			Width:         &w,
+			Height:        &h,
+			Quantity:      100,
+			UnitWeight:    1,
+			TotalQuantity: 100,
+			Description:   "Section A",
 		}
 
-		bm := FromBoqItemDomain(b)
-		if bm.TableName() != "boq_items" || len(bm.Volumes) != 1 || bm.Volumes[0].TableName() != "volumes" {
-			t.Fatalf("unexpected boq model: %+v", bm)
+		m := FromVolumeDomain(d)
+		if m.TableName() != "volumes" {
+			t.Fatalf("expected TableName 'volumes', got %s", m.TableName())
 		}
-		back := bm.ToDomain()
-		if back.WorkItem != b.WorkItem || len(back.Volumes) != 1 || *back.Volumes[0].Length != 10.0 {
-			t.Fatalf("boq roundtrip mismatch: %+v", back)
+		back := m.ToDomain()
+		if back.WorkItem != d.WorkItem || back.Group != "B" || back.PlannedVolume != 100 || *back.Length != 10.0 {
+			t.Fatalf("volume roundtrip mismatch: %+v", back)
 		}
 	})
 
-	t.Run("rab bidirectional", func(t *testing.T) {
-		r := &domain.RabItem{
+	t.Run("RabRoundtrip_PreservesVolumeID", func(t *testing.T) {
+		volumeID := uint(20)
+		d := &domain.RabItem{
 			ID:        15,
 			ProjectID: 1,
+			VolumeID:  &volumeID,
 			WorkItem:  "Galian",
 			Unit:      "m3",
 			Volume:    100,
 			UnitPrice: 50000,
 			TotalCost: 5000000,
 		}
-		rm := FromRabItemDomain(r)
-		if rm.TableName() != "rab_items" {
-			t.Errorf("expected TableName 'rab_items', got %s", rm.TableName())
+
+		m := FromRabItemDomain(d)
+		if m.TableName() != "rab_items" {
+			t.Fatalf("expected TableName 'rab_items', got %s", m.TableName())
 		}
-		back := rm.ToDomain()
-		if back.TotalCost != 5000000 {
-			t.Errorf("rab roundtrip mismatch: %+v", back)
+		back := m.ToDomain()
+		if back.TotalCost != 5000000 || back.VolumeID == nil || *back.VolumeID != volumeID {
+			t.Fatalf("rab roundtrip mismatch: %+v", back)
 		}
 	})
 }

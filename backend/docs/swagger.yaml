@@ -137,87 +137,6 @@ definitions:
     - page_size
     - total
     type: object
-  BoqItem:
-    properties:
-      ahsp_id:
-        type: integer
-      created_at:
-        type: string
-      group:
-        type: string
-      id:
-        type: integer
-      planned_volume:
-        type: number
-      project_id:
-        type: integer
-      unit:
-        type: string
-      updated_at:
-        type: string
-      volumes:
-        items:
-          $ref: '#/definitions/Volume'
-        type: array
-      work_item:
-        type: string
-    required:
-    - created_at
-    - group
-    - id
-    - planned_volume
-    - project_id
-    - unit
-    - updated_at
-    - work_item
-    type: object
-  BoqItemDTO:
-    properties:
-      ahsp_id:
-        type: string
-      group:
-        type: string
-      id:
-        type: string
-      planned_volume:
-        type: string
-      project_id:
-        type: string
-      unit:
-        type: string
-      work_item:
-        type: string
-    required:
-    - ahsp_id
-    - group
-    - id
-    - planned_volume
-    - project_id
-    - unit
-    - work_item
-    type: object
-  BoqProjectSummaryDTO:
-    properties:
-      id:
-        type: string
-      name:
-        type: string
-      plant:
-        type: string
-      rab_status:
-        type: string
-      section:
-        type: string
-      volume_status:
-        type: string
-    required:
-    - id
-    - name
-    - plant
-    - rab_status
-    - section
-    - volume_status
-    type: object
   CostEstimateDTO:
     properties:
       budget:
@@ -327,8 +246,6 @@ definitions:
     type: object
   CreateRabItemInput:
     properties:
-      boq_item_id:
-        type: string
       group:
         type: string
       unit:
@@ -336,6 +253,8 @@ definitions:
       unit_price:
         type: string
       volume:
+        type: string
+      volume_id:
         type: string
       work_item:
         type: string
@@ -456,8 +375,6 @@ definitions:
   CreateVolumeInput:
     properties:
       ahsp_id:
-        type: string
-      boq_item_id:
         type: string
       date:
         type: string
@@ -612,10 +529,6 @@ definitions:
     type: object
   Project:
     properties:
-      boq_items:
-        items:
-          $ref: '#/definitions/BoqItem'
-        type: array
       budget:
         type: integer
       created_at:
@@ -726,8 +639,6 @@ definitions:
     - ProjectStatusCancelled
   RabItem:
     properties:
-      boq_item_id:
-        type: integer
       created_at:
         type: string
       group:
@@ -746,6 +657,8 @@ definitions:
         type: string
       volume:
         type: number
+      volume_id:
+        type: integer
       work_item:
         type: string
     required:
@@ -762,8 +675,6 @@ definitions:
     type: object
   RabItemDTO:
     properties:
-      boq_item_id:
-        type: string
       group:
         type: string
       id:
@@ -778,10 +689,11 @@ definitions:
         type: string
       volume:
         type: string
+      volume_id:
+        type: string
       work_item:
         type: string
     required:
-    - boq_item_id
     - group
     - id
     - project_id
@@ -998,6 +910,8 @@ definitions:
         type: string
       volume:
         type: string
+      volume_id:
+        type: string
       work_item:
         type: string
     type: object
@@ -1091,6 +1005,8 @@ definitions:
     type: object
   UpdateVolumeInput:
     properties:
+      ahsp_id:
+        type: string
       date:
         type: string
       description:
@@ -1103,11 +1019,17 @@ definitions:
         type: string
       length:
         type: string
+      planned_volume:
+        type: string
       quantity:
+        type: string
+      unit:
         type: string
       unit_weight:
         type: string
       width:
+        type: string
+      work_item:
         type: string
     type: object
   UserRole:
@@ -1118,53 +1040,8 @@ definitions:
     x-enum-varnames:
     - RoleAdmin
     - RoleStaff
-  Volume:
-    properties:
-      boq_item_id:
-        type: integer
-      created_at:
-        type: string
-      date:
-        type: string
-      description:
-        type: string
-      formula:
-        type: string
-      height:
-        type: number
-      id:
-        type: integer
-      length:
-        type: number
-      quantity:
-        type: number
-      total_quantity:
-        type: number
-      unit_weight:
-        type: number
-      updated_at:
-        type: string
-      width:
-        type: number
-    required:
-    - boq_item_id
-    - created_at
-    - date
-    - description
-    - formula
-    - height
-    - id
-    - length
-    - quantity
-    - total_quantity
-    - unit_weight
-    - updated_at
-    - width
-    type: object
   VolumeRowDTO:
     properties:
-      boq_item_id:
-        type: string
       date:
         type: string
       description:
@@ -1194,7 +1071,6 @@ definitions:
       work_item:
         type: string
     required:
-    - boq_item_id
     - date
     - description
     - formula
@@ -1442,30 +1318,6 @@ paths:
       summary: Refresh access token using the refresh cookie
       tags:
       - auth
-  /boq/summary:
-    get:
-      operationId: listBoqProjects
-      parameters:
-      - description: Search query
-        in: query
-        name: q
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            items:
-              $ref: '#/definitions/BoqProjectSummaryDTO'
-            type: array
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/ErrorResponse'
-      summary: List projects with BOQ status
-      tags:
-      - boq
   /groups:
     get:
       operationId: listGroups
@@ -2013,35 +1865,6 @@ paths:
       summary: Update project
       tags:
       - projects
-  /projects/{id}/boq:
-    get:
-      operationId: getProjectBoq
-      parameters:
-      - description: Project ID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            items:
-              $ref: '#/definitions/BoqItemDTO'
-            type: array
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/ErrorResponse'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/ErrorResponse'
-      summary: Get project BOQ items
-      tags:
-      - boq
   /projects/{id}/cost-estimate:
     get:
       operationId: getCostEstimate

@@ -290,33 +290,30 @@ func seedProject(db *gorm.DB, ahspMap map[string]model.Ahsp) error {
 	}
 
 	date := time.Now().AddDate(0, 0, -10)
-	for _, seed := range boqSeeds {
-		var boq model.BoqItem
-		bErr := db.Where("project_id = ? AND lower(work_item) = lower(?) AND deleted_at IS NULL", project.ID, seed.WorkItem).First(&boq).Error
-		if bErr == nil {
+	for _, seed := range workItemSeeds {
+		var existing model.Volume
+		vErr := db.Where("project_id = ? AND lower(work_item) = lower(?) AND deleted_at IS NULL", project.ID, seed.WorkItem).First(&existing).Error
+		if vErr == nil {
 			continue
 		}
-		if !errors.Is(bErr, gorm.ErrRecordNotFound) {
-			return bErr
+		if !errors.Is(vErr, gorm.ErrRecordNotFound) {
+			return vErr
 		}
 
-		boq = model.BoqItem{
-			ProjectID:     project.ID,
-			Group:         seed.Group,
-			WorkItem:      seed.WorkItem,
-			Unit:          seed.Unit,
-			PlannedVolume: seed.PlannedVolume,
-		}
+		var ahspID *uint
 		if ah, ok := ahspMap[seed.AhspCode]; ok && seed.AhspCode != "" {
-			boq.AhspID = &ah.ID
-		}
-		if err := db.Create(&boq).Error; err != nil {
-			return err
+			ahspID = &ah.ID
 		}
 
+		var firstVolumeID *uint
 		for _, v := range seed.Volumes {
 			vol := model.Volume{
-				BoqItemID:     boq.ID,
+				ProjectID:     project.ID,
+				Group:         seed.Group,
+				AhspID:        ahspID,
+				WorkItem:      seed.WorkItem,
+				Unit:          seed.Unit,
+				PlannedVolume: seed.PlannedVolume,
 				Date:          &date,
 				Formula:       v.Formula,
 				Length:        v.Length,
@@ -330,6 +327,10 @@ func seedProject(db *gorm.DB, ahspMap map[string]model.Ahsp) error {
 			if err := db.Create(&vol).Error; err != nil {
 				return err
 			}
+			if firstVolumeID == nil {
+				id := vol.ID
+				firstVolumeID = &id
+			}
 		}
 
 		unitPrice := seed.SheetPrice
@@ -339,7 +340,7 @@ func seedProject(db *gorm.DB, ahspMap map[string]model.Ahsp) error {
 		rab := model.RabItem{
 			ProjectID: project.ID,
 			Group:     seed.Group,
-			BoqItemID: &boq.ID,
+			VolumeID:  firstVolumeID,
 			WorkItem:  seed.WorkItem,
 			Unit:      seed.Unit,
 			Volume:    seed.PlannedVolume,
@@ -349,7 +350,7 @@ func seedProject(db *gorm.DB, ahspMap map[string]model.Ahsp) error {
 		if err := db.Create(&rab).Error; err != nil {
 			return err
 		}
-		slog.Info("seeded boq, volume, rab", "workItem", boq.WorkItem, "unitPrice", unitPrice)
+		slog.Info("seeded volume, rab", "workItem", seed.WorkItem, "unitPrice", unitPrice)
 	}
 
 	return nil

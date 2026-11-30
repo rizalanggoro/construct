@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
-	"musashi/backend/internal/feature/boq"
+	"musashi/backend/internal/feature/volume"
 	"musashi/backend/utils"
 )
 
@@ -19,20 +19,20 @@ var (
 )
 
 type Service struct {
-	db    *gorm.DB
-	repo  Repository
-	items boq.ItemRepository
+	db      *gorm.DB
+	repo    Repository
+	volumes volume.Repository
 }
 
 func NewService(
 	db *gorm.DB,
 	repo Repository,
-	items boq.ItemRepository,
+	volumes volume.Repository,
 ) *Service {
 	return &Service{
-		db:    db,
-		repo:  repo,
-		items: items,
+		db:      db,
+		repo:    repo,
+		volumes: volumes,
 	}
 }
 
@@ -89,13 +89,13 @@ func (s *Service) Create(params CreateParams) (*RabItemDTO, error) {
 	price, _ := strconv.ParseInt(input.UnitPrice, 10, 64)
 	totalCost := roundHalfUp(vol * float64(price))
 
-	var boqID *uint
+	var volumeID *uint
 	group := input.Group
-	if input.BoqItemID != nil && *input.BoqItemID != "" {
-		if parsed, err := utils.ParseID(*input.BoqItemID); err == nil {
-			boqID = &parsed
-			if b, err := s.items.Find(s.db, boq.FindOptions{ID: &parsed}); err == nil && b.Group != "" {
-				group = b.Group
+	if input.VolumeID != nil && *input.VolumeID != "" {
+		if parsed, err := utils.ParseID(*input.VolumeID); err == nil {
+			volumeID = &parsed
+			if v, err := s.volumes.Find(s.db, volume.FindOptions{ID: &parsed, ProjectID: &projectID}); err == nil && v.Group != "" {
+				group = v.Group
 			}
 		}
 	}
@@ -103,7 +103,7 @@ func (s *Service) Create(params CreateParams) (*RabItemDTO, error) {
 	item := domain.RabItem{
 		ProjectID: projectID,
 		Group:     group,
-		BoqItemID: boqID,
+		VolumeID:  volumeID,
 		WorkItem:  input.WorkItem,
 		Unit:      input.Unit,
 		Volume:    vol,
@@ -138,6 +138,13 @@ func (s *Service) Update(params UpdateParams) (*RabItemDTO, error) {
 
 	if input.Group != nil {
 		item.Group = *input.Group
+	}
+	if input.VolumeID != nil {
+		if *input.VolumeID == "" {
+			item.VolumeID = nil
+		} else if parsed, err := utils.ParseID(*input.VolumeID); err == nil {
+			item.VolumeID = &parsed
+		}
 	}
 	if input.WorkItem != nil {
 		item.WorkItem = *input.WorkItem

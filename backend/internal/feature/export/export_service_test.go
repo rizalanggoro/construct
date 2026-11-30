@@ -75,6 +75,9 @@ func TestExportService(t *testing.T) {
 				{
 					Volume: domain.Volume{
 						ID:            1,
+						WorkItem:      "Galian",
+						Unit:          "m3",
+						PlannedVolume: 24,
 						Date:          &now,
 						Length:        &l,
 						Width:         &w,
@@ -84,8 +87,6 @@ func TestExportService(t *testing.T) {
 						TotalQuantity: 24,
 						Description:   "Section A",
 					},
-					WorkItem: "Galian",
-					Unit:     "m3",
 				},
 			}, nil
 		},

@@ -14,7 +14,6 @@ import (
 	"musashi/backend/internal/domain"
 	"musashi/backend/internal/feature/ahsp"
 	"musashi/backend/internal/feature/auth"
-	"musashi/backend/internal/feature/boq"
 	"musashi/backend/internal/feature/costestimate"
 	"musashi/backend/internal/feature/export"
 	"musashi/backend/internal/feature/group"
@@ -88,9 +87,9 @@ func New(db *gorm.DB, cfg config.Config) *fiber.App {
 	unitPriceHandler := unitprice.NewHandler(unitprice.NewService(db, unitprice.NewRepository(), unitPriceCategoryRepo))
 	unitPriceCategoryHandler := unitpricecategory.NewHandler(unitpricecategory.NewService(db, unitPriceCategoryRepo))
 	ahspHandler := ahsp.NewHandler(ahsp.NewService(db, ahsp.NewRepository()))
-	boqHandler := boq.NewHandler(boq.NewService(db, boq.NewRepository()))
-	volumeHandler := volume.NewHandler(volume.NewService(db, volume.NewRepository(), boq.NewItemRepository()))
-	rabHandler := rab.NewHandler(rab.NewService(db, rab.NewRepository(), boq.NewItemRepository()))
+	volumeRepo := volume.NewRepository()
+	volumeHandler := volume.NewHandler(volume.NewService(db, volumeRepo))
+	rabHandler := rab.NewHandler(rab.NewService(db, rab.NewRepository(), volumeRepo))
 	costEstimateHandler := costestimate.NewHandler(costestimate.NewService(db, costestimate.NewRepository()))
 	exportHandler := export.NewHandler(export.NewService(db, export.NewRepository()))
 
@@ -155,10 +154,6 @@ func New(db *gorm.DB, cfg config.Config) *fiber.App {
 	api.Get("/ahsps/:id", authReq, ahspHandler.Get)
 	api.Put("/ahsps/:id", authReq, adminOnly, ahspHandler.Update)
 	api.Delete("/ahsps/:id", authReq, adminOnly, ahspHandler.Delete)
-
-	// BOQ
-	api.Get("/boq", authReq, boqHandler.ListSummary)
-	api.Get("/projects/:id/boq", authReq, boqHandler.GetProjectBoq)
 
 	// Volume (take-off)
 	api.Get("/projects/:id/volumes", authReq, volumeHandler.List)

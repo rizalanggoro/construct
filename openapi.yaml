@@ -119,52 +119,23 @@ definitions:
     - unit_price
     - unit_price_id
     type: object
-  BoqItemDTO:
+  AhspListRes:
     properties:
-      ahsp_id:
-        type: string
-      group:
-        type: string
-      id:
-        type: string
-      planned_volume:
-        type: string
-      project_id:
-        type: string
-      unit:
-        type: string
-      work_item:
-        type: string
+      data:
+        items:
+          $ref: '#/definitions/AhspDTO'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
     required:
-    - ahsp_id
-    - group
-    - id
-    - planned_volume
-    - project_id
-    - unit
-    - work_item
-    type: object
-  BoqProjectSummaryDTO:
-    properties:
-      id:
-        type: string
-      name:
-        type: string
-      plant:
-        type: string
-      rab_status:
-        type: string
-      section:
-        type: string
-      volume_status:
-        type: string
-    required:
-    - id
-    - name
-    - plant
-    - rab_status
-    - section
-    - volume_status
+    - data
+    - page
+    - page_size
+    - total
     type: object
   CostEstimateDTO:
     properties:
@@ -251,7 +222,49 @@ definitions:
     required:
     - name
     type: object
-  CreateProjectInput:
+  CreateProjectPlantInput:
+    properties:
+      code:
+        example: Cikarang
+        type: string
+      name:
+        example: Cikarang
+        type: string
+    required:
+    - name
+    type: object
+  CreateProjectSectionInput:
+    properties:
+      code:
+        example: GA Building
+        type: string
+      name:
+        example: GA Building
+        type: string
+    required:
+    - name
+    type: object
+  CreateRabItemInput:
+    properties:
+      group:
+        type: string
+      unit:
+        type: string
+      unit_price:
+        type: string
+      volume:
+        type: string
+      volume_id:
+        type: string
+      work_item:
+        type: string
+    required:
+    - unit
+    - unit_price
+    - volume
+    - work_item
+    type: object
+  CreateReq:
     properties:
       budget:
         type: string
@@ -264,25 +277,25 @@ definitions:
       plant:
         type: string
       progress_bast:
-        type: string
+        type: boolean
       progress_construction:
-        type: string
+        type: boolean
       progress_drawing:
-        type: string
+        type: boolean
       progress_po:
-        type: string
+        type: boolean
       progress_ppt:
-        type: string
+        type: boolean
       progress_pr:
-        type: string
+        type: boolean
       progress_rab:
-        type: string
+        type: boolean
       progress_ringi:
-        type: string
+        type: boolean
       progress_spb:
-        type: string
+        type: boolean
       progress_vendor:
-        type: string
+        type: boolean
       section:
         type: string
     required:
@@ -292,25 +305,12 @@ definitions:
     - plant
     - section
     type: object
-  CreateRabItemInput:
+  CreateRes:
     properties:
-      boq_item_id:
-        type: string
-      group:
-        type: string
-      unit:
-        type: string
-      unit_price:
-        type: string
-      volume:
-        type: string
-      work_item:
-        type: string
+      data:
+        $ref: '#/definitions/Project'
     required:
-    - unit
-    - unit_price
-    - volume
-    - work_item
+    - data
     type: object
   CreateScheduleInput:
     properties:
@@ -336,6 +336,21 @@ definitions:
     - weight
     - work_item
     type: object
+  CreateUnitPriceCategoryInput:
+    properties:
+      code:
+        example: LABOR
+        type: string
+      code_prefix:
+        example: LBR
+        type: string
+      name:
+        example: Labor
+        type: string
+    required:
+    - code_prefix
+    - name
+    type: object
   CreateUnitPriceInput:
     properties:
       category:
@@ -360,8 +375,6 @@ definitions:
   CreateVolumeInput:
     properties:
       ahsp_id:
-        type: string
-      boq_item_id:
         type: string
       date:
         type: string
@@ -394,6 +407,13 @@ definitions:
     - unit_weight
     - work_item
     type: object
+  DeleteRes:
+    properties:
+      message:
+        type: string
+    required:
+    - message
+    type: object
   ErrorDetail:
     properties:
       code:
@@ -414,6 +434,13 @@ definitions:
         $ref: '#/definitions/ErrorDetail'
     required:
     - error
+    type: object
+  GetRes:
+    properties:
+      data:
+        $ref: '#/definitions/Project'
+    required:
+    - data
     type: object
   GroupDTO:
     properties:
@@ -443,7 +470,25 @@ definitions:
     - database
     - status
     type: object
-  LoginInput:
+  ListRes:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/Project'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    required:
+    - data
+    - page
+    - page_size
+    - total
+    type: object
+  LoginReq:
     properties:
       email:
         type: string
@@ -453,27 +498,43 @@ definitions:
     - email
     - password
     type: object
-  PaginationMeta:
+  LoginRes:
     properties:
-      page:
+      access_token:
+        type: string
+      email:
+        type: string
+      expires_in:
         type: integer
-      per_page:
-        type: integer
-      total:
-        type: integer
+      id:
+        type: string
+      name:
+        type: string
+      role:
+        $ref: '#/definitions/UserRole'
     required:
-    - page
-    - per_page
-    - total
+    - access_token
+    - email
+    - expires_in
+    - id
+    - name
+    - role
+    type: object
+  LogoutRes:
+    properties:
+      ok:
+        type: boolean
+    required:
+    - ok
     type: object
   Project:
     properties:
       budget:
-        type: string
+        type: integer
       created_at:
         type: string
       id:
-        type: string
+        type: integer
       implementation_plan:
         type: string
       name:
@@ -483,29 +544,37 @@ definitions:
       plant:
         type: string
       progress_bast:
-        type: string
+        type: boolean
       progress_construction:
-        type: string
+        type: boolean
       progress_drawing:
-        type: string
+        type: boolean
       progress_po:
-        type: string
+        type: boolean
       progress_ppt:
-        type: string
+        type: boolean
       progress_pr:
-        type: string
+        type: boolean
       progress_rab:
-        type: string
+        type: boolean
       progress_ringi:
-        type: string
+        type: boolean
       progress_spb:
-        type: string
+        type: boolean
       progress_vendor:
-        type: string
+        type: boolean
+      rab_items:
+        items:
+          $ref: '#/definitions/RabItem'
+        type: array
+      schedules:
+        items:
+          $ref: '#/definitions/Schedule'
+        type: array
       section:
         type: string
       status:
-        type: string
+        $ref: '#/definitions/ProjectStatus'
       updated_at:
         type: string
     required:
@@ -530,22 +599,82 @@ definitions:
     - status
     - updated_at
     type: object
-  ProjectListResponse:
+  ProjectPlantDTO:
     properties:
-      data:
-        items:
-          $ref: '#/definitions/Project'
-        type: array
-      meta:
-        $ref: '#/definitions/PaginationMeta'
+      code:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
     required:
-    - data
-    - meta
+    - code
+    - id
+    - name
+    type: object
+  ProjectSectionDTO:
+    properties:
+      code:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    required:
+    - code
+    - id
+    - name
+    type: object
+  ProjectStatus:
+    enum:
+    - planning
+    - on_going
+    - completed
+    - cancelled
+    type: string
+    x-enum-varnames:
+    - ProjectStatusPlanning
+    - ProjectStatusOnGoing
+    - ProjectStatusCompleted
+    - ProjectStatusCancelled
+  RabItem:
+    properties:
+      created_at:
+        type: string
+      group:
+        type: string
+      id:
+        type: integer
+      project_id:
+        type: integer
+      total_cost:
+        type: integer
+      unit:
+        type: string
+      unit_price:
+        type: integer
+      updated_at:
+        type: string
+      volume:
+        type: number
+      volume_id:
+        type: integer
+      work_item:
+        type: string
+    required:
+    - created_at
+    - group
+    - id
+    - project_id
+    - total_cost
+    - unit
+    - unit_price
+    - updated_at
+    - volume
+    - work_item
     type: object
   RabItemDTO:
     properties:
-      boq_item_id:
-        type: string
       group:
         type: string
       id:
@@ -560,10 +689,11 @@ definitions:
         type: string
       volume:
         type: string
+      volume_id:
+        type: string
       work_item:
         type: string
     required:
-    - boq_item_id
     - group
     - id
     - project_id
@@ -587,6 +717,56 @@ definitions:
     - items
     - project_id
     - total_rab
+    type: object
+  RefreshRes:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+    required:
+    - access_token
+    - expires_in
+    type: object
+  Schedule:
+    properties:
+      code:
+        type: string
+      created_at:
+        type: string
+      duration:
+        type: integer
+      end_date:
+        type: string
+      id:
+        type: integer
+      progress:
+        type: number
+      project_id:
+        type: integer
+      start_date:
+        type: string
+      status:
+        $ref: '#/definitions/ScheduleStatus'
+      updated_at:
+        type: string
+      weight:
+        type: number
+      work_item:
+        type: string
+    required:
+    - code
+    - created_at
+    - duration
+    - end_date
+    - id
+    - progress
+    - project_id
+    - start_date
+    - status
+    - updated_at
+    - weight
+    - work_item
     type: object
   ScheduleDTO:
     properties:
@@ -622,6 +802,34 @@ definitions:
     - weight
     - work_item
     type: object
+  ScheduleStatus:
+    enum:
+    - planning
+    - on_going
+    - done
+    - late
+    type: string
+    x-enum-varnames:
+    - SchedulePlanning
+    - ScheduleOnGoing
+    - ScheduleDone
+    - ScheduleLate
+  UnitPriceCategoryDTO:
+    properties:
+      code:
+        type: string
+      code_prefix:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    required:
+    - code
+    - code_prefix
+    - id
+    - name
+    type: object
   UnitPriceDTO:
     properties:
       category:
@@ -647,6 +855,24 @@ definitions:
     - unit_price
     - work_item
     type: object
+  UnitPriceListRes:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/UnitPriceDTO'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    required:
+    - data
+    - page
+    - page_size
+    - total
+    type: object
   UpdateGroupInput:
     properties:
       code:
@@ -656,41 +882,22 @@ definitions:
         example: Pekerjaan Finishing
         type: string
     type: object
-  UpdateProjectInput:
+  UpdateProjectPlantInput:
     properties:
-      budget:
-        type: string
-      implementation_plan:
+      code:
+        example: Cikarang
         type: string
       name:
+        example: Cikarang
         type: string
-      note:
+    type: object
+  UpdateProjectSectionInput:
+    properties:
+      code:
+        example: GA Building
         type: string
-      plant:
-        type: string
-      progress_bast:
-        type: string
-      progress_construction:
-        type: string
-      progress_drawing:
-        type: string
-      progress_po:
-        type: string
-      progress_ppt:
-        type: string
-      progress_pr:
-        type: string
-      progress_rab:
-        type: string
-      progress_ringi:
-        type: string
-      progress_spb:
-        type: string
-      progress_vendor:
-        type: string
-      section:
-        type: string
-      status:
+      name:
+        example: GA Building
         type: string
     type: object
   UpdateRabItemInput:
@@ -703,8 +910,54 @@ definitions:
         type: string
       volume:
         type: string
+      volume_id:
+        type: string
       work_item:
         type: string
+    type: object
+  UpdateReq:
+    properties:
+      budget:
+        type: string
+      implementation_plan:
+        type: string
+      name:
+        type: string
+      note:
+        type: string
+      plant:
+        type: string
+      progress_bast:
+        type: boolean
+      progress_construction:
+        type: boolean
+      progress_drawing:
+        type: boolean
+      progress_po:
+        type: boolean
+      progress_ppt:
+        type: boolean
+      progress_pr:
+        type: boolean
+      progress_rab:
+        type: boolean
+      progress_ringi:
+        type: boolean
+      progress_spb:
+        type: boolean
+      progress_vendor:
+        type: boolean
+      section:
+        type: string
+      status:
+        type: string
+    type: object
+  UpdateRes:
+    properties:
+      data:
+        $ref: '#/definitions/Project'
+    required:
+    - data
     type: object
   UpdateScheduleInput:
     properties:
@@ -721,6 +974,18 @@ definitions:
       weight:
         type: string
       work_item:
+        type: string
+    type: object
+  UpdateUnitPriceCategoryInput:
+    properties:
+      code:
+        example: LABOR
+        type: string
+      code_prefix:
+        example: LBR
+        type: string
+      name:
+        example: Tenaga Kerja
         type: string
     type: object
   UpdateUnitPriceInput:
@@ -740,6 +1005,8 @@ definitions:
     type: object
   UpdateVolumeInput:
     properties:
+      ahsp_id:
+        type: string
       date:
         type: string
       description:
@@ -752,30 +1019,18 @@ definitions:
         type: string
       length:
         type: string
+      planned_volume:
+        type: string
       quantity:
+        type: string
+      unit:
         type: string
       unit_weight:
         type: string
       width:
         type: string
-    type: object
-  User:
-    properties:
-      email:
+      work_item:
         type: string
-      id:
-        type: string
-      name:
-        type: string
-      role:
-        $ref: '#/definitions/UserRole'
-      token:
-        type: string
-    required:
-    - email
-    - id
-    - name
-    - role
     type: object
   UserRole:
     enum:
@@ -787,8 +1042,6 @@ definitions:
     - RoleStaff
   VolumeRowDTO:
     properties:
-      boq_item_id:
-        type: string
       date:
         type: string
       description:
@@ -818,7 +1071,6 @@ definitions:
       work_item:
         type: string
     required:
-    - boq_item_id
     - date
     - description
     - formula
@@ -848,15 +1100,21 @@ paths:
         in: query
         name: q
         type: string
+      - description: Page number (enables pagination)
+        in: query
+        name: page
+        type: integer
+      - description: Items per page (used with page)
+        in: query
+        name: page_size
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/AhspDTO'
-            type: array
+            $ref: '#/definitions/AhspListRes'
         "500":
           description: Internal Server Error
           schema:
@@ -1007,14 +1265,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/LoginInput'
+          $ref: '#/definitions/LoginReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/User'
+            $ref: '#/definitions/LoginRes'
         "400":
           description: Bad Request
           schema:
@@ -1035,53 +1293,31 @@ paths:
         "200":
           description: OK
           schema:
-            additionalProperties:
-              type: boolean
-            type: object
+            $ref: '#/definitions/LogoutRes'
       summary: Logout
       tags:
       - auth
-  /auth/me:
-    get:
-      operationId: getMe
+  /auth/refresh:
+    post:
+      operationId: refreshToken
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/User'
+            $ref: '#/definitions/RefreshRes'
         "401":
           description: Unauthorized
           schema:
             $ref: '#/definitions/ErrorResponse'
-      summary: Get current authenticated user
-      tags:
-      - auth
-  /boq/summary:
-    get:
-      operationId: listBoqProjects
-      parameters:
-      - description: Search query
-        in: query
-        name: q
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            items:
-              $ref: '#/definitions/BoqProjectSummaryDTO'
-            type: array
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/ErrorResponse'
-      summary: List projects with BOQ status
+      summary: Refresh access token using the refresh cookie
       tags:
-      - boq
+      - auth
   /groups:
     get:
       operationId: listGroups
@@ -1221,13 +1457,255 @@ paths:
       summary: Service health
       tags:
       - system
+  /project-plants:
+    get:
+      operationId: listProjectPlants
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/ProjectPlantDTO'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: List project plants
+      tags:
+      - project-plants
+    post:
+      consumes:
+      - application/json
+      operationId: createProjectPlant
+      parameters:
+      - description: Project plant input
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateProjectPlantInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/ProjectPlantDTO'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Create project plant
+      tags:
+      - project-plants
+  /project-plants/{id}:
+    delete:
+      operationId: deleteProjectPlant
+      parameters:
+      - description: Project plant ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Delete project plant
+      tags:
+      - project-plants
+    put:
+      consumes:
+      - application/json
+      operationId: updateProjectPlant
+      parameters:
+      - description: Project plant ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Project plant update data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateProjectPlantInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ProjectPlantDTO'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Update project plant
+      tags:
+      - project-plants
+  /project-sections:
+    get:
+      operationId: listProjectSections
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/ProjectSectionDTO'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: List project sections
+      tags:
+      - project-sections
+    post:
+      consumes:
+      - application/json
+      operationId: createProjectSection
+      parameters:
+      - description: Project section input
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateProjectSectionInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/ProjectSectionDTO'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Create project section
+      tags:
+      - project-sections
+  /project-sections/{id}:
+    delete:
+      operationId: deleteProjectSection
+      parameters:
+      - description: Project section ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Delete project section
+      tags:
+      - project-sections
+    put:
+      consumes:
+      - application/json
+      operationId: updateProjectSection
+      parameters:
+      - description: Project section ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Project section update data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateProjectSectionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ProjectSectionDTO'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Update project section
+      tags:
+      - project-sections
   /projects:
     get:
       operationId: listProjects
       parameters:
       - description: Search query
         in: query
-        name: q
+        name: keyword
         type: string
       - default: 1
         description: Page number
@@ -1237,7 +1715,7 @@ paths:
       - default: 25
         description: Items per page
         in: query
-        name: per_page
+        name: page_size
         type: integer
       produces:
       - application/json
@@ -1245,7 +1723,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ProjectListResponse'
+            $ref: '#/definitions/ListRes'
         "500":
           description: Internal Server Error
           schema:
@@ -1263,14 +1741,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/CreateProjectInput'
+          $ref: '#/definitions/CreateReq'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/Project'
+            $ref: '#/definitions/CreateRes'
         "400":
           description: Bad Request
           schema:
@@ -1296,8 +1774,10 @@ paths:
         required: true
         type: string
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DeleteRes'
         "400":
           description: Bad Request
           schema:
@@ -1327,7 +1807,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/Project'
+            $ref: '#/definitions/GetRes'
         "400":
           description: Bad Request
           schema:
@@ -1358,14 +1838,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/UpdateProjectInput'
+          $ref: '#/definitions/UpdateReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/Project'
+            $ref: '#/definitions/UpdateRes'
         "400":
           description: Bad Request
           schema:
@@ -1385,35 +1865,6 @@ paths:
       summary: Update project
       tags:
       - projects
-  /projects/{id}/boq:
-    get:
-      operationId: getProjectBoq
-      parameters:
-      - description: Project ID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            items:
-              $ref: '#/definitions/BoqItemDTO'
-            type: array
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/ErrorResponse'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/ErrorResponse'
-      summary: Get project BOQ items
-      tags:
-      - boq
   /projects/{id}/cost-estimate:
     get:
       operationId: getCostEstimate
@@ -1863,6 +2314,127 @@ paths:
       summary: Update schedule item
       tags:
       - schedules
+  /unit-price-categories:
+    get:
+      operationId: listUnitPriceCategories
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/UnitPriceCategoryDTO'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: List unit price categories
+      tags:
+      - unit-price-categories
+    post:
+      consumes:
+      - application/json
+      operationId: createUnitPriceCategory
+      parameters:
+      - description: Category input
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateUnitPriceCategoryInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/UnitPriceCategoryDTO'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Create unit price category
+      tags:
+      - unit-price-categories
+  /unit-price-categories/{id}:
+    delete:
+      operationId: deleteUnitPriceCategory
+      parameters:
+      - description: Category ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Delete unit price category
+      tags:
+      - unit-price-categories
+    put:
+      consumes:
+      - application/json
+      operationId: updateUnitPriceCategory
+      parameters:
+      - description: Category ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Category update data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateUnitPriceCategoryInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/UnitPriceCategoryDTO'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Update unit price category
+      tags:
+      - unit-price-categories
   /unit-prices:
     get:
       operationId: listUnitPrices
@@ -1871,19 +2443,25 @@ paths:
         in: query
         name: q
         type: string
-      - description: Filter by category (LABOR, MATERIALS, EQUIPMENT, OTHER)
+      - description: Filter by unit price category code
         in: query
         name: category
         type: string
+      - description: Page number (enables pagination)
+        in: query
+        name: page
+        type: integer
+      - description: Items per page (used with page)
+        in: query
+        name: page_size
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/UnitPriceDTO'
-            type: array
+            $ref: '#/definitions/UnitPriceListRes'
         "500":
           description: Internal Server Error
           schema:

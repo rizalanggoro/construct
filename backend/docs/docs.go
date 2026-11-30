@@ -358,43 +358,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/boq/summary": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "boq"
-                ],
-                "summary": "List projects with BOQ status",
-                "operationId": "listBoqProjects",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Search query",
-                        "name": "q",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/BoqProjectSummaryDTO"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/groups": {
             "get": {
                 "produces": [
@@ -1208,50 +1171,6 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/projects/{id}/boq": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "boq"
-                ],
-                "summary": "Get project BOQ items",
-                "operationId": "getProjectBoq",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Project ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/BoqItemDTO"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -2622,120 +2541,6 @@ const docTemplate = `{
                 }
             }
         },
-        "BoqItem": {
-            "type": "object",
-            "required": [
-                "created_at",
-                "group",
-                "id",
-                "planned_volume",
-                "project_id",
-                "unit",
-                "updated_at",
-                "work_item"
-            ],
-            "properties": {
-                "ahsp_id": {
-                    "type": "integer"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "group": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "integer"
-                },
-                "planned_volume": {
-                    "type": "number"
-                },
-                "project_id": {
-                    "type": "integer"
-                },
-                "unit": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "volumes": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/Volume"
-                    }
-                },
-                "work_item": {
-                    "type": "string"
-                }
-            }
-        },
-        "BoqItemDTO": {
-            "type": "object",
-            "required": [
-                "ahsp_id",
-                "group",
-                "id",
-                "planned_volume",
-                "project_id",
-                "unit",
-                "work_item"
-            ],
-            "properties": {
-                "ahsp_id": {
-                    "type": "string"
-                },
-                "group": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "planned_volume": {
-                    "type": "string"
-                },
-                "project_id": {
-                    "type": "string"
-                },
-                "unit": {
-                    "type": "string"
-                },
-                "work_item": {
-                    "type": "string"
-                }
-            }
-        },
-        "BoqProjectSummaryDTO": {
-            "type": "object",
-            "required": [
-                "id",
-                "name",
-                "plant",
-                "rab_status",
-                "section",
-                "volume_status"
-            ],
-            "properties": {
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "plant": {
-                    "type": "string"
-                },
-                "rab_status": {
-                    "type": "string"
-                },
-                "section": {
-                    "type": "string"
-                },
-                "volume_status": {
-                    "type": "string"
-                }
-            }
-        },
         "CostEstimateDTO": {
             "type": "object",
             "required": [
@@ -2898,9 +2703,6 @@ const docTemplate = `{
                 "work_item"
             ],
             "properties": {
-                "boq_item_id": {
-                    "type": "string"
-                },
                 "group": {
                     "type": "string"
                 },
@@ -2911,6 +2713,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "volume": {
+                    "type": "string"
+                },
+                "volume_id": {
                     "type": "string"
                 },
                 "work_item": {
@@ -3085,9 +2890,6 @@ const docTemplate = `{
             ],
             "properties": {
                 "ahsp_id": {
-                    "type": "string"
-                },
-                "boq_item_id": {
                     "type": "string"
                 },
                 "date": {
@@ -3330,12 +3132,6 @@ const docTemplate = `{
                 "updated_at"
             ],
             "properties": {
-                "boq_items": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/BoqItem"
-                    }
-                },
                 "budget": {
                     "type": "integer"
                 },
@@ -3478,9 +3274,6 @@ const docTemplate = `{
                 "work_item"
             ],
             "properties": {
-                "boq_item_id": {
-                    "type": "integer"
-                },
                 "created_at": {
                     "type": "string"
                 },
@@ -3508,6 +3301,9 @@ const docTemplate = `{
                 "volume": {
                     "type": "number"
                 },
+                "volume_id": {
+                    "type": "integer"
+                },
                 "work_item": {
                     "type": "string"
                 }
@@ -3516,7 +3312,6 @@ const docTemplate = `{
         "RabItemDTO": {
             "type": "object",
             "required": [
-                "boq_item_id",
                 "group",
                 "id",
                 "project_id",
@@ -3527,9 +3322,6 @@ const docTemplate = `{
                 "work_item"
             ],
             "properties": {
-                "boq_item_id": {
-                    "type": "string"
-                },
                 "group": {
                     "type": "string"
                 },
@@ -3549,6 +3341,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "volume": {
+                    "type": "string"
+                },
+                "volume_id": {
                     "type": "string"
                 },
                 "work_item": {
@@ -3848,6 +3643,9 @@ const docTemplate = `{
                 "volume": {
                     "type": "string"
                 },
+                "volume_id": {
+                    "type": "string"
+                },
                 "work_item": {
                     "type": "string"
                 }
@@ -3989,6 +3787,9 @@ const docTemplate = `{
         "UpdateVolumeInput": {
             "type": "object",
             "properties": {
+                "ahsp_id": {
+                    "type": "string"
+                },
                 "date": {
                     "type": "string"
                 },
@@ -4007,13 +3808,22 @@ const docTemplate = `{
                 "length": {
                     "type": "string"
                 },
+                "planned_volume": {
+                    "type": "string"
+                },
                 "quantity": {
+                    "type": "string"
+                },
+                "unit": {
                     "type": "string"
                 },
                 "unit_weight": {
                     "type": "string"
                 },
                 "width": {
+                    "type": "string"
+                },
+                "work_item": {
                     "type": "string"
                 }
             }
@@ -4029,69 +3839,9 @@ const docTemplate = `{
                 "RoleStaff"
             ]
         },
-        "Volume": {
-            "type": "object",
-            "required": [
-                "boq_item_id",
-                "created_at",
-                "date",
-                "description",
-                "formula",
-                "height",
-                "id",
-                "length",
-                "quantity",
-                "total_quantity",
-                "unit_weight",
-                "updated_at",
-                "width"
-            ],
-            "properties": {
-                "boq_item_id": {
-                    "type": "integer"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "date": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "formula": {
-                    "type": "string"
-                },
-                "height": {
-                    "type": "number"
-                },
-                "id": {
-                    "type": "integer"
-                },
-                "length": {
-                    "type": "number"
-                },
-                "quantity": {
-                    "type": "number"
-                },
-                "total_quantity": {
-                    "type": "number"
-                },
-                "unit_weight": {
-                    "type": "number"
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "width": {
-                    "type": "number"
-                }
-            }
-        },
         "VolumeRowDTO": {
             "type": "object",
             "required": [
-                "boq_item_id",
                 "date",
                 "description",
                 "formula",
@@ -4108,9 +3858,6 @@ const docTemplate = `{
                 "work_item"
             ],
             "properties": {
-                "boq_item_id": {
-                    "type": "string"
-                },
                 "date": {
                     "type": "string"
                 },

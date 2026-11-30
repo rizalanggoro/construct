@@ -10,31 +10,26 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
-	"musashi/backend/internal/feature/boq"
 	"musashi/backend/utils"
 )
 
 var (
-	ErrVolumeNotFound   = errors.New("volume row not found")
-	ErrBoqItemNotFound  = errors.New("boq item not found")
-	ErrRequiredBoqField = errors.New("work item and unit are required")
+	ErrVolumeNotFound = errors.New("volume row not found")
+	ErrRequiredFields = errors.New("work item and unit are required")
 )
 
 type Service struct {
-	db    *gorm.DB
-	repo  Repository
-	items boq.ItemRepository
+	db   *gorm.DB
+	repo Repository
 }
 
 func NewService(
 	db *gorm.DB,
 	repo Repository,
-	items boq.ItemRepository,
 ) *Service {
 	return &Service{
-		db:    db,
-		repo:  repo,
-		items: items,
+		db:   db,
+		repo: repo,
 	}
 }
 
@@ -189,35 +184,11 @@ func (s *Service) List(params ListParams) ([]VolumeRowDTO, error) {
 		return nil, err
 	}
 
-	boqItems, err := s.items.List(s.db, boq.ListOptions{IDs: boqItemIDs(volumes)})
-	if err != nil {
-		return nil, err
-	}
-	byID := make(map[uint]domain.BoqItem, len(boqItems))
-	for i := range boqItems {
-		byID[boqItems[i].ID] = boqItems[i]
-	}
-
 	data := make([]VolumeRowDTO, len(volumes))
 	for i := range volumes {
-		b := byID[volumes[i].BoqItemID]
-		data[i] = toRowDTO(&volumes[i], &b)
+		data[i] = toRowDTO(&volumes[i])
 	}
 	return data, nil
-}
-
-func boqItemIDs(volumes []domain.Volume) []uint {
-	seen := make(map[uint]struct{}, len(volumes))
-	ids := make([]uint, 0, len(volumes))
-	for i := range volumes {
-		id := volumes[i].BoqItemID
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-		ids = append(ids, id)
-	}
-	return ids
 }
 
 type CreateParams struct {
@@ -229,43 +200,15 @@ func (s *Service) Create(params CreateParams) (*VolumeRowDTO, error) {
 	input := params.Body
 	projectID := params.ProjectID
 
-	var boqItem domain.BoqItem
-	if input.BoqItemID != nil && *input.BoqItemID != "" {
-		bID, err := utils.ParseID(*input.BoqItemID)
-		if err != nil {
-			return nil, ErrBoqItemNotFound
-		}
-		item, err := s.items.Find(s.db, boq.FindOptions{ID: &bID, ProjectID: &projectID})
-		if err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return nil, ErrBoqItemNotFound
-			}
-			return nil, err
-		}
-		boqItem = *item
-	} else {
-		if strings.TrimSpace(input.WorkItem) == "" || strings.TrimSpace(input.Unit) == "" {
-			return nil, ErrRequiredBoqField
-		}
-		plannedVol, _ := strconv.ParseFloat(input.PlannedVolume, 64)
+	if strings.TrimSpace(input.WorkItem) == "" || strings.TrimSpace(input.Unit) == "" {
+		return nil, ErrRequiredFields
+	}
+	plannedVol, _ := strconv.ParseFloat(input.PlannedVolume, 64)
 
-		var ahspID *uint
-		if input.AhspID != nil && *input.AhspID != "" {
-			if parsed, err := utils.ParseID(*input.AhspID); err == nil {
-				ahspID = &parsed
-			}
-		}
-
-		boqItem = domain.BoqItem{
-			ProjectID:     projectID,
-			Group:         input.Group,
-			AhspID:        ahspID,
-			WorkItem:      input.WorkItem,
-			Unit:          input.Unit,
-			PlannedVolume: plannedVol,
-		}
-		if err := s.items.Create(s.db, &boqItem); err != nil {
-			return nil, err
+	var ahspID *uint
+	if input.AhspID != nil && *input.AhspID != "" {
+		if parsed, err := utils.ParseID(*input.AhspID); err == nil {
+			ahspID = &parsed
 		}
 	}
 
@@ -302,7 +245,7 @@ func (s *Service) Create(params CreateParams) (*VolumeRowDTO, error) {
 		}
 	}
 
-	qty, totalQty := calcQuantities(formulaStr, boqItem.Unit, lVal, wVal, hVal, boqItem.PlannedVolume, uWeight, customQty)
+	qty, totalQty := calcQuantities(formulaStr, input.Unit, lVal, wVal, hVal, plannedVol, uWeight, customQty)
 
 	var dateVal *time.Time
 	if input.Date != nil && *input.Date != "" {
@@ -312,7 +255,12 @@ func (s *Service) Create(params CreateParams) (*VolumeRowDTO, error) {
 	}
 
 	vol := domain.Volume{
-		BoqItemID:     boqItem.ID,
+		ProjectID:     projectID,
+		Group:         input.Group,
+		AhspID:        ahspID,
+		WorkItem:      input.WorkItem,
+		Unit:          input.Unit,
+		PlannedVolume: plannedVol,
 		Date:          dateVal,
 		Length:        lVal,
 		Width:         wVal,
@@ -328,7 +276,7 @@ func (s *Service) Create(params CreateParams) (*VolumeRowDTO, error) {
 		return nil, err
 	}
 
-	dto := toRowDTO(&vol, &boqItem)
+	dto := toRowDTO(&vol)
 	return &dto, nil
 }
 
@@ -349,19 +297,24 @@ func (s *Service) Update(params UpdateParams) (*VolumeRowDTO, error) {
 		return nil, err
 	}
 
-	boqItemID := vol.BoqItemID
-	boqItem, err := s.items.Find(s.db, boq.FindOptions{ID: &boqItemID})
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, ErrBoqItemNotFound
-		}
-		return nil, err
-	}
-
 	if input.Group != nil {
-		boqItem.Group = *input.Group
-		if err := s.items.Update(s.db, boqItem); err != nil {
-			return nil, err
+		vol.Group = *input.Group
+	}
+	if input.WorkItem != nil {
+		vol.WorkItem = *input.WorkItem
+	}
+	if input.Unit != nil {
+		vol.Unit = *input.Unit
+	}
+	if input.PlannedVolume != nil {
+		v, _ := strconv.ParseFloat(*input.PlannedVolume, 64)
+		vol.PlannedVolume = v
+	}
+	if input.AhspID != nil {
+		if *input.AhspID == "" {
+			vol.AhspID = nil
+		} else if parsed, err := utils.ParseID(*input.AhspID); err == nil {
+			vol.AhspID = &parsed
 		}
 	}
 	if input.Date != nil {
@@ -418,13 +371,13 @@ func (s *Service) Update(params UpdateParams) (*VolumeRowDTO, error) {
 		}
 	}
 
-	vol.Quantity, vol.TotalQuantity = calcQuantities(vol.Formula, boqItem.Unit, vol.Length, vol.Width, vol.Height, boqItem.PlannedVolume, vol.UnitWeight, customQty)
+	vol.Quantity, vol.TotalQuantity = calcQuantities(vol.Formula, vol.Unit, vol.Length, vol.Width, vol.Height, vol.PlannedVolume, vol.UnitWeight, customQty)
 
 	if err := s.repo.Update(s.db, vol); err != nil {
 		return nil, err
 	}
 
-	dto := toRowDTO(vol, boqItem)
+	dto := toRowDTO(vol)
 	return &dto, nil
 }
 

@@ -6,7 +6,12 @@ type Volume struct {
 	ID            uint       `json:"id"`
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
-	BoqItemID     uint       `json:"boq_item_id"`
+	ProjectID     uint       `json:"project_id"`
+	Group         string     `json:"group"`
+	AhspID        *uint      `json:"ahsp_id,omitempty"`
+	WorkItem      string     `json:"work_item"`
+	Unit          string     `json:"unit"`
+	PlannedVolume float64    `json:"planned_volume"`
 	Date          *time.Time `json:"date"`
 	Length        *float64   `json:"length"`
 	Width         *float64   `json:"width"`

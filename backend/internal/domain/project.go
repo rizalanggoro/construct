@@ -34,6 +34,5 @@ type Project struct {
 	ProgressBAST         bool          `json:"progress_bast"`
 
 	Schedules []Schedule `json:"schedules,omitempty"`
-	BoqItems  []BoqItem  `json:"boq_items,omitempty"`
 	RabItems  []RabItem  `json:"rab_items,omitempty"`
 }

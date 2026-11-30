@@ -10,7 +10,12 @@ import (
 
 type Volume struct {
 	gorm.Model
-	BoqItemID     uint       `gorm:"not null;index"`
+	ProjectID     uint       `gorm:"not null;index"`
+	Group         string     `gorm:"column:item_group;not null;default:''"`
+	AhspID        *uint      `gorm:"index"`
+	WorkItem      string     `gorm:"not null;default:''"`
+	Unit          string     `gorm:"not null;default:''"`
+	PlannedVolume float64    `gorm:"type:numeric(14,4);not null;default:0"`
 	Date          *time.Time `gorm:"type:date"`
 	Length        *float64   `gorm:"type:numeric(14,4)"`
 	Width         *float64   `gorm:"type:numeric(14,4)"`
@@ -34,7 +39,12 @@ func (v *Volume) ToDomain() *domain.Volume {
 		ID:            v.ID,
 		CreatedAt:     v.CreatedAt,
 		UpdatedAt:     v.UpdatedAt,
-		BoqItemID:     v.BoqItemID,
+		ProjectID:     v.ProjectID,
+		Group:         v.Group,
+		AhspID:        v.AhspID,
+		WorkItem:      v.WorkItem,
+		Unit:          v.Unit,
+		PlannedVolume: v.PlannedVolume,
 		Date:          v.Date,
 		Length:        v.Length,
 		Width:         v.Width,
@@ -52,7 +62,12 @@ func FromVolumeDomain(d *domain.Volume) *Volume {
 		return nil
 	}
 	v := &Volume{
-		BoqItemID:     d.BoqItemID,
+		ProjectID:     d.ProjectID,
+		Group:         d.Group,
+		AhspID:        d.AhspID,
+		WorkItem:      d.WorkItem,
+		Unit:          d.Unit,
+		PlannedVolume: d.PlannedVolume,
 		Date:          d.Date,
 		Length:        d.Length,
 		Width:         d.Width,
@@ -68,4 +83,3 @@ func FromVolumeDomain(d *domain.Volume) *Volume {
 	v.UpdatedAt = d.UpdatedAt
 	return v
 }
-

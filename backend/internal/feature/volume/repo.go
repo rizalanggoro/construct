@@ -20,9 +20,10 @@ func NewRepository() Repository {
 	return &repository{}
 }
 
-// FindOptions selects one volume by ID.
+// FindOptions selects one volume by ID, optionally scoped to a project.
 type FindOptions struct {
-	ID *uint
+	ID        *uint
+	ProjectID *uint
 }
 
 var ErrFindRequiresID = errors.New("provide id")
@@ -32,8 +33,13 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Volume, error)
 		return nil, ErrFindRequiresID
 	}
 
+	query := db.Model(&model.Volume{}).Where("id = ?", *opts.ID)
+	if opts.ProjectID != nil {
+		query = query.Where("project_id = ?", *opts.ProjectID)
+	}
+
 	var m model.Volume
-	if err := db.First(&m, *opts.ID).Error; err != nil {
+	if err := query.First(&m).Error; err != nil {
 		return nil, err
 	}
 	return m.ToDomain(), nil
@@ -45,21 +51,17 @@ type ListOptions struct {
 	Keyword   string
 }
 
-// List returns a project's volumes in BOQ order. The join is only used to
-// scope and order rows; related BOQ items are fetched in a second query.
+// List returns a project's volumes in creation order.
 func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.Volume, error) {
 	var models []model.Volume
-	query := db.Model(&model.Volume{}).
-		Select("volumes.*").
-		Joins("JOIN boq_items ON boq_items.id = volumes.boq_item_id AND boq_items.deleted_at IS NULL").
-		Where("boq_items.project_id = ?", opts.ProjectID)
+	query := db.Model(&model.Volume{}).Where("project_id = ?", opts.ProjectID)
 
 	if opts.Keyword != "" {
 		like := "%" + strings.ToLower(opts.Keyword) + "%"
-		query = query.Where("lower(boq_items.work_item) LIKE ? OR lower(volumes.description) LIKE ?", like, like)
+		query = query.Where("lower(work_item) LIKE ? OR lower(description) LIKE ?", like, like)
 	}
 
-	if err := query.Order("boq_items.created_at ASC, volumes.created_at ASC").Find(&models).Error; err != nil {
+	if err := query.Order("created_at ASC, id ASC").Find(&models).Error; err != nil {
 		return nil, err
 	}
 

@@ -10,7 +10,7 @@ type RabItem struct {
 	gorm.Model
 	ProjectID uint    `gorm:"not null;index"`
 	Group     string  `gorm:"column:item_group;not null;default:''"`
-	BoqItemID *uint   `gorm:"index"`
+	VolumeID  *uint   `gorm:"index"`
 	WorkItem  string  `gorm:"not null"`
 	Unit      string  `gorm:"not null"`
 	Volume    float64 `gorm:"type:numeric(14,4);not null;default:0"`
@@ -32,7 +32,7 @@ func (r *RabItem) ToDomain() *domain.RabItem {
 		UpdatedAt: r.UpdatedAt,
 		ProjectID: r.ProjectID,
 		Group:     r.Group,
-		BoqItemID: r.BoqItemID,
+		VolumeID:  r.VolumeID,
 		WorkItem:  r.WorkItem,
 		Unit:      r.Unit,
 		Volume:    r.Volume,
@@ -48,7 +48,7 @@ func FromRabItemDomain(d *domain.RabItem) *RabItem {
 	r := &RabItem{
 		ProjectID: d.ProjectID,
 		Group:     d.Group,
-		BoqItemID: d.BoqItemID,
+		VolumeID:  d.VolumeID,
 		WorkItem:  d.WorkItem,
 		Unit:      d.Unit,
 		Volume:    d.Volume,

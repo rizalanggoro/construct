@@ -11,7 +11,7 @@ import (
 type RabItemDTO struct {
 	ID        string  `json:"id"`
 	ProjectID string  `json:"project_id"`
-	BoqItemID *string `json:"boq_item_id"`
+	VolumeID  *string `json:"volume_id,omitempty"`
 	Group     string  `json:"group"`
 	WorkItem  string  `json:"work_item"`
 	Unit      string  `json:"unit"`
@@ -27,7 +27,7 @@ type RabResponseDTO struct {
 }
 
 type CreateRabItemInput struct {
-	BoqItemID *string `json:"boq_item_id,omitempty"`
+	VolumeID  *string `json:"volume_id,omitempty"`
 	Group     string  `json:"group,omitempty"`
 	WorkItem  string  `json:"work_item"`
 	Unit      string  `json:"unit"`
@@ -37,6 +37,7 @@ type CreateRabItemInput struct {
 
 type UpdateRabItemInput struct {
 	Group     *string `json:"group,omitempty"`
+	VolumeID  *string `json:"volume_id,omitempty"`
 	WorkItem  *string `json:"work_item,omitempty"`
 	Unit      *string `json:"unit,omitempty"`
 	Volume    *string `json:"volume,omitempty"`
@@ -54,9 +55,9 @@ func toDTO(item *domain.RabItem) RabItemDTO {
 		UnitPrice: strconv.FormatInt(item.UnitPrice, 10),
 		TotalCost: strconv.FormatInt(item.TotalCost, 10),
 	}
-	if item.BoqItemID != nil {
-		s := utils.FormatID(*item.BoqItemID)
-		dto.BoqItemID = &s
+	if item.VolumeID != nil {
+		s := utils.FormatID(*item.VolumeID)
+		dto.VolumeID = &s
 	}
 	return dto
 }
