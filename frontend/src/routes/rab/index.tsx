@@ -5,6 +5,7 @@ import {
   listGroupsOptions,
   updateRabItemMutation,
 } from "@/api/@tanstack/react-query.gen";
+import { DataTableColumnPicker } from "@/components/data-table";
 import { UpsertRabItemDialog } from "@/components/rab";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useActiveProject, useAuth } from "@/stores";
+import { useActiveProject, useAuth, useVisibleColumns } from "@/stores";
 import { cn, formatDecimal, formatRupiah } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -158,6 +159,29 @@ function RabPage() {
   const groupLabel = (key: string) =>
     groupItems.find((g) => g.value === key)?.label || key;
 
+  const columns = [
+    { key: "no", label: "No" },
+    { key: "item", label: "Item Pekerjaan" },
+    { key: "volume", label: "Volume" },
+    { key: "unit", label: "Satuan" },
+    { key: "unit_price", label: "Harga Satuan" },
+    { key: "total", label: "Total Biaya" },
+    ...(isAdmin ? [{ key: "aksi", label: "Aksi" }] : []),
+  ];
+  const { isVisible } = useVisibleColumns(
+    "rab",
+    columns.map((column) => column.key),
+  );
+  const visibleColumnCount = columns.filter((column) =>
+    isVisible(column.key),
+  ).length;
+  const dataColumns = columns.filter(
+    (column) =>
+      !["no", "aksi", "total"].includes(column.key) && isVisible(column.key),
+  );
+  const subtotalColSpan =
+    1 + dataColumns.length + (isVisible("total") ? 0 : 1);
+
   return (
     <div className="flex flex-col gap-6 min-w-0">
       <div className="flex flex-col gap-4">
@@ -186,6 +210,7 @@ function RabPage() {
                 }
               />
             </InputGroup>
+            <DataTableColumnPicker tableId="rab" columns={columns} />
           </div>
           <div className="flex items-center gap-2">
             <DropdownMenu>
@@ -276,22 +301,32 @@ function RabPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-12 pl-(--card-spacing)">
-                        No
-                      </TableHead>
-                      <TableHead>Item Pekerjaan</TableHead>
-                      <TableHead>Volume</TableHead>
-                      <TableHead>Satuan</TableHead>
-                      <TableHead className="text-right">Harga Satuan</TableHead>
-                      <TableHead
-                        className={cn(
-                          "text-right",
-                          !isAdmin && "pr-(--card-spacing)",
-                        )}
-                      >
-                        Total Biaya
-                      </TableHead>
-                      {isAdmin && (
+                      {isVisible("no") && (
+                        <TableHead className="w-12 pl-(--card-spacing)">
+                          No
+                        </TableHead>
+                      )}
+                      {isVisible("item") && (
+                        <TableHead>Item Pekerjaan</TableHead>
+                      )}
+                      {isVisible("volume") && <TableHead>Volume</TableHead>}
+                      {isVisible("unit") && <TableHead>Satuan</TableHead>}
+                      {isVisible("unit_price") && (
+                        <TableHead className="text-right">
+                          Harga Satuan
+                        </TableHead>
+                      )}
+                      {isVisible("total") && (
+                        <TableHead
+                          className={cn(
+                            "text-right",
+                            !isAdmin && "pr-(--card-spacing)",
+                          )}
+                        >
+                          Total Biaya
+                        </TableHead>
+                      )}
+                      {isAdmin && isVisible("aksi") && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -309,7 +344,7 @@ function RabPage() {
                         <Fragment key={key}>
                           <TableRow>
                             <TableCell
-                              colSpan={isAdmin ? 7 : 6}
+                              colSpan={visibleColumnCount}
                               className="pl-(--card-spacing)"
                             >
                               {groupLabel(key)}
@@ -317,32 +352,44 @@ function RabPage() {
                           </TableRow>
                           {rows.map((item, idx) => (
                             <TableRow key={item.id}>
-                              <TableCell className="w-12 pl-(--card-spacing)">
-                                {idx + 1}
-                              </TableCell>
-                              <TableCell>{item.work_item}</TableCell>
-                              <TableCell>
-                                {formatDecimal(item.volume)}
-                              </TableCell>
-                              <TableCell>{item.unit}</TableCell>
-                              <TableCell className="text-right">
-                                {item.unit_price === "0" ? (
-                                  <span className="text-amber-600 text-xs font-normal">
-                                    Belum ada harga
-                                  </span>
-                                ) : (
-                                  formatRupiah(item.unit_price)
-                                )}
-                              </TableCell>
-                              <TableCell
-                                className={cn(
-                                  "text-right",
-                                  !isAdmin && "pr-(--card-spacing)",
-                                )}
-                              >
-                                {formatRupiah(item.total_cost)}
-                              </TableCell>
-                              {isAdmin && (
+                              {isVisible("no") && (
+                                <TableCell className="w-12 pl-(--card-spacing)">
+                                  {idx + 1}
+                                </TableCell>
+                              )}
+                              {isVisible("item") && (
+                                <TableCell>{item.work_item}</TableCell>
+                              )}
+                              {isVisible("volume") && (
+                                <TableCell>
+                                  {formatDecimal(item.volume)}
+                                </TableCell>
+                              )}
+                              {isVisible("unit") && (
+                                <TableCell>{item.unit}</TableCell>
+                              )}
+                              {isVisible("unit_price") && (
+                                <TableCell className="text-right">
+                                  {item.unit_price === "0" ? (
+                                    <span className="text-amber-600 text-xs font-normal">
+                                      Belum ada harga
+                                    </span>
+                                  ) : (
+                                    formatRupiah(item.unit_price)
+                                  )}
+                                </TableCell>
+                              )}
+                              {isVisible("total") && (
+                                <TableCell
+                                  className={cn(
+                                    "text-right",
+                                    !isAdmin && "pr-(--card-spacing)",
+                                  )}
+                                >
+                                  {formatRupiah(item.total_cost)}
+                                </TableCell>
+                              )}
+                              {isAdmin && isVisible("aksi") && (
                                 <TableCell className="w-14 pr-(--card-spacing)">
                                   <DropdownMenu>
                                     <DropdownMenuTrigger
@@ -414,20 +461,28 @@ function RabPage() {
                           ))}
                           <TableRow>
                             <TableCell
-                              colSpan={5}
+                              colSpan={subtotalColSpan}
                               className="pl-(--card-spacing)"
                             >
                               Total {groupLabel(key)}
-                            </TableCell>
-                            <TableCell
-                              className={cn(
-                                "text-right",
-                                !isAdmin && "pr-(--card-spacing)",
+                              {!isVisible("total") && (
+                                <span className="font-mono font-semibold">
+                                  {" "}
+                                  {formatRupiah(String(subtotal))}
+                                </span>
                               )}
-                            >
-                              {formatRupiah(String(subtotal))}
                             </TableCell>
-                            {isAdmin && (
+                            {isVisible("total") && (
+                              <TableCell
+                                className={cn(
+                                  "text-right",
+                                  !isAdmin && "pr-(--card-spacing)",
+                                )}
+                              >
+                                {formatRupiah(String(subtotal))}
+                              </TableCell>
+                            )}
+                            {isAdmin && isVisible("aksi") && (
                               <TableCell className="pr-(--card-spacing)" />
                             )}
                           </TableRow>
@@ -438,18 +493,29 @@ function RabPage() {
                   {items.length > 0 && (
                     <TableFooter>
                       <TableRow>
-                        <TableCell colSpan={5} className="pl-(--card-spacing)">
-                          TOTAL BIAYA KESELURUHAN (RAB):
-                        </TableCell>
                         <TableCell
-                          className={cn(
-                            "text-right",
-                            !isAdmin && "pr-(--card-spacing)",
-                          )}
+                          colSpan={subtotalColSpan}
+                          className="pl-(--card-spacing)"
                         >
-                          {formatRupiah(rabData?.total_rab || "0")}
+                          TOTAL BIAYA KESELURUHAN (RAB):
+                          {!isVisible("total") && (
+                            <span className="font-mono font-semibold">
+                              {" "}
+                              {formatRupiah(rabData?.total_rab || "0")}
+                            </span>
+                          )}
                         </TableCell>
-                        {isAdmin && (
+                        {isVisible("total") && (
+                          <TableCell
+                            className={cn(
+                              "text-right",
+                              !isAdmin && "pr-(--card-spacing)",
+                            )}
+                          >
+                            {formatRupiah(rabData?.total_rab || "0")}
+                          </TableCell>
+                        )}
+                        {isAdmin && isVisible("aksi") && (
                           <TableCell className="pr-(--card-spacing)" />
                         )}
                       </TableRow>

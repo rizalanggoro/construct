@@ -1,5 +1,6 @@
 import { listProjectSectionsOptions } from "@/api/@tanstack/react-query.gen";
 import type { ProjectSectionDto } from "@/api/types.gen";
+import { DataTableColumnPicker } from "@/components/data-table";
 import {
   DeleteProjectSectionDialog,
   UpsertProjectSectionDialog,
@@ -18,6 +19,11 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -27,22 +33,59 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAuth } from "@/stores";
+import { useAuth, useVisibleColumns } from "@/stores";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { EllipsisVertical, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { z } from "zod";
+
+const projectSectionSearchSchema = z.object({
+  q: z.string().optional(),
+});
 
 export const Route = createFileRoute("/project-sections/")({
   component: ProjectSectionsPage,
+  validateSearch: projectSectionSearchSchema,
 });
 
 function ProjectSectionsPage() {
+  const navigate = useNavigate();
+  const { q } = Route.useSearch();
   const { isAdmin } = useAuth();
+  const [searchInput, setSearchInput] = useState(q ?? "");
+
+  useEffect(() => {
+    setSearchInput(q ?? "");
+  }, [q]);
+
+  useEffect(() => {
+    if (searchInput === (q ?? "")) return;
+    const timer = setTimeout(() => {
+      navigate({
+        search: ((prev: any) => ({
+          ...prev,
+          q: searchInput || undefined,
+        })) as any,
+        replace: true,
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput, q, navigate]);
+  const columns = [
+    { key: "no", label: "No" },
+    { key: "code", label: "Kode" },
+    { key: "name", label: "Nama" },
+    ...(isAdmin ? [{ key: "aksi", label: "Aksi" }] : []),
+  ];
+  const { isVisible } = useVisibleColumns(
+    "project-sections",
+    columns.map((column) => column.key),
+  );
 
   const { data: items = [], isLoading } = useQuery({
-    ...listProjectSectionsOptions(),
+    ...listProjectSectionsOptions({ query: { q: q || undefined } }),
   });
 
   const [isOpen, setIsOpen] = useState(false);
@@ -65,7 +108,20 @@ function ProjectSectionsPage() {
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
           Bagian Proyek
         </h1>
-        <div className="flex items-center justify-end gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <InputGroup className="w-80">
+              <InputGroupAddon>
+                <Search data-icon="inline-start" />
+              </InputGroupAddon>
+              <InputGroupInput
+                placeholder="Cari..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
+            </InputGroup>
+            <DataTableColumnPicker tableId="project-sections" columns={columns} />
+          </div>
           {isAdmin && (
             <Button onClick={openCreate}>
               <Plus data-icon="inline-start" />
@@ -102,16 +158,20 @@ function ProjectSectionsPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-12 pl-(--card-spacing)">
-                        No
-                      </TableHead>
-                      <TableHead>Kode</TableHead>
-                      <TableHead
-                        className={cn(!isAdmin && "pr-(--card-spacing)")}
-                      >
-                        Nama
-                      </TableHead>
-                      {isAdmin && (
+                      {isVisible("no") && (
+                        <TableHead className="w-12 pl-(--card-spacing)">
+                          No
+                        </TableHead>
+                      )}
+                      {isVisible("code") && <TableHead>Kode</TableHead>}
+                      {isVisible("name") && (
+                        <TableHead
+                          className={cn(!isAdmin && "pr-(--card-spacing)")}
+                        >
+                          Nama
+                        </TableHead>
+                      )}
+                      {isAdmin && isVisible("aksi") && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -121,16 +181,22 @@ function ProjectSectionsPage() {
                   <TableBody>
                     {items.map((item, idx) => (
                       <TableRow key={item.id}>
-                        <TableCell className="w-12 pl-(--card-spacing)">
-                          {idx + 1}
-                        </TableCell>
-                        <TableCell>{item.code}</TableCell>
-                        <TableCell
-                          className={cn(!isAdmin && "pr-(--card-spacing)")}
-                        >
-                          {item.name}
-                        </TableCell>
-                        {isAdmin && (
+                        {isVisible("no") && (
+                          <TableCell className="w-12 pl-(--card-spacing)">
+                            {idx + 1}
+                          </TableCell>
+                        )}
+                        {isVisible("code") && (
+                          <TableCell>{item.code}</TableCell>
+                        )}
+                        {isVisible("name") && (
+                          <TableCell
+                            className={cn(!isAdmin && "pr-(--card-spacing)")}
+                          >
+                            {item.name}
+                          </TableCell>
+                        )}
+                        {isAdmin && isVisible("aksi") && (
                           <TableCell className="w-14 pr-(--card-spacing)">
                             <DropdownMenu>
                               <DropdownMenuTrigger

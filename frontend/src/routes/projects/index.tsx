@@ -1,5 +1,6 @@
 import { listProjectsOptions } from "@/api/@tanstack/react-query.gen";
 import type { Project } from "@/api/types.gen";
+import { DataTableColumnPicker } from "@/components/data-table";
 import {
   DeleteProjectDialog,
   PROGRESS_STAGES,
@@ -50,6 +51,7 @@ import {
   useActiveProject,
   useActiveProjectStore,
   useAuth,
+  useVisibleColumns,
 } from "@/stores";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -135,6 +137,20 @@ function ProjectsPage() {
   };
 
   const projects = data?.data ?? [];
+  const columns = [
+    { key: "no", label: "No" },
+    { key: "project", label: "Proyek" },
+    { key: "section", label: "Bagian" },
+    { key: "plant", label: "Plant" },
+    { key: "implementation_plan", label: "Tanggal Rencana" },
+    { key: "budget", label: "Anggaran" },
+    { key: "progress", label: "Progres" },
+    { key: "aksi", label: "Aksi" },
+  ];
+  const { isVisible } = useVisibleColumns(
+    "projects",
+    columns.map((column) => column.key),
+  );
   const pageSize = data?.page_size ?? 25;
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize));
   const visiblePages = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
@@ -179,6 +195,7 @@ function ProjectsPage() {
                 onChange={(e) => setKeywordInput(e.target.value)}
               />
             </InputGroup>
+            <DataTableColumnPicker tableId="projects" columns={columns} />
           </div>
           <div className="flex items-center gap-2">
             <Button onClick={handleOpenAdd}>
@@ -221,18 +238,26 @@ function ProjectsPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-12 pl-(--card-spacing)">
-                        No
-                      </TableHead>
-                      <TableHead>Proyek</TableHead>
-                      <TableHead>Bagian</TableHead>
-                      <TableHead>Plant</TableHead>
-                      <TableHead>Tanggal Rencana</TableHead>
-                      <TableHead className="text-right">Anggaran</TableHead>
-                      <TableHead>Progres</TableHead>
-                      <TableHead className="w-14 pr-(--card-spacing)">
-                        Aksi
-                      </TableHead>
+                      {isVisible("no") && (
+                        <TableHead className="w-12 pl-(--card-spacing)">
+                          No
+                        </TableHead>
+                      )}
+                      {isVisible("project") && <TableHead>Proyek</TableHead>}
+                      {isVisible("section") && <TableHead>Bagian</TableHead>}
+                      {isVisible("plant") && <TableHead>Plant</TableHead>}
+                      {isVisible("implementation_plan") && (
+                        <TableHead>Tanggal Rencana</TableHead>
+                      )}
+                      {isVisible("budget") && (
+                        <TableHead className="text-right">Anggaran</TableHead>
+                      )}
+                      {isVisible("progress") && <TableHead>Progres</TableHead>}
+                      {isVisible("aksi") && (
+                        <TableHead className="w-14 pr-(--card-spacing)">
+                          Aksi
+                        </TableHead>
+                      )}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -246,32 +271,47 @@ function ProjectsPage() {
                           key={p.id}
                           onClick={() => setSelectedProject(p)}
                         >
-                          <TableCell className="w-12 pl-(--card-spacing)">
-                            {(page - 1) * pageSize + idx + 1}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              {p.name}
-                              {activeProject?.id === String(p.id) && (
-                                <Badge variant="secondary">Aktif</Badge>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell>{p.section || "-"}</TableCell>
-                          <TableCell>{p.plant || "-"}</TableCell>
-                          <TableCell>
-                            {formatMonthYear(p.implementation_plan)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {formatRupiah(p.budget)}
-                          </TableCell>
-                          <TableCell>
-                            {doneStages.length}/{PROGRESS_STAGES.length}
-                          </TableCell>
-                          <TableCell
-                            className="w-14 pr-(--card-spacing)"
-                            onClick={(e) => e.stopPropagation()}
-                          >
+                          {isVisible("no") && (
+                            <TableCell className="w-12 pl-(--card-spacing)">
+                              {(page - 1) * pageSize + idx + 1}
+                            </TableCell>
+                          )}
+                          {isVisible("project") && (
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                {p.name}
+                                {activeProject?.id === String(p.id) && (
+                                  <Badge variant="secondary">Aktif</Badge>
+                                )}
+                              </div>
+                            </TableCell>
+                          )}
+                          {isVisible("section") && (
+                            <TableCell>{p.section || "-"}</TableCell>
+                          )}
+                          {isVisible("plant") && (
+                            <TableCell>{p.plant || "-"}</TableCell>
+                          )}
+                          {isVisible("implementation_plan") && (
+                            <TableCell>
+                              {formatMonthYear(p.implementation_plan)}
+                            </TableCell>
+                          )}
+                          {isVisible("budget") && (
+                            <TableCell className="text-right">
+                              {formatRupiah(p.budget)}
+                            </TableCell>
+                          )}
+                          {isVisible("progress") && (
+                            <TableCell>
+                              {doneStages.length}/{PROGRESS_STAGES.length}
+                            </TableCell>
+                          )}
+                          {isVisible("aksi") && (
+                            <TableCell
+                              className="w-14 pr-(--card-spacing)"
+                              onClick={(e) => e.stopPropagation()}
+                            >
                             <DropdownMenu>
                               <DropdownMenuTrigger
                                 render={<Button variant="ghost" size="icon" />}
@@ -315,7 +355,8 @@ function ProjectsPage() {
                                 </DropdownMenuGroup>
                               </DropdownMenuContent>
                             </DropdownMenu>
-                          </TableCell>
+                            </TableCell>
+                          )}
                         </TableRow>
                       );
                     })}

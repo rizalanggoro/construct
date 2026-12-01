@@ -63,12 +63,19 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.UnitPriceCateg
 	return m.ToDomain(), nil
 }
 
-// ListOptions is the category-specific list query. The current list has no filters.
-type ListOptions struct{}
+// ListOptions filters categories by keyword.
+type ListOptions struct {
+	Keyword string
+}
 
 func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.UnitPriceCategoryRecord, error) {
 	var models []model.UnitPriceCategory
-	if err := db.Order("code ASC").Find(&models).Error; err != nil {
+	query := db.Model(&model.UnitPriceCategory{})
+	if opts.Keyword != "" {
+		like := "%" + strings.ToLower(opts.Keyword) + "%"
+		query = query.Where("lower(code) LIKE ? OR lower(name) LIKE ?", like, like)
+	}
+	if err := query.Order("code ASC").Find(&models).Error; err != nil {
 		return nil, err
 	}
 	items := make([]domain.UnitPriceCategoryRecord, len(models))

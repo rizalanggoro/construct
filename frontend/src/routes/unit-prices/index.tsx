@@ -3,6 +3,7 @@ import {
   listUnitPricesOptions,
 } from "@/api/@tanstack/react-query.gen";
 import type { UnitPriceDto } from "@/api/types.gen";
+import { DataTableColumnPicker } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,7 +60,7 @@ import {
 } from "@/components/unit-prices";
 import { ALL_UNIT_PRICE_CATEGORY } from "@/components/unit-prices/constants";
 import { cn, formatRupiah } from "@/lib/utils";
-import { useAuth } from "@/stores";
+import { useAuth, useVisibleColumns } from "@/stores";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
@@ -116,6 +117,19 @@ function UnitPricesPage() {
   ];
 
   const items = data?.data ?? [];
+  const columns = [
+    { key: "no", label: "No" },
+    { key: "code", label: "Kode" },
+    { key: "category", label: "Kategori" },
+    { key: "work_item", label: "Item Pekerjaan" },
+    { key: "unit", label: "Satuan" },
+    { key: "unit_price", label: "Harga Satuan" },
+    ...(isAdmin ? [{ key: "aksi", label: "Aksi" }] : []),
+  ];
+  const { isVisible } = useVisibleColumns(
+    "unit-prices",
+    columns.map((column) => column.key),
+  );
   const pageSize = data?.page_size ?? 25;
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize));
   const visiblePages = Array.from(
@@ -214,6 +228,7 @@ function UnitPricesPage() {
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
+            <DataTableColumnPicker tableId="unit-prices" columns={columns} />
           </div>
           <div className="flex items-center gap-2">
             <Button onClick={handleOpenAdd}>
@@ -256,22 +271,28 @@ function UnitPricesPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-12 pl-(--card-spacing)">
-                        No
-                      </TableHead>
-                      <TableHead>Kode</TableHead>
-                      <TableHead>Kategori</TableHead>
-                      <TableHead>Item Pekerjaan</TableHead>
-                      <TableHead>Satuan</TableHead>
-                      <TableHead
-                        className={cn(
-                          "text-right",
-                          !isAdmin && "pr-(--card-spacing)",
-                        )}
-                      >
-                        Harga Satuan
-                      </TableHead>
-                      {isAdmin && (
+                      {isVisible("no") && (
+                        <TableHead className="w-12 pl-(--card-spacing)">
+                          No
+                        </TableHead>
+                      )}
+                      {isVisible("code") && <TableHead>Kode</TableHead>}
+                      {isVisible("category") && <TableHead>Kategori</TableHead>}
+                      {isVisible("work_item") && (
+                        <TableHead>Item Pekerjaan</TableHead>
+                      )}
+                      {isVisible("unit") && <TableHead>Satuan</TableHead>}
+                      {isVisible("unit_price") && (
+                        <TableHead
+                          className={cn(
+                            "text-right",
+                            !isAdmin && "pr-(--card-spacing)",
+                          )}
+                        >
+                          Harga Satuan
+                        </TableHead>
+                      )}
+                      {isAdmin && isVisible("aksi") && (
                         <TableHead className="w-14 px-1 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -285,24 +306,32 @@ function UnitPricesPage() {
                         className="cursor-pointer"
                         onClick={() => setDetailItem(item)}
                       >
-                        <TableCell className="w-12 pl-(--card-spacing)">
-                          {(page - 1) * pageSize + idx + 1}
-                        </TableCell>
-                        <TableCell>{item.code}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{item.category}</Badge>
-                        </TableCell>
-                        <TableCell>{item.work_item}</TableCell>
-                        <TableCell>{item.unit}</TableCell>
-                        <TableCell
-                          className={cn(
-                            "text-right",
-                            !isAdmin && "pr-(--card-spacing)",
-                          )}
-                        >
-                          {formatRupiah(item.unit_price)}
-                        </TableCell>
-                        {isAdmin && (
+                        {isVisible("no") && (
+                          <TableCell className="w-12 pl-(--card-spacing)">
+                            {(page - 1) * pageSize + idx + 1}
+                          </TableCell>
+                        )}
+                        {isVisible("code") && <TableCell>{item.code}</TableCell>}
+                        {isVisible("category") && (
+                          <TableCell>
+                            <Badge variant="outline">{item.category}</Badge>
+                          </TableCell>
+                        )}
+                        {isVisible("work_item") && (
+                          <TableCell>{item.work_item}</TableCell>
+                        )}
+                        {isVisible("unit") && <TableCell>{item.unit}</TableCell>}
+                        {isVisible("unit_price") && (
+                          <TableCell
+                            className={cn(
+                              "text-right",
+                              !isAdmin && "pr-(--card-spacing)",
+                            )}
+                          >
+                            {formatRupiah(item.unit_price)}
+                          </TableCell>
+                        )}
+                        {isAdmin && isVisible("aksi") && (
                           <TableCell
                             className="w-14 px-1 pr-(--card-spacing)"
                             onClick={(e) => e.stopPropagation()}

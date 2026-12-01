@@ -738,7 +738,12 @@ export type RefreshTokenResponse = RefreshTokenResponses[keyof RefreshTokenRespo
 export type ListGroupsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Search query
+         */
+        q?: string;
+    };
     url: '/groups';
 };
 
@@ -905,7 +910,12 @@ export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
 export type ListProjectPlantsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Search query
+         */
+        q?: string;
+    };
     url: '/project-plants';
 };
 
@@ -1047,7 +1057,12 @@ export type UpdateProjectPlantResponse = UpdateProjectPlantResponses[keyof Updat
 export type ListProjectSectionsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Search query
+         */
+        q?: string;
+    };
     url: '/project-sections';
 };
 
@@ -1907,7 +1922,12 @@ export type UpdateScheduleResponse = UpdateScheduleResponses[keyof UpdateSchedul
 export type ListUnitPriceCategoriesData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Search query
+         */
+        q?: string;
+    };
     url: '/unit-price-categories';
 };
 

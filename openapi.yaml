@@ -1312,6 +1312,11 @@ paths:
   /groups:
     get:
       operationId: listGroups
+      parameters:
+      - description: Search query
+        in: query
+        name: q
+        type: string
       produces:
       - application/json
       responses:
@@ -1451,6 +1456,11 @@ paths:
   /project-plants:
     get:
       operationId: listProjectPlants
+      parameters:
+      - description: Search query
+        in: query
+        name: q
+        type: string
       produces:
       - application/json
       responses:
@@ -1572,6 +1582,11 @@ paths:
   /project-sections:
     get:
       operationId: listProjectSections
+      parameters:
+      - description: Search query
+        in: query
+        name: q
+        type: string
       produces:
       - application/json
       responses:
@@ -2308,6 +2323,11 @@ paths:
   /unit-price-categories:
     get:
       operationId: listUnitPriceCategories
+      parameters:
+      - description: Search query
+        in: query
+        name: q
+        type: string
       produces:
       - application/json
       responses:

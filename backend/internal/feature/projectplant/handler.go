@@ -34,6 +34,7 @@ func (h *Handler) RegisterRoutes(
 // @Summary     List project plants
 // @Tags        project-plants
 // @Produce     json
+// @Param       q query string false "Search query"
 // @Success     200 {array} ProjectPlantDTO
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /project-plants [get]

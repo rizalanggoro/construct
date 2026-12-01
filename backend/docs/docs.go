@@ -368,6 +368,14 @@ const docTemplate = `{
                 ],
                 "summary": "List work item groups",
                 "operationId": "listGroups",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search query",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -578,6 +586,14 @@ const docTemplate = `{
                 ],
                 "summary": "List project plants",
                 "operationId": "listProjectPlants",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search query",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -761,6 +777,14 @@ const docTemplate = `{
                 ],
                 "summary": "List project sections",
                 "operationId": "listProjectSections",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search query",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1872,6 +1896,14 @@ const docTemplate = `{
                 ],
                 "summary": "List unit price categories",
                 "operationId": "listUnitPriceCategories",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search query",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",

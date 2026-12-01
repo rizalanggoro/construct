@@ -32,8 +32,14 @@ func NewService(
 	}
 }
 
-func (s *Service) List() ([]UnitPriceCategoryDTO, error) {
-	items, err := s.repo.List(s.db, ListOptions{})
+type ListParams struct {
+	Keyword string
+}
+
+func (s *Service) List(params ListParams) ([]UnitPriceCategoryDTO, error) {
+	items, err := s.repo.List(s.db, ListOptions{
+		Keyword: strings.TrimSpace(params.Keyword),
+	})
 	if err != nil {
 		return nil, err
 	}

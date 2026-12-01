@@ -34,6 +34,7 @@ func (h *Handler) RegisterRoutes(
 // @Summary     List work item groups
 // @Tags        groups
 // @Produce     json
+// @Param       q query string false "Search query"
 // @Success     200 {array} GroupDTO
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /groups [get]

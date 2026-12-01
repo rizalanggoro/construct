@@ -4,30 +4,64 @@ import {
   listUnitPricesOptions,
 } from "@/api/@tanstack/react-query.gen";
 import type { UnitPriceCategoryDto } from "@/api/types.gen";
+import { DataTableColumnPicker } from "@/components/data-table";
 import {
   UnitPriceCategoryTable,
   UpsertUnitPriceCategoryDialog,
+  unitPriceCategoryColumns,
 } from "@/components/unit-prices";
 import { Button } from "@/components/ui/button";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { useAuth } from "@/stores";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
-import { useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Plus, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { z } from "zod";
+
+const categorySearchSchema = z.object({
+  q: z.string().optional(),
+});
 
 export const Route = createFileRoute("/unit-prices/categories/")({
   component: UnitPriceCategoriesPage,
+  validateSearch: categorySearchSchema,
 });
 
 function UnitPriceCategoriesPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { q } = Route.useSearch();
   const { isAdmin } = useAuth();
+  const [searchInput, setSearchInput] = useState(q ?? "");
+
+  useEffect(() => {
+    setSearchInput(q ?? "");
+  }, [q]);
+
+  useEffect(() => {
+    if (searchInput === (q ?? "")) return;
+    const timer = setTimeout(() => {
+      navigate({
+        search: ((prev: any) => ({
+          ...prev,
+          q: searchInput || undefined,
+        })) as any,
+        replace: true,
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput, q, navigate]);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<UnitPriceCategoryDto | null>(null);
 
   const { data: categories = [], isLoading } = useQuery(
-    listUnitPriceCategoriesOptions()
+    listUnitPriceCategoriesOptions({ query: { q: q || undefined } })
   );
   const deleteMut = useMutation(deleteUnitPriceCategoryMutation());
 
@@ -64,7 +98,23 @@ function UnitPriceCategoriesPage() {
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
           Kategori Harga Satuan
         </h1>
-        <div className="flex items-center justify-end gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <InputGroup className="w-80">
+              <InputGroupAddon>
+                <Search data-icon="inline-start" />
+              </InputGroupAddon>
+              <InputGroupInput
+                placeholder="Cari..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
+            </InputGroup>
+            <DataTableColumnPicker
+              tableId="unit-price-categories"
+              columns={unitPriceCategoryColumns(isAdmin)}
+            />
+          </div>
           {isAdmin && (
             <Button onClick={handleOpenAdd}>
               <Plus data-icon="inline-start" />

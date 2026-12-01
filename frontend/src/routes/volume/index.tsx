@@ -4,6 +4,7 @@ import {
   updateVolumeMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { VolumeRowDto } from "@/api/types.gen";
+import { DataTableColumnPicker } from "@/components/data-table";
 import { FormulaBadge } from "@/components/formula-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -48,7 +49,7 @@ import {
 } from "@/components/volume";
 import { cn, formatDecimal } from "@/lib/utils";
 import { renderDimensions } from "@/lib/volume";
-import { useActiveProject, useAuth } from "@/stores";
+import { useActiveProject, useAuth, useVisibleColumns } from "@/stores";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
@@ -163,6 +164,31 @@ function VolumePage() {
   const groupLabel = (key: string) =>
     groupItems.find((g) => g.value === key)?.label || key;
 
+  const columns = [
+    { key: "no", label: "No" },
+    { key: "group", label: "Grup" },
+    { key: "work_item", label: "Item Pekerjaan" },
+    { key: "formula", label: "Metode / Rumus" },
+    { key: "planned_volume", label: "Vol Rencana" },
+    { key: "unit", label: "Satuan" },
+    { key: "date", label: "Tanggal" },
+    { key: "dimensions", label: "Dimensi Pengukuran" },
+    { key: "quantity", label: "Kuantitas" },
+    { key: "unit_weight", label: "Satuan / Berat" },
+    { key: "total", label: "Total Kuantitas" },
+    ...(isAdmin ? [{ key: "aksi", label: "Aksi" }] : []),
+  ];
+  const { isVisible } = useVisibleColumns(
+    "volume",
+    columns.map((column) => column.key),
+  );
+  const dataColumns = columns.filter(
+    (column) =>
+      !["no", "aksi", "total"].includes(column.key) && isVisible(column.key),
+  );
+  const subtotalColSpan =
+    1 + dataColumns.length + (isVisible("total") ? 0 : 1);
+
   return (
     <div className="flex flex-col gap-6 min-w-0">
       <div className="flex flex-col gap-4">
@@ -183,6 +209,7 @@ function VolumePage() {
                 onChange={(e) => setKeywordInput(e.target.value)}
               />
             </InputGroup>
+            <DataTableColumnPicker tableId="volume" columns={columns} />
           </div>
           <div className="flex items-center gap-2">
             <DropdownMenu>
@@ -250,27 +277,41 @@ function VolumePage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-12 pl-(--card-spacing)">
-                        No
-                      </TableHead>
-                      <TableHead>Grup</TableHead>
-                      <TableHead>Item Pekerjaan</TableHead>
-                      <TableHead>Metode / Rumus</TableHead>
-                      <TableHead>Vol Rencana</TableHead>
-                      <TableHead>Satuan</TableHead>
-                      <TableHead>Tanggal</TableHead>
-                      <TableHead>Dimensi Pengukuran</TableHead>
-                      <TableHead>Kuantitas</TableHead>
-                      <TableHead>Satuan / Berat</TableHead>
-                      <TableHead
-                        className={cn(
-                          "text-right",
-                          !isAdmin && "pr-(--card-spacing)",
-                        )}
-                      >
-                        Total Kuantitas
-                      </TableHead>
-                      {isAdmin && (
+                      {isVisible("no") && (
+                        <TableHead className="w-12 pl-(--card-spacing)">
+                          No
+                        </TableHead>
+                      )}
+                      {isVisible("group") && <TableHead>Grup</TableHead>}
+                      {isVisible("work_item") && (
+                        <TableHead>Item Pekerjaan</TableHead>
+                      )}
+                      {isVisible("formula") && (
+                        <TableHead>Metode / Rumus</TableHead>
+                      )}
+                      {isVisible("planned_volume") && (
+                        <TableHead>Vol Rencana</TableHead>
+                      )}
+                      {isVisible("unit") && <TableHead>Satuan</TableHead>}
+                      {isVisible("date") && <TableHead>Tanggal</TableHead>}
+                      {isVisible("dimensions") && (
+                        <TableHead>Dimensi Pengukuran</TableHead>
+                      )}
+                      {isVisible("quantity") && <TableHead>Kuantitas</TableHead>}
+                      {isVisible("unit_weight") && (
+                        <TableHead>Satuan / Berat</TableHead>
+                      )}
+                      {isVisible("total") && (
+                        <TableHead
+                          className={cn(
+                            "text-right",
+                            !isAdmin && "pr-(--card-spacing)",
+                          )}
+                        >
+                          Total Kuantitas
+                        </TableHead>
+                      )}
+                      {isAdmin && isVisible("aksi") && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -293,35 +334,59 @@ function VolumePage() {
                               className="cursor-pointer"
                               onClick={() => setDetailRow(r)}
                             >
-                              <TableCell className="w-12 pl-(--card-spacing)">
-                                {rowNumbers.get(r.id)}
-                              </TableCell>
-                              <TableCell>
-                                {groupLabel(r.group || "-")}
-                              </TableCell>
-                              <TableCell>{r.work_item}</TableCell>
-                              <TableCell>
-                                <FormulaBadge formula={r.formula} />
-                              </TableCell>
-                              <TableCell>
-                                {formatDecimal(r.planned_volume)}
-                              </TableCell>
-                              <TableCell>{r.unit}</TableCell>
-                              <TableCell>{r.date || "-"}</TableCell>
-                              <TableCell>{renderDimensions(r)}</TableCell>
-                              <TableCell>{formatDecimal(r.quantity)}</TableCell>
-                              <TableCell>
-                                {formatDecimal(r.unit_weight)}
-                              </TableCell>
-                              <TableCell
-                                className={cn(
-                                  "text-right",
-                                  !isAdmin && "pr-(--card-spacing)",
-                                )}
-                              >
-                                {formatDecimal(r.total_quantity)}
-                              </TableCell>
-                              {isAdmin && (
+                              {isVisible("no") && (
+                                <TableCell className="w-12 pl-(--card-spacing)">
+                                  {rowNumbers.get(r.id)}
+                                </TableCell>
+                              )}
+                              {isVisible("group") && (
+                                <TableCell>
+                                  {groupLabel(r.group || "-")}
+                                </TableCell>
+                              )}
+                              {isVisible("work_item") && (
+                                <TableCell>{r.work_item}</TableCell>
+                              )}
+                              {isVisible("formula") && (
+                                <TableCell>
+                                  <FormulaBadge formula={r.formula} />
+                                </TableCell>
+                              )}
+                              {isVisible("planned_volume") && (
+                                <TableCell>
+                                  {formatDecimal(r.planned_volume)}
+                                </TableCell>
+                              )}
+                              {isVisible("unit") && (
+                                <TableCell>{r.unit}</TableCell>
+                              )}
+                              {isVisible("date") && (
+                                <TableCell>{r.date || "-"}</TableCell>
+                              )}
+                              {isVisible("dimensions") && (
+                                <TableCell>{renderDimensions(r)}</TableCell>
+                              )}
+                              {isVisible("quantity") && (
+                                <TableCell>
+                                  {formatDecimal(r.quantity)}
+                                </TableCell>
+                              )}
+                              {isVisible("unit_weight") && (
+                                <TableCell>
+                                  {formatDecimal(r.unit_weight)}
+                                </TableCell>
+                              )}
+                              {isVisible("total") && (
+                                <TableCell
+                                  className={cn(
+                                    "text-right",
+                                    !isAdmin && "pr-(--card-spacing)",
+                                  )}
+                                >
+                                  {formatDecimal(r.total_quantity)}
+                                </TableCell>
+                              )}
+                              {isAdmin && isVisible("aksi") && (
                                 <TableCell
                                   className="w-14 pr-(--card-spacing)"
                                   onClick={(e) => e.stopPropagation()}
@@ -390,20 +455,28 @@ function VolumePage() {
                           ))}
                           <TableRow className="bg-muted/40">
                             <TableCell
-                              colSpan={10}
+                              colSpan={subtotalColSpan}
                               className="pl-(--card-spacing) font-medium"
                             >
                               Total {groupLabel(key)}
-                            </TableCell>
-                            <TableCell
-                              className={cn(
-                                "text-right font-medium",
-                                !isAdmin && "pr-(--card-spacing)",
+                              {!isVisible("total") && (
+                                <span className="font-mono font-semibold">
+                                  {" "}
+                                  {formatDecimal(String(subtotal))}
+                                </span>
                               )}
-                            >
-                              {formatDecimal(String(subtotal))}
                             </TableCell>
-                            {isAdmin && (
+                            {isVisible("total") && (
+                              <TableCell
+                                className={cn(
+                                  "text-right font-medium",
+                                  !isAdmin && "pr-(--card-spacing)",
+                                )}
+                              >
+                                {formatDecimal(String(subtotal))}
+                              </TableCell>
+                            )}
+                            {isAdmin && isVisible("aksi") && (
                               <TableCell className="pr-(--card-spacing)" />
                             )}
                           </TableRow>
@@ -414,20 +487,30 @@ function VolumePage() {
                   <TableFooter>
                     <TableRow>
                       <TableCell
-                        colSpan={10}
+                        colSpan={subtotalColSpan}
                         className="pl-(--card-spacing) font-semibold"
                       >
                         Total keseluruhan
-                      </TableCell>
-                      <TableCell
-                        className={cn(
-                          "text-right font-semibold",
-                          !isAdmin && "pr-(--card-spacing)",
+                        {!isVisible("total") && (
+                          <span className="font-mono font-semibold">
+                            {" "}
+                            {formatDecimal(String(grandTotal))}
+                          </span>
                         )}
-                      >
-                        {formatDecimal(String(grandTotal))}
                       </TableCell>
-                      {isAdmin && <TableCell className="pr-(--card-spacing)" />}
+                      {isVisible("total") && (
+                        <TableCell
+                          className={cn(
+                            "text-right font-semibold",
+                            !isAdmin && "pr-(--card-spacing)",
+                          )}
+                        >
+                          {formatDecimal(String(grandTotal))}
+                        </TableCell>
+                      )}
+                      {isAdmin && isVisible("aksi") && (
+                        <TableCell className="pr-(--card-spacing)" />
+                      )}
                     </TableRow>
                   </TableFooter>
                 </Table>

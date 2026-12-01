@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   listGroupsOptions,
@@ -7,6 +7,7 @@ import {
   updateGroupMutation,
   deleteGroupMutation,
 } from '@/api/@tanstack/react-query.gen'
+import { DataTableColumnPicker } from '@/components/data-table'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +15,11 @@ import { FieldGroup, Field, FieldLabel } from '@/components/ui/field'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/components/ui/input-group'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -23,19 +29,57 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useAuth } from '@/stores'
+import { useAuth, useVisibleColumns } from '@/stores'
 import { cn } from '@/lib/utils'
-import { EllipsisVertical, Pencil, Plus, Trash2 } from 'lucide-react'
+import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { z } from 'zod'
+
+const groupSearchSchema = z.object({
+  q: z.string().optional(),
+})
 
 export const Route = createFileRoute('/groups/')({
   component: GroupsPage,
+  validateSearch: groupSearchSchema,
 })
-
-const columnLabels = ['No', 'Kode', 'Nama Grup'] as const
 
 function GroupsPage() {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const { q } = Route.useSearch()
   const { isAdmin } = useAuth()
+  const [searchInput, setSearchInput] = useState(q ?? '')
+
+  useEffect(() => {
+    setSearchInput(q ?? '')
+  }, [q])
+
+  useEffect(() => {
+    if (searchInput === (q ?? '')) return
+    const timer = setTimeout(() => {
+      navigate({
+        search: ((prev: any) => ({
+          ...prev,
+          q: searchInput || undefined,
+        })) as any,
+        replace: true,
+      })
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchInput, q, navigate])
+  const columns = [
+    { key: 'no', label: 'No' },
+    { key: 'code', label: 'Kode' },
+    { key: 'name', label: 'Nama Grup' },
+    ...(isAdmin ? [{ key: 'aksi', label: 'Aksi' }] : []),
+  ]
+  const { isVisible } = useVisibleColumns(
+    'groups',
+    columns.map((column) => column.key),
+  )
+  const dataColumns = columns.filter(
+    (column) => column.key !== 'aksi' && isVisible(column.key),
+  )
 
   const [isOpen, setIsOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -44,7 +88,7 @@ function GroupsPage() {
   const [errorMessage, setErrorMessage] = useState('')
 
   const { data: groups = [], isLoading } = useQuery({
-    ...listGroupsOptions(),
+    ...listGroupsOptions({ query: { q: q || undefined } }),
   })
 
   const createMut = useMutation(createGroupMutation())
@@ -102,7 +146,19 @@ function GroupsPage() {
           </h1>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2" />
+          <div className="flex items-center gap-2">
+            <InputGroup className="w-80">
+              <InputGroupAddon>
+                <Search data-icon="inline-start" />
+              </InputGroupAddon>
+              <InputGroupInput
+                placeholder="Cari..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
+            </InputGroup>
+            <DataTableColumnPicker tableId="groups" columns={columns} />
+          </div>
           <div className="flex items-center gap-2">
             {isAdmin && (
               <Button onClick={openAdd}>
@@ -141,20 +197,20 @@ function GroupsPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      {columnLabels.map((label, i) => (
+                      {dataColumns.map((column, i) => (
                         <TableHead
-                          key={label}
+                          key={column.key}
                           className={cn(
                             i === 0 && 'w-12 pl-(--card-spacing)',
-                            i === columnLabels.length - 1 &&
+                            i === dataColumns.length - 1 &&
                               !isAdmin &&
                               'pr-(--card-spacing)',
                           )}
                         >
-                          {label}
+                          {column.label}
                         </TableHead>
                       ))}
-                      {isAdmin && (
+                      {isAdmin && isVisible('aksi') && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -164,16 +220,20 @@ function GroupsPage() {
                   <TableBody>
                     {groups.map((g, idx) => (
                       <TableRow key={g.id}>
-                        <TableCell className="w-12 pl-(--card-spacing)">
-                          {idx + 1}
-                        </TableCell>
-                        <TableCell>{g.code}</TableCell>
-                        <TableCell
-                          className={cn(!isAdmin && 'pr-(--card-spacing)')}
-                        >
-                          {g.name}
-                        </TableCell>
-                        {isAdmin && (
+                        {isVisible('no') && (
+                          <TableCell className="w-12 pl-(--card-spacing)">
+                            {idx + 1}
+                          </TableCell>
+                        )}
+                        {isVisible('code') && <TableCell>{g.code}</TableCell>}
+                        {isVisible('name') && (
+                          <TableCell
+                            className={cn(!isAdmin && 'pr-(--card-spacing)')}
+                          >
+                            {g.name}
+                          </TableCell>
+                        )}
+                        {isAdmin && isVisible('aksi') && (
                           <TableCell className="w-14 pr-(--card-spacing)">
                             <DropdownMenu>
                               <DropdownMenuTrigger

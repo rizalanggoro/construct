@@ -1,6 +1,7 @@
 import { listAhspsOptions } from '@/api/@tanstack/react-query.gen'
 import type { AhspDto } from '@/api/types.gen'
 import { DeleteAhspDialog } from '@/components/ahsp'
+import { DataTableColumnPicker } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -24,7 +25,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn, formatRupiah } from '@/lib/utils'
-import { useAuth } from '@/stores'
+import { useAuth, useVisibleColumns } from '@/stores'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from 'lucide-react'
@@ -45,6 +46,18 @@ function AhspPage() {
   const navigate = useNavigate()
   const { q, page } = Route.useSearch()
   const { isAdmin, user, openLoginModal } = useAuth()
+  const columns = [
+    { key: 'no', label: 'No' },
+    { key: 'code', label: 'Kode' },
+    { key: 'work_item', label: 'Item Pekerjaan' },
+    { key: 'unit', label: 'Satuan' },
+    { key: 'unit_price', label: 'Harga Satuan' },
+    ...(isAdmin ? [{ key: 'aksi', label: 'Aksi' }] : []),
+  ]
+  const { isVisible } = useVisibleColumns(
+    'ahsp',
+    columns.map((column) => column.key),
+  )
 
   const [deletingAhsp, setDeletingAhsp] = useState<AhspDto | null>(null)
 
@@ -109,6 +122,7 @@ function AhspPage() {
                 }
               />
             </InputGroup>
+            <DataTableColumnPicker tableId="ahsp" columns={columns} />
           </div>
           <div className="flex items-center gap-2">
             <Button onClick={handleOpenAdd}>
@@ -149,21 +163,27 @@ function AhspPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-12 pl-(--card-spacing)">
-                        No
-                      </TableHead>
-                      <TableHead>Kode</TableHead>
-                      <TableHead>Item Pekerjaan</TableHead>
-                      <TableHead>Satuan</TableHead>
-                      <TableHead
-                        className={cn(
-                          'text-right',
-                          !isAdmin && 'pr-(--card-spacing)',
-                        )}
-                      >
-                        Harga Satuan
-                      </TableHead>
-                      {isAdmin && (
+                      {isVisible('no') && (
+                        <TableHead className="w-12 pl-(--card-spacing)">
+                          No
+                        </TableHead>
+                      )}
+                      {isVisible('code') && <TableHead>Kode</TableHead>}
+                      {isVisible('work_item') && (
+                        <TableHead>Item Pekerjaan</TableHead>
+                      )}
+                      {isVisible('unit') && <TableHead>Satuan</TableHead>}
+                      {isVisible('unit_price') && (
+                        <TableHead
+                          className={cn(
+                            'text-right',
+                            !isAdmin && 'pr-(--card-spacing)',
+                          )}
+                        >
+                          Harga Satuan
+                        </TableHead>
+                      )}
+                      {isAdmin && isVisible('aksi') && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -184,21 +204,27 @@ function AhspPage() {
                           }
                         }}
                       >
-                        <TableCell className="w-12 pl-(--card-spacing)">
-                          {(page - 1) * pageSize + idx + 1}
-                        </TableCell>
-                        <TableCell>{a.code}</TableCell>
-                        <TableCell>{a.work_item}</TableCell>
-                        <TableCell>{a.unit}</TableCell>
-                        <TableCell
-                          className={cn(
-                            'text-right',
-                            !isAdmin && 'pr-(--card-spacing)',
-                          )}
-                        >
-                          {formatRupiah(a.unit_price_of_work)}
-                        </TableCell>
-                        {isAdmin && (
+                        {isVisible('no') && (
+                          <TableCell className="w-12 pl-(--card-spacing)">
+                            {(page - 1) * pageSize + idx + 1}
+                          </TableCell>
+                        )}
+                        {isVisible('code') && <TableCell>{a.code}</TableCell>}
+                        {isVisible('work_item') && (
+                          <TableCell>{a.work_item}</TableCell>
+                        )}
+                        {isVisible('unit') && <TableCell>{a.unit}</TableCell>}
+                        {isVisible('unit_price') && (
+                          <TableCell
+                            className={cn(
+                              'text-right',
+                              !isAdmin && 'pr-(--card-spacing)',
+                            )}
+                          >
+                            {formatRupiah(a.unit_price_of_work)}
+                          </TableCell>
+                        )}
+                        {isAdmin && isVisible('aksi') && (
                           <TableCell
                             className="w-14 pr-(--card-spacing)"
                             onClick={(e) => e.stopPropagation()}
