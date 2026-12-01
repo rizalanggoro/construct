@@ -34,12 +34,12 @@ func (h *Handler) RegisterRoutes(
 // @Summary     List unit price categories
 // @Tags        unit-price-categories
 // @Produce     json
-// @Param       q query string false "Search query"
+// @Param       keyword query string false "Search query"
 // @Success     200 {array} UnitPriceCategoryDTO
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /unit-price-categories [get]
 func (h *Handler) list(c fiber.Ctx) error {
-	data, err := h.svc.List(ListParams{Keyword: c.Query("q")})
+	data, err := h.svc.List(ListParams{Keyword: c.Query("keyword")})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch unit price categories")
 	}

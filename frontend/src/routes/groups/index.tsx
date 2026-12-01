@@ -35,7 +35,7 @@ import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { z } from 'zod'
 
 const groupSearchSchema = z.object({
-  q: z.string().optional(),
+  keyword: z.string().optional(),
 })
 
 export const Route = createFileRoute('/groups/')({
@@ -46,27 +46,27 @@ export const Route = createFileRoute('/groups/')({
 function GroupsPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const { q } = Route.useSearch()
+  const { keyword } = Route.useSearch()
   const { isAdmin } = useAuth()
-  const [searchInput, setSearchInput] = useState(q ?? '')
+  const [searchInput, setSearchInput] = useState(keyword ?? '')
 
   useEffect(() => {
-    setSearchInput(q ?? '')
-  }, [q])
+    setSearchInput(keyword ?? '')
+  }, [keyword])
 
   useEffect(() => {
-    if (searchInput === (q ?? '')) return
+    if (searchInput === (keyword ?? '')) return
     const timer = setTimeout(() => {
       navigate({
         search: ((prev: any) => ({
           ...prev,
-          q: searchInput || undefined,
+          keyword: searchInput || undefined,
         })) as any,
         replace: true,
       })
     }, 300)
     return () => clearTimeout(timer)
-  }, [searchInput, q, navigate])
+  }, [searchInput, keyword, navigate])
   const columns = [
     { key: 'no', label: 'No' },
     { key: 'code', label: 'Kode' },
@@ -88,7 +88,7 @@ function GroupsPage() {
   const [errorMessage, setErrorMessage] = useState('')
 
   const { data: groups = [], isLoading } = useQuery({
-    ...listGroupsOptions({ query: { q: q || undefined } }),
+    ...listGroupsOptions({ query: { keyword: keyword || undefined } }),
   })
 
   const createMut = useMutation(createGroupMutation())

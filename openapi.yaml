@@ -1089,7 +1089,7 @@ paths:
       parameters:
       - description: Search query
         in: query
-        name: q
+        name: keyword
         type: string
       - description: Page number (enables pagination)
         in: query
@@ -1315,7 +1315,7 @@ paths:
       parameters:
       - description: Search query
         in: query
-        name: q
+        name: keyword
         type: string
       produces:
       - application/json
@@ -1459,7 +1459,7 @@ paths:
       parameters:
       - description: Search query
         in: query
-        name: q
+        name: keyword
         type: string
       produces:
       - application/json
@@ -1585,7 +1585,7 @@ paths:
       parameters:
       - description: Search query
         in: query
-        name: q
+        name: keyword
         type: string
       produces:
       - application/json
@@ -2006,7 +2006,7 @@ paths:
         type: string
       - description: Search query
         in: query
-        name: q
+        name: keyword
         type: string
       produces:
       - application/json
@@ -2134,7 +2134,7 @@ paths:
         type: string
       - description: Search query
         in: query
-        name: q
+        name: keyword
         type: string
       produces:
       - application/json
@@ -2326,7 +2326,7 @@ paths:
       parameters:
       - description: Search query
         in: query
-        name: q
+        name: keyword
         type: string
       produces:
       - application/json
@@ -2452,7 +2452,7 @@ paths:
       parameters:
       - description: Search query
         in: query
-        name: q
+        name: keyword
         type: string
       - description: Filter by unit price category code
         in: query

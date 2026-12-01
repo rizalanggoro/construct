@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 const unitPriceEditSearchSchema = z.object({
-  q: z.string().optional(),
+  keyword: z.string().optional(),
 });
 
 export const Route = createFileRoute("/unit-prices/$id/edit/")({
@@ -13,6 +13,6 @@ export const Route = createFileRoute("/unit-prices/$id/edit/")({
 
 function UnitPriceEditPage() {
   const { id } = Route.useParams();
-  const { q } = Route.useSearch();
-  return <UnitPriceForm id={id} keyword={q} />;
+  const { keyword } = Route.useSearch();
+  return <UnitPriceForm id={id} keyword={keyword} />;
 }

@@ -82,7 +82,7 @@ function VolumePage() {
   const { data: volumeRows = [], isLoading } = useQuery({
     ...listVolumesOptions({
       path: { id: activeProjectId },
-      query: { q: keyword || undefined },
+      query: { keyword: keyword || undefined },
     }),
     enabled: !!activeProjectId,
   });

@@ -76,7 +76,7 @@ export function UnitPriceForm({ id, keyword }: UnitPriceFormProps) {
 
   const { data: itemsData, isLoading: isLoadingItem } = useQuery({
     ...listUnitPricesOptions({
-      query: { q: keyword || undefined, page: 1, page_size: 25 },
+      query: { keyword: keyword || undefined, page: 1, page_size: 25 },
     }),
     enabled: isEdit && Boolean(keyword),
   });

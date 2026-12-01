@@ -4,9 +4,9 @@ import { z } from "zod";
 
 const rabEditSearchSchema = z.object({
   projectId: z.string().optional(),
-  q: z.string().optional(),
-  ahspQ: z.string().optional(),
-  volumeQ: z.string().optional(),
+  keyword: z.string().optional(),
+  ahspKeyword: z.string().optional(),
+  volumeKeyword: z.string().optional(),
 });
 
 export const Route = createFileRoute("/rab/$id/edit/")({
@@ -17,17 +17,17 @@ export const Route = createFileRoute("/rab/$id/edit/")({
 function RabEditPage() {
   const navigate = useNavigate();
   const { id } = Route.useParams();
-  const { projectId, q, ahspQ, volumeQ } = Route.useSearch();
+  const { projectId, keyword, ahspKeyword, volumeKeyword } = Route.useSearch();
 
-  const setAhspQ = (value?: string) =>
+  const setAhspKeyword = (value?: string) =>
     navigate({
-      search: ((prev: any) => ({ ...prev, ahspQ: value })) as any,
+      search: ((prev: any) => ({ ...prev, ahspKeyword: value })) as any,
       replace: true,
     });
 
-  const setVolumeQ = (value?: string) =>
+  const setVolumeKeyword = (value?: string) =>
     navigate({
-      search: ((prev: any) => ({ ...prev, volumeQ: value })) as any,
+      search: ((prev: any) => ({ ...prev, volumeKeyword: value })) as any,
       replace: true,
     });
 
@@ -35,11 +35,11 @@ function RabEditPage() {
     <RabForm
       id={id}
       projectId={projectId}
-      q={q}
-      ahspQ={ahspQ}
-      volumeQ={volumeQ}
-      onAhspQChange={setAhspQ}
-      onVolumeQChange={setVolumeQ}
+      keyword={keyword}
+      ahspKeyword={ahspKeyword}
+      volumeKeyword={volumeKeyword}
+      onAhspKeywordChange={setAhspKeyword}
+      onVolumeKeywordChange={setVolumeKeyword}
     />
   );
 }

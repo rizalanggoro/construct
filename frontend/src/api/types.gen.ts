@@ -472,7 +472,7 @@ export type ListAhspsData = {
         /**
          * Search query
          */
-        q?: string;
+        keyword?: string;
         /**
          * Page number (enables pagination)
          */
@@ -742,7 +742,7 @@ export type ListGroupsData = {
         /**
          * Search query
          */
-        q?: string;
+        keyword?: string;
     };
     url: '/groups';
 };
@@ -914,7 +914,7 @@ export type ListProjectPlantsData = {
         /**
          * Search query
          */
-        q?: string;
+        keyword?: string;
     };
     url: '/project-plants';
 };
@@ -1061,7 +1061,7 @@ export type ListProjectSectionsData = {
         /**
          * Search query
          */
-        q?: string;
+        keyword?: string;
     };
     url: '/project-sections';
 };
@@ -1554,7 +1554,7 @@ export type GetProjectRabData = {
         /**
          * Search query
          */
-        q?: string;
+        keyword?: string;
     };
     url: '/projects/{id}/rab';
 };
@@ -1701,7 +1701,7 @@ export type ListVolumesData = {
         /**
          * Search query
          */
-        q?: string;
+        keyword?: string;
     };
     url: '/projects/{id}/volumes';
 };
@@ -1926,7 +1926,7 @@ export type ListUnitPriceCategoriesData = {
         /**
          * Search query
          */
-        q?: string;
+        keyword?: string;
     };
     url: '/unit-price-categories';
 };
@@ -2073,7 +2073,7 @@ export type ListUnitPricesData = {
         /**
          * Search query
          */
-        q?: string;
+        keyword?: string;
         /**
          * Filter by unit price category code
          */

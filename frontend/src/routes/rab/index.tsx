@@ -64,16 +64,16 @@ export const Route = createFileRoute("/rab/")({
   component: RabPage,
   validateSearch: (
     search: Record<string, unknown>,
-  ): { projectId?: string; q?: string } => ({
+  ): { projectId?: string; keyword?: string } => ({
     projectId: (search.projectId as string) || undefined,
-    q: (search.q as string) || undefined,
+    keyword: (search.keyword as string) || undefined,
   }),
 });
 
 function RabPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { projectId, q } = Route.useSearch();
+  const { projectId, keyword } = Route.useSearch();
   const { isAdmin, user, openLoginModal } = useAuth();
   const activeProject = useActiveProject();
 
@@ -86,7 +86,7 @@ function RabPage() {
   const { data: rabData, isLoading } = useQuery({
     ...getProjectRabOptions({
       path: { id: activeProjectId },
-      query: { q: q || undefined },
+      query: { keyword: keyword || undefined },
     }),
     enabled: !!activeProjectId,
   });
@@ -103,7 +103,10 @@ function RabPage() {
       alert("Pilih proyek terlebih dahulu.");
       return;
     }
-    navigate({ to: "/rab/new", search: { projectId: activeProjectId, q } });
+    navigate({
+      to: "/rab/new",
+      search: { projectId: activeProjectId, keyword },
+    });
   };
 
   const handleOpenEdit = (item: RabItemDto) => {
@@ -114,7 +117,7 @@ function RabPage() {
     navigate({
       to: "/rab/$id/edit",
       params: { id: item.id },
-      search: { projectId: activeProjectId, q },
+      search: { projectId: activeProjectId, keyword },
     });
   };
 
@@ -195,12 +198,12 @@ function RabPage() {
               </InputGroupAddon>
               <InputGroupInput
                 placeholder="Cari..."
-                value={q || ""}
+                value={keyword || ""}
                 onChange={(e) =>
                   navigate({
                     search: ((prev: any) => ({
                       ...prev,
-                      q: e.target.value || undefined,
+                      keyword: e.target.value || undefined,
                     })) as any,
                     replace: true,
                   })
@@ -282,8 +285,8 @@ function RabPage() {
               <EmptyHeader>
                 <EmptyTitle>Belum ada data RAB</EmptyTitle>
                 <EmptyDescription>
-                  {q
-                    ? `Tidak ada item yang cocok dengan "${q}".`
+                  {keyword
+                    ? `Tidak ada item yang cocok dengan "${keyword}".`
                     : "Belum ada data RAB untuk proyek ini."}
                 </EmptyDescription>
               </EmptyHeader>

@@ -35,7 +35,7 @@ func (h *Handler) RegisterRoutes(
 // @Tags        volume
 // @Produce     json
 // @Param       id path string true "Project ID"
-// @Param       q query string false "Search query"
+// @Param       keyword query string false "Search query"
 // @Success     200 {array} VolumeRowDTO
 // @Failure     400 {object} httperr.ErrorResponse
 // @Failure     500 {object} httperr.ErrorResponse
@@ -46,10 +46,10 @@ func (h *Handler) list(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	q := c.Query("q")
+	keyword := c.Query("keyword")
 	data, err := h.svc.List(ListParams{
 		ProjectID: projectID,
-		Keyword:   q,
+		Keyword:   keyword,
 	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch volume take-offs")

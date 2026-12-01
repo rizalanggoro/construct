@@ -33,7 +33,7 @@ import { Fragment, useState } from 'react'
 import { z } from 'zod'
 
 const ahspSearchSchema = z.object({
-  q: z.string().optional(),
+  keyword: z.string().optional(),
   page: z.coerce.number().int().min(1).default(1),
 })
 
@@ -44,7 +44,7 @@ export const Route = createFileRoute('/ahsp/')({
 
 function AhspPage() {
   const navigate = useNavigate()
-  const { q, page } = Route.useSearch()
+  const { keyword, page } = Route.useSearch()
   const { isAdmin, user, openLoginModal } = useAuth()
   const columns = [
     { key: 'no', label: 'No' },
@@ -63,7 +63,7 @@ function AhspPage() {
 
   const { data, isLoading } = useQuery({
     ...listAhspsOptions({
-      query: { q: q || undefined, page, page_size: 25 },
+      query: { keyword: keyword || undefined, page, page_size: 25 },
     }),
   })
 
@@ -109,12 +109,12 @@ function AhspPage() {
               </InputGroupAddon>
               <InputGroupInput
                 placeholder="Cari..."
-                value={q || ''}
+                value={keyword || ''}
                 onChange={(e) =>
                   navigate({
                     search: ((prev: any) => ({
                       ...prev,
-                      q: e.target.value || undefined,
+                      keyword: e.target.value || undefined,
                       page: 1,
                     })) as any,
                     replace: true,
@@ -149,7 +149,7 @@ function AhspPage() {
               <EmptyHeader>
                 <EmptyTitle>Belum ada data AHSP</EmptyTitle>
                 <EmptyDescription>
-                  {q ? `Tidak ada AHSP yang cocok dengan "${q}".` : 'Mulai menyusun analisa harga satuan pekerjaan baru.'}
+                  {keyword ? `Tidak ada AHSP yang cocok dengan "${keyword}".` : 'Mulai menyusun analisa harga satuan pekerjaan baru.'}
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>

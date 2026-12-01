@@ -42,7 +42,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 
 const projectSectionSearchSchema = z.object({
-  q: z.string().optional(),
+  keyword: z.string().optional(),
 });
 
 export const Route = createFileRoute("/project-sections/")({
@@ -52,27 +52,27 @@ export const Route = createFileRoute("/project-sections/")({
 
 function ProjectSectionsPage() {
   const navigate = useNavigate();
-  const { q } = Route.useSearch();
+  const { keyword } = Route.useSearch();
   const { isAdmin } = useAuth();
-  const [searchInput, setSearchInput] = useState(q ?? "");
+  const [searchInput, setSearchInput] = useState(keyword ?? "");
 
   useEffect(() => {
-    setSearchInput(q ?? "");
-  }, [q]);
+    setSearchInput(keyword ?? "");
+  }, [keyword]);
 
   useEffect(() => {
-    if (searchInput === (q ?? "")) return;
+    if (searchInput === (keyword ?? "")) return;
     const timer = setTimeout(() => {
       navigate({
         search: ((prev: any) => ({
           ...prev,
-          q: searchInput || undefined,
+          keyword: searchInput || undefined,
         })) as any,
         replace: true,
       });
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput, q, navigate]);
+  }, [searchInput, keyword, navigate]);
   const columns = [
     { key: "no", label: "No" },
     { key: "code", label: "Kode" },
@@ -85,7 +85,7 @@ function ProjectSectionsPage() {
   );
 
   const { data: items = [], isLoading } = useQuery({
-    ...listProjectSectionsOptions({ query: { q: q || undefined } }),
+    ...listProjectSectionsOptions({ query: { keyword: keyword || undefined } }),
   });
 
   const [isOpen, setIsOpen] = useState(false);

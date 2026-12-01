@@ -34,12 +34,12 @@ func (h *Handler) RegisterRoutes(
 // @Summary     List project plants
 // @Tags        project-plants
 // @Produce     json
-// @Param       q query string false "Search query"
+// @Param       keyword query string false "Search query"
 // @Success     200 {array} ProjectPlantDTO
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /project-plants [get]
 func (h *Handler) list(c fiber.Ctx) error {
-	data, err := h.svc.List(ListParams{Keyword: c.Query("q")})
+	data, err := h.svc.List(ListParams{Keyword: c.Query("keyword")})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch project plants")
 	}

@@ -60,21 +60,21 @@ const emptyValues: FormValues = { ahsp_id: "", volume_id: "" };
 export interface RabFormProps {
   id?: string;
   projectId?: string;
-  q?: string;
-  ahspQ?: string;
-  volumeQ?: string;
-  onAhspQChange?: (value?: string) => void;
-  onVolumeQChange?: (value?: string) => void;
+  keyword?: string;
+  ahspKeyword?: string;
+  volumeKeyword?: string;
+  onAhspKeywordChange?: (value?: string) => void;
+  onVolumeKeywordChange?: (value?: string) => void;
 }
 
 export function RabForm({
   id,
   projectId,
-  q,
-  ahspQ,
-  volumeQ,
-  onAhspQChange,
-  onVolumeQChange,
+  keyword,
+  ahspKeyword,
+  volumeKeyword,
+  onAhspKeywordChange,
+  onVolumeKeywordChange,
 }: RabFormProps) {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
@@ -83,34 +83,34 @@ export function RabForm({
   const savedDraft = !isEdit ? useRabDraftStore.getState().draft : null;
   const skipDraftSave = useRef(false);
 
-  const [ahspQuery, setAhspQuery] = useState(ahspQ ?? "");
-  const [volumeQuery, setVolumeQuery] = useState(volumeQ ?? "");
+  const [ahspKeyworduery, setAhspQuery] = useState(ahspKeyword ?? "");
+  const [volumeKeyworduery, setVolumeQuery] = useState(volumeKeyword ?? "");
 
   useEffect(() => {
-    setAhspQuery(ahspQ ?? "");
-  }, [ahspQ]);
+    setAhspQuery(ahspKeyword ?? "");
+  }, [ahspKeyword]);
 
   useEffect(() => {
-    setVolumeQuery(volumeQ ?? "");
-  }, [volumeQ]);
+    setVolumeQuery(volumeKeyword ?? "");
+  }, [volumeKeyword]);
 
   useEffect(() => {
-    if (ahspQuery === (ahspQ ?? "")) return;
+    if (ahspKeyworduery === (ahspKeyword ?? "")) return;
     const timer = setTimeout(
-      () => onAhspQChange?.(ahspQuery || undefined),
+      () => onAhspKeywordChange?.(ahspKeyworduery || undefined),
       300,
     );
     return () => clearTimeout(timer);
-  }, [ahspQuery, ahspQ, onAhspQChange]);
+  }, [ahspKeyworduery, ahspKeyword, onAhspKeywordChange]);
 
   useEffect(() => {
-    if (volumeQuery === (volumeQ ?? "")) return;
+    if (volumeKeyworduery === (volumeKeyword ?? "")) return;
     const timer = setTimeout(
-      () => onVolumeQChange?.(volumeQuery || undefined),
+      () => onVolumeKeywordChange?.(volumeKeyworduery || undefined),
       300,
     );
     return () => clearTimeout(timer);
-  }, [volumeQuery, volumeQ, onVolumeQChange]);
+  }, [volumeKeyworduery, volumeKeyword, onVolumeKeywordChange]);
 
   const {
     data: ahspPages,
@@ -120,7 +120,7 @@ export function RabForm({
   } = useInfiniteQuery({
     ...listAhspsInfiniteOptions({
       query: {
-        q: ahspQ || undefined,
+        keyword: ahspKeyword || undefined,
         page: 1,
         page_size: 10,
       },
@@ -141,7 +141,7 @@ export function RabForm({
   const { data: volumeRows = [] } = useQuery({
     ...listVolumesOptions({
       path: { id: activeProjectId },
-      query: { q: volumeQ || undefined },
+      query: { keyword: volumeKeyword || undefined },
     }),
     enabled: !!activeProjectId,
   });
@@ -185,14 +185,14 @@ export function RabForm({
           (a) => a.work_item === row.work_item && a.unit === row.unit,
         ) ?? ahsps.find((a) => a.work_item === row.work_item);
       if (ahsp) setValue("ahsp_id", ahsp.id);
-      else if (!ahspQuery) setAhspQuery(row.work_item);
+      else if (!ahspKeyworduery) setAhspQuery(row.work_item);
     }
     if (!values.volume_id) {
       const volume =
         volumeRows.find((v) => v.id === row.volume_id) ??
         volumeRows.find((v) => v.work_item === row.work_item);
       if (volume) setValue("volume_id", volume.id);
-      else if (!volumeQuery) setVolumeQuery(row.work_item);
+      else if (!volumeKeyworduery) setVolumeQuery(row.work_item);
     }
   }, [
     isEdit,
@@ -201,8 +201,8 @@ export function RabForm({
     volumeRows,
     getValues,
     setValue,
-    ahspQuery,
-    volumeQuery,
+    ahspKeyworduery,
+    volumeKeyworduery,
   ]);
 
   useEffect(() => {
@@ -243,7 +243,7 @@ export function RabForm({
   const goBack = () =>
     navigate({
       to: "/rab",
-      search: { projectId: activeProjectId || undefined, q },
+      search: { projectId: activeProjectId || undefined, keyword },
     });
 
   const handleCancel = () => {
@@ -374,7 +374,7 @@ export function RabForm({
                         <InputGroupInput
                           id="rab-ahsp-search"
                           placeholder="Cari AHSP..."
-                          value={ahspQuery}
+                          value={ahspKeyworduery}
                           onChange={(event) => setAhspQuery(event.target.value)}
                         />
                       </InputGroup>
@@ -451,7 +451,7 @@ export function RabForm({
                         <InputGroupInput
                           id="rab-volume-search"
                           placeholder="Cari volume take-off..."
-                          value={volumeQuery}
+                          value={volumeKeyworduery}
                           onChange={(event) =>
                             setVolumeQuery(event.target.value)
                           }

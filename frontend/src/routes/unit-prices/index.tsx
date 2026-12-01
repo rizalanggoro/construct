@@ -72,7 +72,7 @@ import { Fragment, useState } from "react";
 import { z } from "zod";
 
 const unitPriceSearchSchema = z.object({
-  q: z.string().optional(),
+  keyword: z.string().optional(),
   category: z.string().optional(),
   page: z.coerce.number().int().min(1).default(1),
 });
@@ -84,7 +84,7 @@ export const Route = createFileRoute("/unit-prices/")({
 
 function UnitPricesPage() {
   const navigate = useNavigate();
-  const { q, category, page } = Route.useSearch();
+  const { keyword, category, page } = Route.useSearch();
   const { isAdmin, user, openLoginModal } = useAuth();
 
   const currentCategory = category || ALL_UNIT_PRICE_CATEGORY;
@@ -94,7 +94,7 @@ function UnitPricesPage() {
   const { data, isLoading } = useQuery({
     ...listUnitPricesOptions({
       query: {
-        q: q || undefined,
+        keyword: keyword || undefined,
         category:
           currentCategory === ALL_UNIT_PRICE_CATEGORY
             ? undefined
@@ -161,7 +161,7 @@ function UnitPricesPage() {
     navigate({
       to: "/unit-prices/$id/edit",
       params: { id: item.id },
-      search: { q: item.code || item.work_item },
+      search: { keyword: item.code || item.work_item },
     });
   };
 
@@ -179,12 +179,12 @@ function UnitPricesPage() {
               </InputGroupAddon>
               <InputGroupInput
                 placeholder="Cari..."
-                value={q || ""}
+                value={keyword || ""}
                 onChange={(e) =>
                   navigate({
                     search: ((prev: any) => ({
                       ...prev,
-                      q: e.target.value || undefined,
+                      keyword: e.target.value || undefined,
                       page: 1,
                     })) as any,
                     replace: true,
@@ -252,8 +252,8 @@ function UnitPricesPage() {
               <EmptyHeader>
                 <EmptyTitle>Tidak ada harga satuan</EmptyTitle>
                 <EmptyDescription>
-                  {q
-                    ? `Tidak ada item yang cocok dengan "${q}".`
+                  {keyword
+                    ? `Tidak ada item yang cocok dengan "${keyword}".`
                     : "Mulai tambahkan daftar harga satuan baru."}
                 </EmptyDescription>
               </EmptyHeader>

@@ -36,7 +36,7 @@ func (h *Handler) RegisterRoutes(
 // @Summary     List unit prices
 // @Tags        unit-prices
 // @Produce     json
-// @Param       q query string false "Search query"
+// @Param       keyword query string false "Search query"
 // @Param       category query string false "Filter by unit price category code"
 // @Param       page query int false "Page number (enables pagination)"
 // @Param       page_size query int false "Items per page (used with page)"
@@ -44,7 +44,7 @@ func (h *Handler) RegisterRoutes(
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /unit-prices [get]
 func (h *Handler) list(c fiber.Ctx) error {
-	q := c.Query("q")
+	keyword := c.Query("keyword")
 	category := c.Query("category")
 
 	var pagination *crud.PaginationParams
@@ -55,7 +55,7 @@ func (h *Handler) list(c fiber.Ctx) error {
 	}
 
 	data, err := h.svc.List(ListParams{
-		Keyword:    q,
+		Keyword:    keyword,
 		Category:   category,
 		Pagination: pagination,
 	})

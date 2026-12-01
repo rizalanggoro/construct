@@ -41,7 +41,7 @@ export function UnitPricePickerDialog({
 
   const { data, isLoading } = useQuery({
     ...listUnitPricesOptions({
-      query: { category, q: search.trim() || undefined },
+      query: { category, keyword: search.trim() || undefined },
     }),
     enabled: open,
   })

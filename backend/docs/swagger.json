@@ -22,7 +22,7 @@
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     },
                     {
@@ -365,7 +365,7 @@
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -583,7 +583,7 @@
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -774,7 +774,7 @@
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -1410,7 +1410,7 @@
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -1603,7 +1603,7 @@
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -1893,7 +1893,7 @@
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -2084,7 +2084,7 @@
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     },
                     {

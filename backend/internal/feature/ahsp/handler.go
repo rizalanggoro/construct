@@ -37,14 +37,14 @@ func (h *Handler) RegisterRoutes(
 // @Summary     List AHSP
 // @Tags        ahsp
 // @Produce     json
-// @Param       q query string false "Search query"
+// @Param       keyword query string false "Search query"
 // @Param       page query int false "Page number (enables pagination)"
 // @Param       page_size query int false "Items per page (used with page)"
 // @Success     200 {object} AhspListRes
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /ahsps [get]
 func (h *Handler) list(c fiber.Ctx) error {
-	q := c.Query("q")
+	keyword := c.Query("keyword")
 
 	var pagination *crud.PaginationParams
 	if c.Query("page") != "" || c.Query("page_size") != "" {
@@ -53,7 +53,7 @@ func (h *Handler) list(c fiber.Ctx) error {
 		pagination = &crud.PaginationParams{Page: page, PageSize: pageSize}
 	}
 
-	data, err := h.svc.List(ListParams{Keyword: q, Pagination: pagination})
+	data, err := h.svc.List(ListParams{Keyword: keyword, Pagination: pagination})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch AHSPs")
 	}

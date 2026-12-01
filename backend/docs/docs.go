@@ -29,7 +29,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     },
                     {
@@ -372,7 +372,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -590,7 +590,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -781,7 +781,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -1417,7 +1417,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -1610,7 +1610,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -1900,7 +1900,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -2091,7 +2091,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Search query",
-                        "name": "q",
+                        "name": "keyword",
                         "in": "query"
                     },
                     {

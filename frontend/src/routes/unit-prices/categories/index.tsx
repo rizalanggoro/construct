@@ -24,7 +24,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 
 const categorySearchSchema = z.object({
-  q: z.string().optional(),
+  keyword: z.string().optional(),
 });
 
 export const Route = createFileRoute("/unit-prices/categories/")({
@@ -35,33 +35,33 @@ export const Route = createFileRoute("/unit-prices/categories/")({
 function UnitPriceCategoriesPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { q } = Route.useSearch();
+  const { keyword } = Route.useSearch();
   const { isAdmin } = useAuth();
-  const [searchInput, setSearchInput] = useState(q ?? "");
+  const [searchInput, setSearchInput] = useState(keyword ?? "");
 
   useEffect(() => {
-    setSearchInput(q ?? "");
-  }, [q]);
+    setSearchInput(keyword ?? "");
+  }, [keyword]);
 
   useEffect(() => {
-    if (searchInput === (q ?? "")) return;
+    if (searchInput === (keyword ?? "")) return;
     const timer = setTimeout(() => {
       navigate({
         search: ((prev: any) => ({
           ...prev,
-          q: searchInput || undefined,
+          keyword: searchInput || undefined,
         })) as any,
         replace: true,
       });
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput, q, navigate]);
+  }, [searchInput, keyword, navigate]);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<UnitPriceCategoryDto | null>(null);
 
   const { data: categories = [], isLoading } = useQuery(
-    listUnitPriceCategoriesOptions({ query: { q: q || undefined } })
+    listUnitPriceCategoriesOptions({ query: { keyword: keyword || undefined } })
   );
   const deleteMut = useMutation(deleteUnitPriceCategoryMutation());
 
