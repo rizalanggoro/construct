@@ -43,7 +43,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { formatRupiah } from "@/lib/utils";
+import { formatDecimal, formatRupiah } from "@/lib/utils";
 import { useAhspDraftStore, useAuth } from "@/stores";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -563,7 +563,7 @@ function AhspFormContent({
                       </div>
                     </div>
                     <CardDescription>
-                      {overheadPct}% dari biaya langsung
+                      {formatDecimal(overheadPct)}% dari biaya langsung
                     </CardDescription>
                   </CardHeader>
                   <CardContent>

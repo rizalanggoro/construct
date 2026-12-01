@@ -190,7 +190,7 @@ export function computeVolume(
     }
     case 'unit_only': {
       qty = 1
-      expression = `1.0000 × ${formatDecimal(uw)} unit`
+      expression = `${formatDecimal(1)} × ${formatDecimal(uw)} unit`
       break
     }
     case 'box': {

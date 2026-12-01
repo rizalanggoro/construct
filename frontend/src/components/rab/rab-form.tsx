@@ -33,7 +33,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
-import { formatRupiah } from "@/lib/utils";
+import { formatDecimal, formatRupiah } from "@/lib/utils";
 import { useActiveProject, useRabDraftStore } from "@/stores";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -147,7 +147,7 @@ export function RabForm({
   });
   const volumeItems = volumeRows.map((v) => ({
     value: v.id,
-    label: `${v.work_item} — ${v.total_quantity} ${v.unit}`,
+    label: `${v.work_item} — ${formatDecimal(v.total_quantity)} ${v.unit}`,
     description: v.group || "-",
   }));
 
@@ -520,7 +520,8 @@ export function RabForm({
               <div className="flex items-center justify-between gap-4">
                 <span className="text-muted-foreground">Volume</span>
                 <span className="font-mono">
-                  {selectedVolume.total_quantity} {selectedVolume.unit}
+                  {formatDecimal(selectedVolume.total_quantity)}{" "}
+                  {selectedVolume.unit}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4 font-medium">

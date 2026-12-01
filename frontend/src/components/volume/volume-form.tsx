@@ -101,7 +101,8 @@ const defaults = (): VolumeFormValues => ({
 });
 
 const numberFormatter = new Intl.NumberFormat("id", {
-  maximumFractionDigits: 4,
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 });
 
 function formatNumberInput(value: string) {
@@ -652,20 +653,20 @@ export function VolumeForm({ id, projectId, keyword }: VolumeFormProps) {
             <div className="flex items-center justify-between gap-4 text-xs">
               <span className="text-muted-foreground">Kuantitas per unit</span>
               <span className="font-mono text-foreground">
-                {formatDecimal(preview.qty, 4)} {unit || ""}
+                {formatDecimal(preview.qty)} {unit || ""}
               </span>
             </div>
             <div className="flex items-center justify-between gap-4 text-xs">
               <span className="text-muted-foreground">Pengali</span>
               <span className="font-mono text-foreground">
-                {formatDecimal(Number(unitWeight.replace(",", ".")) || 1, 4)}
+                {formatDecimal(Number(unitWeight.replace(",", ".")) || 1)}
               </span>
             </div>
           </CardContent>
           <CardFooter className="justify-between">
             <span className="text-sm font-medium">Total Volume</span>
             <span className="font-mono text-lg font-bold text-primary">
-              {formatDecimal(preview.totalQty, 4)} {unit || ""}
+              {formatDecimal(preview.totalQty)} {unit || ""}
             </span>
           </CardFooter>
         </Card>

@@ -46,7 +46,7 @@ function ComponentTable({ group, items }: { group: Group; items: AhspItemDto[] }
                   <TableCell>{item.description}</TableCell>
                   <TableCell>{item.code || '-'}</TableCell>
                   <TableCell>{item.unit}</TableCell>
-                  <TableCell>{formatDecimal(item.coefficient, 4)}</TableCell>
+                  <TableCell>{formatDecimal(item.coefficient)}</TableCell>
                   <TableCell>{formatRupiah(item.unit_price)}</TableCell>
                   <TableCell>{formatRupiah(item.cost)}</TableCell>
                 </TableRow>
@@ -141,7 +141,7 @@ export function AhspDetail({ ahsp }: { ahsp: AhspDetailDto }) {
         <Card>
           <CardHeader>
             <CardTitle>
-              Biaya Umum & Keuntungan ({formatDecimal(ahsp.overhead_profit_pct, 2)}%)
+              Biaya Umum & Keuntungan ({formatDecimal(ahsp.overhead_profit_pct)}%)
             </CardTitle>
           </CardHeader>
           <CardContent>

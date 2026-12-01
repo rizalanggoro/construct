@@ -41,8 +41,8 @@ describe('computeVolume calculations', () => {
     const expectedQtyPerUnit = 0.25 * Math.PI * (0.4 * 0.4) * 6
     expect(Math.abs(res.qty - expectedQtyPerUnit)).toBeLessThan(0.0001)
     expect(Math.abs(res.totalQty - expectedQtyPerUnit * 5)).toBeLessThan(0.0001)
-    expect(res.expression).toContain('0,4')
-    expect(res.expression).toContain('6')
+    expect(res.expression).toContain('0,40')
+    expect(res.expression).toContain('6,00')
   })
 
   it('calculates area_pt (P x T x sisi) for walls', () => {
@@ -74,11 +74,11 @@ describe('computeVolume calculations', () => {
 
 describe('renderDimensions', () => {
   it('formats cylinder dimensions properly', () => {
-    expect(renderDimensions({ formula: 'cylinder', length: '0.4', height: '6' })).toBe('D: 0,4 m, T: 6 m')
+    expect(renderDimensions({ formula: 'cylinder', length: '0.4', height: '6' })).toBe('D: 0,40 m, T: 6,00 m')
   })
 
   it('formats rebar dimensions properly', () => {
-    expect(renderDimensions({ formula: 'weight_rebar', length: '12', width: '1.58' })).toBe("P: 12 m, BJ: 1,58 kg/m'")
+    expect(renderDimensions({ formula: 'weight_rebar', length: '12', width: '1.58' })).toBe("P: 12,00 m, BJ: 1,58 kg/m'")
   })
 
   it('returns - for unit_only', () => {
