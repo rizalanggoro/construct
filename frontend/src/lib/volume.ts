@@ -11,7 +11,6 @@ export type FormulaType =
   | 'linear_t'     // Meter Lari - Tinggi/Tiang: T
   | 'weight_rebar' // Berat Besi/Baja: P × Berat Jenis
   | 'unit_only'    // Kuantitas Unit / Lot Saja
-  | 'custom'       // Planned Volume × Unit
 
 export interface FormulaConfig {
   id: FormulaType
@@ -97,13 +96,6 @@ export const FORMULA_CONFIGS: Record<FormulaType, FormulaConfig> = {
     description: 'Kuantitas langsung dari jumlah unit/lot: sewa alat, saklar, lampu, sanitair',
     fields: { weight: 'Jumlah Kuantitas / Unit (misal 1 lot, 8 bh)' },
   },
-  custom: {
-    id: 'custom',
-    label: 'Manual / Volume Rencana',
-    category: 'lainnya',
-    description: 'Perhitungan langsung dari volume rencana × pengali unit',
-    fields: { weight: 'Pengali Unit' },
-  },
 }
 
 export function detectFormula(unitStr: string): FormulaType {
@@ -131,14 +123,12 @@ export function computeVolume(
   lStr: string,
   wStr: string,
   hStr: string,
-  unitWeightStr: string,
-  plannedStr: string
+  unitWeightStr: string
 ) {
   const l = parseFloat(lStr || '0') || 0
   const w = parseFloat(wStr || '0') || 0
   const h = parseFloat(hStr || '0') || 0
   const uw = parseFloat(unitWeightStr || '1') || 1
-  const planned = parseFloat(plannedStr || '0') || 0
 
   let qty = 0
   let expression = ''
@@ -198,9 +188,14 @@ export function computeVolume(
       expression = `${formatDecimal(l)} m × ${formatDecimal(w)} m × ${formatDecimal(h)} m × ${formatDecimal(uw)} unit`
       break
     }
-    case 'custom':
     default: {
-      qty = planned > 0 ? planned : (l > 0 && w > 0 && h > 0 ? l * w * h : (l > 0 && w > 0 ? l * w : l))
+      if (l > 0 && w > 0 && h > 0) {
+        qty = l * w * h
+      } else if (l > 0 && w > 0) {
+        qty = l * w
+      } else if (l > 0) {
+        qty = l
+      }
       expression = `${formatDecimal(qty)} × ${formatDecimal(uw)} unit`
       break
     }

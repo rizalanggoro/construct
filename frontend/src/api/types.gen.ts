@@ -162,7 +162,6 @@ export type CreateVolumeInput = {
     group?: string;
     height?: string;
     length?: string;
-    planned_volume: string;
     quantity?: string;
     unit: string;
     unit_weight: string;
@@ -438,7 +437,6 @@ export type UpdateVolumeInput = {
     group?: string;
     height?: string;
     length?: string;
-    planned_volume?: string;
     quantity?: string;
     unit?: string;
     unit_weight?: string;
@@ -456,7 +454,6 @@ export type VolumeRowDto = {
     height: string;
     id: string;
     length: string;
-    planned_volume: string;
     quantity: string;
     total_quantity: string;
     unit: string;

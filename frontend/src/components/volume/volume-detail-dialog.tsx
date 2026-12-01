@@ -40,12 +40,6 @@ export function VolumeDetailDialog({
             {row && <FormulaBadge formula={row.formula} />}
           </div>
           <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-            <span className="text-muted-foreground">Vol Rencana</span>
-            <span className="text-foreground">
-              {formatDecimal(row?.planned_volume)} {row?.unit}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-4 px-4 py-2.5">
             <span className="text-muted-foreground">Tanggal</span>
             <span className="text-foreground">{row?.date || "-"}</span>
           </div>

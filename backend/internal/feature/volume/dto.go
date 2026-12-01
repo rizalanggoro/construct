@@ -12,7 +12,6 @@ type VolumeRowDTO struct {
 	Group         string  `json:"group"`
 	WorkItem      string  `json:"work_item"`
 	Unit          string  `json:"unit"`
-	PlannedVolume string  `json:"planned_volume"`
 	Date          *string `json:"date"`
 	Length        *string `json:"length"`
 	Width         *string `json:"width"`
@@ -25,35 +24,33 @@ type VolumeRowDTO struct {
 }
 
 type CreateVolumeInput struct {
-	Group         string  `json:"group,omitempty"`
-	AhspID        *string `json:"ahsp_id,omitempty"`
-	WorkItem      string  `json:"work_item"`
-	Unit          string  `json:"unit"`
-	PlannedVolume string  `json:"planned_volume"`
-	Date          *string `json:"date,omitempty"`
-	Length        *string `json:"length,omitempty"`
-	Width         *string `json:"width,omitempty"`
-	Height        *string `json:"height,omitempty"`
-	Formula       *string `json:"formula,omitempty"`
-	Quantity      *string `json:"quantity,omitempty"`
-	UnitWeight    string  `json:"unit_weight"`
-	Description   string  `json:"description"`
+	Group       string  `json:"group,omitempty"`
+	AhspID      *string `json:"ahsp_id,omitempty"`
+	WorkItem    string  `json:"work_item"`
+	Unit        string  `json:"unit"`
+	Date        *string `json:"date,omitempty"`
+	Length      *string `json:"length,omitempty"`
+	Width       *string `json:"width,omitempty"`
+	Height      *string `json:"height,omitempty"`
+	Formula     *string `json:"formula,omitempty"`
+	Quantity    *string `json:"quantity,omitempty"`
+	UnitWeight  string  `json:"unit_weight"`
+	Description string  `json:"description"`
 }
 
 type UpdateVolumeInput struct {
-	Group         *string `json:"group,omitempty"`
-	AhspID        *string `json:"ahsp_id,omitempty"`
-	WorkItem      *string `json:"work_item,omitempty"`
-	Unit          *string `json:"unit,omitempty"`
-	PlannedVolume *string `json:"planned_volume,omitempty"`
-	Date          *string `json:"date,omitempty"`
-	Length        *string `json:"length,omitempty"`
-	Width         *string `json:"width,omitempty"`
-	Height        *string `json:"height,omitempty"`
-	Formula       *string `json:"formula,omitempty"`
-	Quantity      *string `json:"quantity,omitempty"`
-	UnitWeight    *string `json:"unit_weight,omitempty"`
-	Description   *string `json:"description,omitempty"`
+	Group       *string `json:"group,omitempty"`
+	AhspID      *string `json:"ahsp_id,omitempty"`
+	WorkItem    *string `json:"work_item,omitempty"`
+	Unit        *string `json:"unit,omitempty"`
+	Date        *string `json:"date,omitempty"`
+	Length      *string `json:"length,omitempty"`
+	Width       *string `json:"width,omitempty"`
+	Height      *string `json:"height,omitempty"`
+	Formula     *string `json:"formula,omitempty"`
+	Quantity    *string `json:"quantity,omitempty"`
+	UnitWeight  *string `json:"unit_weight,omitempty"`
+	Description *string `json:"description,omitempty"`
 }
 
 func toRowDTO(v *domain.Volume) VolumeRowDTO {
@@ -62,7 +59,6 @@ func toRowDTO(v *domain.Volume) VolumeRowDTO {
 		Group:         v.Group,
 		WorkItem:      v.WorkItem,
 		Unit:          v.Unit,
-		PlannedVolume: fmt.Sprintf("%.4f", v.PlannedVolume),
 		Quantity:      fmt.Sprintf("%.4f", v.Quantity),
 		UnitWeight:    fmt.Sprintf("%.4f", v.UnitWeight),
 		TotalQuantity: fmt.Sprintf("%.4f", v.TotalQuantity),

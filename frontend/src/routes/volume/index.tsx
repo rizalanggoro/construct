@@ -160,7 +160,6 @@ function VolumePage() {
     { key: "group", label: "Grup" },
     { key: "work_item", label: "Item Pekerjaan" },
     { key: "formula", label: "Metode / Rumus" },
-    { key: "planned_volume", label: "Vol Rencana" },
     { key: "unit", label: "Satuan" },
     { key: "date", label: "Tanggal" },
     { key: "dimensions", label: "Dimensi Pengukuran" },
@@ -279,9 +278,6 @@ function VolumePage() {
                       {isVisible("formula") && (
                         <TableHead>Metode / Rumus</TableHead>
                       )}
-                      {isVisible("planned_volume") && (
-                        <TableHead>Vol Rencana</TableHead>
-                      )}
                       {isVisible("unit") && <TableHead>Satuan</TableHead>}
                       {isVisible("date") && <TableHead>Tanggal</TableHead>}
                       {isVisible("dimensions") && (
@@ -342,11 +338,6 @@ function VolumePage() {
                               {isVisible("formula") && (
                                 <TableCell>
                                   <FormulaBadge formula={r.formula} />
-                                </TableCell>
-                              )}
-                              {isVisible("planned_volume") && (
-                                <TableCell>
-                                  {formatDecimal(r.planned_volume)}
                                 </TableCell>
                               )}
                               {isVisible("unit") && (

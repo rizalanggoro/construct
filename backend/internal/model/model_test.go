@@ -251,7 +251,6 @@ func TestVolumeRabMapping_NilAndRoundtrip_ReturnsExpectedValues(t *testing.T) {
 			Group:         "B",
 			WorkItem:      "Galian Tanah",
 			Unit:          "m3",
-			PlannedVolume: 100,
 			Length:        &l,
 			Width:         &w,
 			Height:        &h,
@@ -266,7 +265,7 @@ func TestVolumeRabMapping_NilAndRoundtrip_ReturnsExpectedValues(t *testing.T) {
 			t.Fatalf("expected TableName 'volumes', got %s", m.TableName())
 		}
 		back := m.ToDomain()
-		if back.WorkItem != d.WorkItem || back.Group != "B" || back.PlannedVolume != 100 || *back.Length != 10.0 {
+		if back.WorkItem != d.WorkItem || back.Group != "B" || *back.Length != 10.0 {
 			t.Fatalf("volume roundtrip mismatch: %+v", back)
 		}
 	})

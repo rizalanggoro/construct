@@ -379,8 +379,6 @@ definitions:
         type: string
       length:
         type: string
-      planned_volume:
-        type: string
       quantity:
         type: string
       unit:
@@ -393,7 +391,6 @@ definitions:
         type: string
     required:
     - description
-    - planned_volume
     - unit
     - unit_weight
     - work_item
@@ -1010,8 +1007,6 @@ definitions:
         type: string
       length:
         type: string
-      planned_volume:
-        type: string
       quantity:
         type: string
       unit:
@@ -1047,8 +1042,6 @@ definitions:
         type: string
       length:
         type: string
-      planned_volume:
-        type: string
       quantity:
         type: string
       total_quantity:
@@ -1069,7 +1062,6 @@ definitions:
     - height
     - id
     - length
-    - planned_volume
     - quantity
     - total_quantity
     - unit

@@ -2903,7 +2903,6 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "description",
-                "planned_volume",
                 "unit",
                 "unit_weight",
                 "work_item"
@@ -2928,9 +2927,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "length": {
-                    "type": "string"
-                },
-                "planned_volume": {
                     "type": "string"
                 },
                 "quantity": {
@@ -3828,9 +3824,6 @@ const docTemplate = `{
                 "length": {
                     "type": "string"
                 },
-                "planned_volume": {
-                    "type": "string"
-                },
                 "quantity": {
                     "type": "string"
                 },
@@ -3869,7 +3862,6 @@ const docTemplate = `{
                 "height",
                 "id",
                 "length",
-                "planned_volume",
                 "quantity",
                 "total_quantity",
                 "unit",
@@ -3897,9 +3889,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "length": {
-                    "type": "string"
-                },
-                "planned_volume": {
                     "type": "string"
                 },
                 "quantity": {

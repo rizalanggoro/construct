@@ -33,7 +33,7 @@ func NewService(
 	}
 }
 
-func calcQuantities(formula, unit string, length, width, height *float64, plannedVolume float64, unitWeight float64, customQty *float64) (float64, float64) {
+func calcQuantities(formula, unit string, length, width, height *float64, unitWeight float64, customQty *float64) (float64, float64) {
 	if unitWeight <= 0 {
 		unitWeight = 1
 	}
@@ -104,11 +104,7 @@ func calcQuantities(formula, unit string, length, width, height *float64, planne
 		// Smart auto-detection fallback if formula not explicitly set
 		switch u {
 		case "lot", "ls", "lumpsum", "unit", "pcs", "titik", "buah", "set", "btg", "bh":
-			if plannedVolume > 0 {
-				qty = plannedVolume
-			} else {
-				qty = 1.0
-			}
+			qty = 1.0
 		case "m'", "m", "meter", "ml":
 			if l > 0 {
 				qty = l
@@ -116,8 +112,6 @@ func calcQuantities(formula, unit string, length, width, height *float64, planne
 				qty = h
 			} else if w > 0 {
 				qty = w
-			} else {
-				qty = plannedVolume
 			}
 		case "m2", "m²":
 			if l > 0 && w > 0 {
@@ -128,24 +122,18 @@ func calcQuantities(formula, unit string, length, width, height *float64, planne
 				qty = w * h
 			} else if l > 0 {
 				qty = 0.25 * math.Pi * l * l
-			} else {
-				qty = plannedVolume
 			}
 		case "kg", "ton":
 			if l > 0 && w > 0 {
 				qty = l * w
 			} else if l > 0 {
 				qty = l
-			} else {
-				qty = plannedVolume
 			}
 		case "m3", "m³":
 			if l > 0 && w > 0 && h > 0 {
 				qty = l * w * h
 			} else if l > 0 && h > 0 { // silinder D x T
 				qty = 0.25 * math.Pi * l * l * h
-			} else {
-				qty = plannedVolume
 			}
 		default:
 			if l > 0 && w > 0 && h > 0 {
@@ -156,14 +144,8 @@ func calcQuantities(formula, unit string, length, width, height *float64, planne
 				qty = l * h
 			} else if l > 0 {
 				qty = l
-			} else {
-				qty = plannedVolume
 			}
 		}
-	}
-
-	if qty <= 0 && plannedVolume > 0 {
-		qty = plannedVolume
 	}
 
 	totalQty := qty * unitWeight
@@ -203,7 +185,6 @@ func (s *Service) Create(params CreateParams) (*VolumeRowDTO, error) {
 	if strings.TrimSpace(input.WorkItem) == "" || strings.TrimSpace(input.Unit) == "" {
 		return nil, ErrRequiredFields
 	}
-	plannedVol, _ := strconv.ParseFloat(input.PlannedVolume, 64)
 
 	var ahspID *uint
 	if input.AhspID != nil && *input.AhspID != "" {
@@ -245,7 +226,7 @@ func (s *Service) Create(params CreateParams) (*VolumeRowDTO, error) {
 		}
 	}
 
-	qty, totalQty := calcQuantities(formulaStr, input.Unit, lVal, wVal, hVal, plannedVol, uWeight, customQty)
+	qty, totalQty := calcQuantities(formulaStr, input.Unit, lVal, wVal, hVal, uWeight, customQty)
 
 	var dateVal *time.Time
 	if input.Date != nil && *input.Date != "" {
@@ -260,7 +241,6 @@ func (s *Service) Create(params CreateParams) (*VolumeRowDTO, error) {
 		AhspID:        ahspID,
 		WorkItem:      input.WorkItem,
 		Unit:          input.Unit,
-		PlannedVolume: plannedVol,
 		Date:          dateVal,
 		Length:        lVal,
 		Width:         wVal,
@@ -305,10 +285,6 @@ func (s *Service) Update(params UpdateParams) (*VolumeRowDTO, error) {
 	}
 	if input.Unit != nil {
 		vol.Unit = *input.Unit
-	}
-	if input.PlannedVolume != nil {
-		v, _ := strconv.ParseFloat(*input.PlannedVolume, 64)
-		vol.PlannedVolume = v
 	}
 	if input.AhspID != nil {
 		if *input.AhspID == "" {
@@ -371,7 +347,7 @@ func (s *Service) Update(params UpdateParams) (*VolumeRowDTO, error) {
 		}
 	}
 
-	vol.Quantity, vol.TotalQuantity = calcQuantities(vol.Formula, vol.Unit, vol.Length, vol.Width, vol.Height, vol.PlannedVolume, vol.UnitWeight, customQty)
+	vol.Quantity, vol.TotalQuantity = calcQuantities(vol.Formula, vol.Unit, vol.Length, vol.Width, vol.Height, vol.UnitWeight, customQty)
 
 	if err := s.repo.Update(s.db, vol); err != nil {
 		return nil, err

@@ -2896,7 +2896,6 @@
             "type": "object",
             "required": [
                 "description",
-                "planned_volume",
                 "unit",
                 "unit_weight",
                 "work_item"
@@ -2921,9 +2920,6 @@
                     "type": "string"
                 },
                 "length": {
-                    "type": "string"
-                },
-                "planned_volume": {
                     "type": "string"
                 },
                 "quantity": {
@@ -3821,9 +3817,6 @@
                 "length": {
                     "type": "string"
                 },
-                "planned_volume": {
-                    "type": "string"
-                },
                 "quantity": {
                     "type": "string"
                 },
@@ -3862,7 +3855,6 @@
                 "height",
                 "id",
                 "length",
-                "planned_volume",
                 "quantity",
                 "total_quantity",
                 "unit",
@@ -3890,9 +3882,6 @@
                     "type": "string"
                 },
                 "length": {
-                    "type": "string"
-                },
-                "planned_volume": {
                     "type": "string"
                 },
                 "quantity": {

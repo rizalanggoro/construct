@@ -312,7 +312,6 @@ func seedProject(db *gorm.DB, ahspMap map[string]model.Ahsp) error {
 				AhspID:        ahspID,
 				WorkItem:      seed.WorkItem,
 				Unit:          seed.Unit,
-				PlannedVolume: seed.PlannedVolume,
 				Date:          &date,
 				Formula:       v.Formula,
 				Length:        v.Length,
@@ -342,9 +341,9 @@ func seedProject(db *gorm.DB, ahspMap map[string]model.Ahsp) error {
 			VolumeID:  firstVolumeID,
 			WorkItem:  seed.WorkItem,
 			Unit:      seed.Unit,
-			Volume:    seed.PlannedVolume,
+			Volume:    seed.Volume,
 			UnitPrice: unitPrice,
-			TotalCost: int64(math.Round(seed.PlannedVolume * float64(unitPrice))),
+			TotalCost: int64(math.Round(seed.Volume * float64(unitPrice))),
 		}
 		if err := db.Create(&rab).Error; err != nil {
 			return err

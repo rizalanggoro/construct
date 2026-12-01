@@ -135,14 +135,13 @@ func openTestDB(t *testing.T) *gorm.DB {
 	return tx
 }
 
-func createTestVolume(t *testing.T, db *gorm.DB, projectID uint, workItem, unit, group string, plannedVolume float64, description string) domain.Volume {
+func createTestVolume(t *testing.T, db *gorm.DB, projectID uint, workItem, unit, group string, description string) domain.Volume {
 	t.Helper()
 	vol := domain.Volume{
 		ProjectID:     projectID,
 		Group:         group,
 		WorkItem:      workItem,
 		Unit:          unit,
-		PlannedVolume: plannedVolume,
 		Quantity:      1,
 		UnitWeight:    1,
 		TotalQuantity: 1,
@@ -187,7 +186,7 @@ func TestVolumeRepository_Create_NewVolume_PersistsWithID(t *testing.T) {
 func TestVolumeRepository_Find_ByID_ReturnsExpectedVolume(t *testing.T) {
 	// Arrange
 	db := openTestDB(t)
-	created := createTestVolume(t, db, 102, "Galian", "m3", "Pekerjaan Tanah", 10, "Section 1")
+	created := createTestVolume(t, db, 102, "Galian", "m3", "Pekerjaan Tanah", "Section 1")
 
 	// Act
 	found, err := NewRepository().Find(db, FindOptions{ID: &created.ID})
@@ -201,7 +200,7 @@ func TestVolumeRepository_Find_ByID_ReturnsExpectedVolume(t *testing.T) {
 func TestVolumeRepository_Find_WrongProject_ReturnsRecordNotFound(t *testing.T) {
 	// Arrange
 	db := openTestDB(t)
-	created := createTestVolume(t, db, 103, "Galian", "m3", "Pekerjaan Tanah", 10, "Section 1")
+	created := createTestVolume(t, db, 103, "Galian", "m3", "Pekerjaan Tanah", "Section 1")
 	otherProject := uint(999)
 
 	// Act
@@ -217,7 +216,7 @@ func TestVolumeRepository_Update_ExistingVolume_PersistsChanges(t *testing.T) {
 	// Arrange
 	db := openTestDB(t)
 	repo := NewRepository()
-	created := createTestVolume(t, db, 104, "Galian", "m3", "Pekerjaan Tanah", 10, "Before")
+	created := createTestVolume(t, db, 104, "Galian", "m3", "Pekerjaan Tanah", "Before")
 	created.Description = "After"
 	created.Quantity = 5
 
@@ -235,7 +234,7 @@ func TestVolumeRepository_Delete_ExistingVolume_RemovesRecord(t *testing.T) {
 	// Arrange
 	db := openTestDB(t)
 	repo := NewRepository()
-	created := createTestVolume(t, db, 105, "Galian", "m3", "Pekerjaan Tanah", 10, "Section 1")
+	created := createTestVolume(t, db, 105, "Galian", "m3", "Pekerjaan Tanah", "Section 1")
 
 	// Act
 	deleted, err := repo.Delete(db, created.ID)
@@ -254,8 +253,8 @@ func TestVolumeRepository_List_ProjectScoped_ReturnsOnlyProjectVolumes(t *testin
 	// Arrange
 	db := openTestDB(t)
 	repo := NewRepository()
-	createTestVolume(t, db, 106, "Galian", "m3", "Pekerjaan Tanah", 10, "Project 106")
-	createTestVolume(t, db, 107, "Pengecoran", "m3", "Pekerjaan Beton", 20, "Project 107")
+	createTestVolume(t, db, 106, "Galian", "m3", "Pekerjaan Tanah", "Project 106")
+	createTestVolume(t, db, 107, "Pengecoran", "m3", "Pekerjaan Beton", "Project 107")
 
 	// Act
 	result, err := repo.List(db, ListOptions{ProjectID: 106})
@@ -270,8 +269,8 @@ func TestVolumeRepository_List_KeywordMatchesWorkItemOrDescription_ReturnsMatchi
 	// Arrange
 	db := openTestDB(t)
 	repo := NewRepository()
-	createTestVolume(t, db, 108, "Galian Tanah", "m3", "Pekerjaan Tanah", 10, "Section 1")
-	createTestVolume(t, db, 108, "Pengecoran", "m3", "Pekerjaan Beton", 20, "Galian dalam")
+	createTestVolume(t, db, 108, "Galian Tanah", "m3", "Pekerjaan Tanah", "Section 1")
+	createTestVolume(t, db, 108, "Pengecoran", "m3", "Pekerjaan Beton", "Galian dalam")
 
 	// Act
 	result, err := repo.List(db, ListOptions{ProjectID: 108, Keyword: "galian"})
@@ -286,7 +285,7 @@ func TestVolumeRepository_List_SoftDeletedVolume_ExcludesFromResult(t *testing.T
 	// Arrange
 	db := openTestDB(t)
 	repo := NewRepository()
-	created := createTestVolume(t, db, 109, "Galian", "m3", "Pekerjaan Tanah", 10, "Deleted")
+	created := createTestVolume(t, db, 109, "Galian", "m3", "Pekerjaan Tanah", "Deleted")
 	if err := db.Delete(&model.Volume{}, created.ID).Error; err != nil {
 		t.Fatalf("soft delete volume: %v", err)
 	}

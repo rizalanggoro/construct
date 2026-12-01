@@ -73,9 +73,7 @@ const volumeFormSchema = z.object({
     "linear_t",
     "weight_rebar",
     "unit_only",
-    "custom",
   ]),
-  plannedVolume: z.string(),
   date: z.string(),
   length: z.string(),
   width: z.string(),
@@ -91,7 +89,6 @@ const defaults = (): VolumeFormValues => ({
   workItem: "",
   unit: "",
   formula: "box",
-  plannedVolume: "0",
   date: new Date().toISOString().slice(0, 10),
   length: "",
   width: "",
@@ -169,7 +166,6 @@ function fromRowValues(row: VolumeRowDto): VolumeFormValues {
     formula: FORMULA_CONFIGS[row.formula as FormulaType]
       ? (row.formula as FormulaType)
       : "box",
-    plannedVolume: row.planned_volume ?? "0",
     date: row.date ?? "",
     length: row.length ?? "",
     width: row.width ?? "",
@@ -228,7 +224,6 @@ export function VolumeForm({ id, projectId, keyword }: VolumeFormProps) {
   const width = watch("width");
   const height = watch("height");
   const unitWeight = watch("unitWeight");
-  const plannedVolume = watch("plannedVolume");
 
   useEffect(() => {
     if (row) reset(fromRowValues(row));
@@ -283,9 +278,8 @@ export function VolumeForm({ id, projectId, keyword }: VolumeFormProps) {
   const currentFormulaConfig = FORMULA_CONFIGS[formula] || FORMULA_CONFIGS.box;
 
   const preview = useMemo(
-    () =>
-      computeVolume(formula, length, width, height, unitWeight, plannedVolume),
-    [formula, length, width, height, unitWeight, plannedVolume],
+    () => computeVolume(formula, length, width, height, unitWeight),
+    [formula, length, width, height, unitWeight],
   );
 
   const goBack = () =>
@@ -318,7 +312,6 @@ export function VolumeForm({ id, projectId, keyword }: VolumeFormProps) {
       group: values.group || undefined,
       work_item: values.workItem.trim(),
       unit: values.unit.trim(),
-      planned_volume: values.plannedVolume || "0",
       date: values.date || undefined,
       length: currentFormulaConfig.fields.length
         ? values.length || undefined
@@ -478,18 +471,6 @@ export function VolumeForm({ id, projectId, keyword }: VolumeFormProps) {
                   {errors.unit && (
                     <FieldError>{errors.unit.message}</FieldError>
                   )}
-                </Field>
-
-                <Field>
-                  <FieldLabel htmlFor="volume-planned">
-                    Target Volume (Volume Rencana)
-                  </FieldLabel>
-                  <Input
-                    id="volume-planned"
-                    type="number"
-                    step="0.0001"
-                    {...register("plannedVolume")}
-                  />
                 </Field>
 
                 <Field>

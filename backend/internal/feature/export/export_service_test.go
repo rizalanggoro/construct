@@ -77,7 +77,6 @@ func TestExportService(t *testing.T) {
 						ID:            1,
 						WorkItem:      "Galian",
 						Unit:          "m3",
-						PlannedVolume: 24,
 						Date:          &now,
 						Length:        &l,
 						Width:         &w,

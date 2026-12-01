@@ -62,7 +62,7 @@ func (m *mockVolumeRepo) Delete(_ *gorm.DB, id uint) (bool, error) {
 func TestCalcQuantities_FormulasAndDimensions_ReturnsExpectedQuantities(t *testing.T) {
 	t.Run("BoxDimensions_ReturnsVolumeTimesUnitWeight", func(t *testing.T) {
 		l, w, h := 10.0, 2.0, 3.0
-		qty, total := calcQuantities("box", "m3", &l, &w, &h, 0, 2.5, nil)
+		qty, total := calcQuantities("box", "m3", &l, &w, &h, 2.5, nil)
 		if qty != 60.0 || total != 150.0 {
 			t.Fatalf("expected 60/150, got %f/%f", qty, total)
 		}
@@ -70,7 +70,7 @@ func TestCalcQuantities_FormulasAndDimensions_ReturnsExpectedQuantities(t *testi
 
 	t.Run("CylinderFormula_ReturnsCylinderVolume", func(t *testing.T) {
 		d, h := 0.4, 6.0
-		qty, total := calcQuantities("cylinder", "m3", &d, nil, &h, 0, 10, nil)
+		qty, total := calcQuantities("cylinder", "m3", &d, nil, &h, 10, nil)
 		expectedQty := 0.25 * math.Pi * d * d * h
 		if math.Abs(qty-expectedQty) > 0.001 || math.Abs(total-(expectedQty*10)) > 0.001 {
 			t.Fatalf("expected %f/%f, got %f/%f", expectedQty, expectedQty*10, qty, total)
@@ -79,7 +79,7 @@ func TestCalcQuantities_FormulasAndDimensions_ReturnsExpectedQuantities(t *testi
 
 	t.Run("AreaFormula_ReturnsLengthTimesWidth", func(t *testing.T) {
 		l, w := 12.0, 5.0
-		qty, total := calcQuantities("area_pl", "m2", &l, &w, nil, 0, 1, nil)
+		qty, total := calcQuantities("area_pl", "m2", &l, &w, nil, 1, nil)
 		if qty != 60.0 || total != 60.0 {
 			t.Fatalf("expected 60/60, got %f/%f", qty, total)
 		}
@@ -87,7 +87,7 @@ func TestCalcQuantities_FormulasAndDimensions_ReturnsExpectedQuantities(t *testi
 
 	t.Run("WeightFormula_ReturnsLengthTimesUnitWeight", func(t *testing.T) {
 		l, bj := 12.0, 1.042
-		qty, total := calcQuantities("weight_rebar", "kg", &l, &bj, nil, 0, 20, nil)
+		qty, total := calcQuantities("weight_rebar", "kg", &l, &bj, nil, 20, nil)
 		expectedQty := l * bj
 		if math.Abs(qty-expectedQty) > 0.0001 || math.Abs(total-(expectedQty*20)) > 0.0001 {
 			t.Fatalf("expected %f/%f, got %f/%f", expectedQty, expectedQty*20, qty, total)
@@ -95,16 +95,16 @@ func TestCalcQuantities_FormulasAndDimensions_ReturnsExpectedQuantities(t *testi
 	})
 
 	t.Run("UnitOnlyFormula_ReturnsOne", func(t *testing.T) {
-		qty, total := calcQuantities("unit_only", "lot", nil, nil, nil, 0, 1, nil)
+		qty, total := calcQuantities("unit_only", "lot", nil, nil, nil, 1, nil)
 		if qty != 1.0 || total != 1.0 {
 			t.Fatalf("expected 1/1, got %f/%f", qty, total)
 		}
 	})
 
-	t.Run("NoDimensions_FallsBackToPlannedVolume", func(t *testing.T) {
-		qty, total := calcQuantities("", "", nil, nil, nil, 45.0, 0, nil)
-		if qty != 45.0 || total != 45.0 {
-			t.Fatalf("expected 45/45, got %f/%f", qty, total)
+	t.Run("NoDimensions_WithoutCustomQty_ReturnsZero", func(t *testing.T) {
+		qty, total := calcQuantities("", "", nil, nil, nil, 1, nil)
+		if qty != 0 || total != 0 {
+			t.Fatalf("expected 0/0, got %f/%f", qty, total)
 		}
 	})
 }
@@ -121,7 +121,6 @@ func TestVolumeService_List_DenormalizedFields_ReturnsRows(t *testing.T) {
 					Group:         "B",
 					WorkItem:      "Galian",
 					Unit:          "m3",
-					PlannedVolume: 10,
 					Date:          &now,
 					Length:        &l,
 					Width:         &w,
@@ -155,21 +154,20 @@ func TestVolumeService_Create_Dimensions_ReturnsCalculatedRow(t *testing.T) {
 	created, err := NewService(nil, &mockVolumeRepo{}).Create(CreateParams{
 		ProjectID: 1,
 		Body: CreateVolumeInput{
-			Group:         "B",
-			WorkItem:      "Galian",
-			Unit:          "m3",
-			PlannedVolume: "25",
-			Length:        strPtr("5"),
-			Width:         strPtr("2"),
-			Height:        strPtr("1"),
-			UnitWeight:    "1",
+			Group:      "B",
+			WorkItem:   "Galian",
+			Unit:       "m3",
+			Length:     strPtr("5"),
+			Width:      strPtr("2"),
+			Height:     strPtr("1"),
+			UnitWeight: "1",
 		},
 	})
 	if err != nil || created.WorkItem != "Galian" || created.Quantity != "10.0000" {
 		t.Fatalf("unexpected create: %v, created: %+v", err, created)
 	}
-	if created.Group != "B" || created.PlannedVolume != "25.0000" {
-		t.Fatalf("expected denormalized fields on row, got %+v", created)
+	if created.Group != "B" {
+		t.Fatalf("expected group on row, got %+v", created)
 	}
 }
 
@@ -186,7 +184,7 @@ func TestVolumeService_Update_ValidInput_ReturnsUpdatedRow(t *testing.T) {
 			if id == 1 {
 				return &domain.Volume{
 					ID: 1, ProjectID: 1, Group: "B", WorkItem: "Galian", Unit: "m3",
-					PlannedVolume: 10, Quantity: 10, UnitWeight: 1, TotalQuantity: 10,
+					Quantity: 10, UnitWeight: 1, TotalQuantity: 10,
 				}, nil
 			}
 			return nil, gorm.ErrRecordNotFound
@@ -239,7 +237,7 @@ func TestVolumeHandler_Create_ValidBody_ReturnsCreated(t *testing.T) {
 	app := fiber.New()
 	app.Post("/projects/:id/volumes", NewHandler(NewService(nil, &mockVolumeRepo{})).create)
 
-	body := `{"work_item":"Pasang Bata","unit":"m2","planned_volume":"50"}`
+	body := `{"work_item":"Pasang Bata","unit":"m2"}`
 	req := httptest.NewRequest(http.MethodPost, "/projects/1/volumes", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := app.Test(req)

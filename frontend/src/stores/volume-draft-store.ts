@@ -7,7 +7,6 @@ export interface VolumeDraftValues {
   workItem: string;
   unit: string;
   formula: FormulaType;
-  plannedVolume: string;
   date: string;
   length: string;
   width: string;
@@ -36,7 +35,7 @@ export const useVolumeDraftStore = create<VolumeDraftState>()(
     }),
     {
       name: "musashi-volume-draft",
-      version: 1,
+      version: 2,
       partialize: (state) => ({ draft: state.draft }),
       migrate: () => ({
         draft: null,
