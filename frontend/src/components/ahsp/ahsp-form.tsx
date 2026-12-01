@@ -50,16 +50,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   HardHat,
-  Link as LinkIcon,
   Package,
   Plus,
   Save,
-  Trash2,
   Wrench,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
+import { DeleteAhspItemDialog } from "./delete-ahsp-item-dialog";
 import { UnitPricePickerDialog } from "./unit-price-picker-dialog";
 
 type LocalItem = CreateAhspItemInput & { id: string };
@@ -662,39 +661,26 @@ function ComponentRow({
   return (
     <TableRow>
       <TableCell className="w-12 pl-(--card-spacing)">{no}</TableCell>
-      <TableCell>
-        <div className="flex items-center gap-2">
-          <span>
-            <LinkIcon className="size-3.5 text-primary shrink-0" />
-          </span>
-          <span className="font-medium text-foreground">
-            {item.description}
-          </span>
-        </div>
+      <TableCell className="font-medium text-foreground">
+        {item.description}
       </TableCell>
       <TableCell>{item.code || "-"}</TableCell>
       <TableCell>{item.unit}</TableCell>
-      <TableCell>
+      <TableCell className="text-right">
         <Input
           type="number"
           step="any"
+          className="text-right"
           value={item.coefficient}
           onChange={(e) => onUpdateCoefficient(item.id, e.target.value)}
           placeholder="0.0000"
           required
         />
       </TableCell>
-      <TableCell>{formatRupiah(item.unit_price)}</TableCell>
-      <TableCell>{formatRupiah(cost)}</TableCell>
+      <TableCell className="text-right">{formatRupiah(item.unit_price)}</TableCell>
+      <TableCell className="text-right">{formatRupiah(cost)}</TableCell>
       <TableCell className="w-14 pr-(--card-spacing)">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => onRemove(item.id)}
-          title="Hapus baris"
-        >
-          <Trash2 />
-        </Button>
+        <DeleteAhspItemDialog onConfirm={() => onRemove(item.id)} />
       </TableCell>
     </TableRow>
   );
@@ -747,9 +733,9 @@ function CategoryCard({
                 <TableHead>Uraian Item</TableHead>
                 <TableHead>Kode</TableHead>
                 <TableHead>Satuan</TableHead>
-                <TableHead>Koefisien</TableHead>
-                <TableHead>Harga Satuan (Rp)</TableHead>
-                <TableHead>Jumlah Biaya (Rp)</TableHead>
+                <TableHead className="text-right">Koefisien</TableHead>
+                <TableHead className="text-right">Harga Satuan (Rp)</TableHead>
+                <TableHead className="text-right">Jumlah Biaya (Rp)</TableHead>
                 <TableHead className="w-14 pr-(--card-spacing)"></TableHead>
               </TableRow>
             </TableHeader>
