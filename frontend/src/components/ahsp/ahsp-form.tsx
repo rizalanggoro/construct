@@ -371,7 +371,7 @@ function AhspFormContent({
           </TabsList>
 
           <TabsContent value="informasi">
-            <div className="w-full max-w-2xl">
+            <div className="w-full max-w-xl">
               {/* Section 1: Header AHSP Info */}
               <Card>
                 <CardHeader>
@@ -512,7 +512,7 @@ function AhspFormContent({
           </TabsContent>
 
           <TabsContent value="lainnya">
-            <div className="w-full max-w-2xl">
+            <div className="w-full max-w-xl">
               {/* Section 3: Summary & Overhead */}
               <div className="flex flex-col gap-6">
                 <Card>
