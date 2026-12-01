@@ -5,7 +5,6 @@ import {
   DeleteProjectDialog,
   PROGRESS_STAGES,
   ProjectDetailDialog,
-  UpsertProjectDialog,
 } from "@/components/projects";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -88,8 +87,6 @@ function ProjectsPage() {
   );
 
   const [keywordInput, setKeywordInput] = useState(keyword ?? "");
-  const [isUpsertOpen, setIsUpsertOpen] = useState(false);
-  const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [deletingProject, setDeletingProject] = useState<Project | null>(null);
 
@@ -123,8 +120,7 @@ function ProjectsPage() {
       openLoginModal();
       return;
     }
-    setEditingProject(null);
-    setIsUpsertOpen(true);
+    navigate({ to: "/projects/new" });
   };
 
   const handleOpenEdit = (p: Project) => {
@@ -132,8 +128,7 @@ function ProjectsPage() {
       openLoginModal();
       return;
     }
-    setEditingProject(p);
-    setIsUpsertOpen(true);
+    navigate({ to: "/projects/$id/edit", params: { id: String(p.id) } });
   };
 
   const projects = data?.data ?? [];
@@ -417,15 +412,6 @@ function ProjectsPage() {
           </PaginationItem>
         </PaginationContent>
       </Pagination>
-
-      <UpsertProjectDialog
-        open={isUpsertOpen}
-        onOpenChange={(open) => {
-          setIsUpsertOpen(open);
-          if (!open) setEditingProject(null);
-        }}
-        project={editingProject}
-      />
 
       <DeleteProjectDialog
         project={deletingProject}
