@@ -44,7 +44,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { formatRupiah } from "@/lib/utils";
-import { useAuth } from "@/stores";
+import { useAhspDraftStore, useAuth } from "@/stores";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -57,7 +57,7 @@ import {
   Trash2,
   Wrench,
 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { UnitPricePickerDialog } from "./unit-price-picker-dialog";
@@ -132,6 +132,8 @@ function AhspFormContent({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, openLoginModal } = useAuth();
+  const savedDraft = !isEdit ? useAhspDraftStore.getState().draft : null;
+  const skipDraftSave = useRef(false);
 
   const [pickerCategory, setPickerCategory] = useState<Category | null>(null);
   const [localTab, setLocalTab] = useState<AhspTab>("informasi");
@@ -144,11 +146,14 @@ function AhspFormContent({
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      code: initialData?.code || "",
-      work_item: initialData?.work_item || "",
-      unit: initialData?.unit || "",
-      overhead_profit_pct: initialData?.overhead_profit_pct || "10.00",
-      note: initialData?.note || "",
+      code: initialData?.code || savedDraft?.values.code || "",
+      work_item: initialData?.work_item || savedDraft?.values.work_item || "",
+      unit: initialData?.unit || savedDraft?.values.unit || "",
+      overhead_profit_pct:
+        initialData?.overhead_profit_pct ||
+        savedDraft?.values.overhead_profit_pct ||
+        "10.00",
+      note: initialData?.note || savedDraft?.values.note || "",
     },
   });
   const {
@@ -176,7 +181,7 @@ function AhspFormContent({
         unit_price_id: it.unit_price_id || undefined,
       }));
     }
-    return [];
+    return savedDraft?.items ?? [];
   });
 
   const createMut = useMutation(createAhspMutation());
@@ -187,6 +192,29 @@ function AhspFormContent({
   const { data: categories = [] } = useQuery({
     ...listUnitPriceCategoriesOptions(),
   });
+
+  useEffect(() => {
+    if (isEdit) return;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = (values: FormValues, nextItems: LocalItem[]) => {
+      if (skipDraftSave.current) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        useAhspDraftStore.getState().saveDraft({ values, items: nextItems });
+      }, 300);
+    };
+
+    const subscription = form.watch((values) =>
+      schedule(values as FormValues, items),
+    );
+    schedule(form.getValues(), items);
+
+    return () => {
+      subscription.unsubscribe();
+      if (timer) clearTimeout(timer);
+    };
+  }, [form, isEdit, items]);
 
   const handleOpenPicker = (category: Category) => {
     setPickerCategory(category);
@@ -246,6 +274,8 @@ function AhspFormContent({
       return;
     }
 
+    skipDraftSave.current = true;
+
     try {
       const payload = {
         code: values.code.trim(),
@@ -276,9 +306,15 @@ function AhspFormContent({
         });
       }
 
+      if (!isEdit) useAhspDraftStore.getState().clearDraft();
       await queryClient.invalidateQueries();
       navigate({ to: "/ahsp" });
     } catch (err: any) {
+      skipDraftSave.current = false;
+      useAhspDraftStore.getState().saveDraft({
+        values,
+        items,
+      });
       setError("root", {
         message:
           err?.message ||
@@ -565,7 +601,13 @@ function AhspFormContent({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate({ to: "/ahsp" })}
+                  onClick={() => {
+                    if (!isEdit) {
+                      skipDraftSave.current = true;
+                      useAhspDraftStore.getState().clearDraft();
+                    }
+                    navigate({ to: "/ahsp" });
+                  }}
                   disabled={isPending}
                 >
                   Batal
