@@ -19,18 +19,11 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { formatRupiah } from '@/lib/utils'
 import { Search } from 'lucide-react'
 
-type Category = 'LABOR' | 'MATERIALS' | 'EQUIPMENT'
-
-const categoryMeta: Record<Category, { title: string; label: string }> = {
-  LABOR: { title: 'Pilih Tenaga Kerja', label: 'Tenaga Kerja' },
-  MATERIALS: { title: 'Pilih Bahan', label: 'Bahan Material' },
-  EQUIPMENT: { title: 'Pilih Peralatan', label: 'Peralatan' },
-}
-
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  category: Category
+  category: string
+  label: string
   existingUnitPriceIds?: string[]
   onSelectItems: (items: UnitPriceDto[]) => void
 }
@@ -39,6 +32,7 @@ export function UnitPricePickerDialog({
   open,
   onOpenChange,
   category,
+  label,
   existingUnitPriceIds = [],
   onSelectItems,
 }: Props) {
@@ -52,11 +46,6 @@ export function UnitPricePickerDialog({
     enabled: open,
   })
   const allUnitPrices = data?.data ?? []
-
-  const meta = categoryMeta[category] || {
-    title: 'Pilih Harga Satuan',
-    label: 'Item',
-  }
 
   const availablePrices = useMemo(
     () => allUnitPrices.filter((p) => !existingUnitPriceIds.includes(p.id)),
@@ -102,7 +91,7 @@ export function UnitPricePickerDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{meta.title}</DialogTitle>
+          <DialogTitle>Pilih {label}</DialogTitle>
           <DialogDescription>
             Pilih item dari Master Harga Satuan (HSD) untuk dimasukkan ke rincian AHSP.
           </DialogDescription>
@@ -113,7 +102,7 @@ export function UnitPricePickerDialog({
             <Search data-icon="inline-start" />
           </InputGroupAddon>
           <InputGroupInput
-            placeholder={`Cari kode atau nama ${meta.label.toLowerCase()}...`}
+            placeholder={`Cari kode atau nama ${label.toLowerCase()}...`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -152,8 +141,8 @@ export function UnitPricePickerDialog({
                         <EmptyTitle>Tidak ada item</EmptyTitle>
                         <EmptyDescription>
                           {search
-                            ? `Tidak ada ${meta.label.toLowerCase()} yang cocok dengan "${search}".`
-                            : `Belum ada data master ${meta.label.toLowerCase()}.`}
+                            ? `Tidak ada ${label.toLowerCase()} yang cocok dengan "${search}".`
+                            : `Belum ada data master ${label.toLowerCase()}.`}
                         </EmptyDescription>
                       </EmptyHeader>
                     </Empty>

@@ -67,12 +67,14 @@ func calculateAndBuild(input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, 
 	var totalLabor int64
 	var totalMaterial int64
 	var totalEquipment int64
+	var totalCost int64
 
 	items := make([]domain.AhspItem, len(input.Items))
 	for i, inItem := range input.Items {
 		coef, _ := strconv.ParseFloat(inItem.Coefficient, 64)
 		price, _ := strconv.ParseInt(inItem.UnitPrice, 10, 64)
 		cost := roundHalfUp(coef * float64(price))
+		totalCost += cost
 
 		cat := domain.UnitPriceCategory(inItem.Category)
 		switch cat {
@@ -104,7 +106,7 @@ func calculateAndBuild(input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, 
 		}
 	}
 
-	totalCostD := totalLabor + totalMaterial + totalEquipment
+	totalCostD := totalCost
 	overheadCostE := roundHalfUp((overheadPct / 100.0) * float64(totalCostD))
 	unitPriceOfWorkF := totalCostD + overheadCostE
 

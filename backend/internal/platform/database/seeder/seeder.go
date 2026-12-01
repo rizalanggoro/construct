@@ -200,7 +200,7 @@ func seedAhsps(db *gorm.DB, upMap map[string]model.UnitPrice) (map[string]model.
 			return nil, err
 		}
 
-		var totalLabor, totalMaterial, totalEquipment int64
+		var totalLabor, totalMaterial, totalEquipment, totalCost int64
 		items := make([]model.AhspItem, 0, len(seed.Items))
 		for i, it := range seed.Items {
 			up, ok := upMap[it.Code]
@@ -216,6 +216,7 @@ func seedAhsps(db *gorm.DB, upMap map[string]model.UnitPrice) (map[string]model.
 				upID = &up.ID
 			}
 			cost := int64(math.Round(it.Coefficient * float64(unitPrice)))
+			totalCost += cost
 			switch it.Category {
 			case domain.CategoryLabor:
 				totalLabor += cost
@@ -237,7 +238,6 @@ func seedAhsps(db *gorm.DB, upMap map[string]model.UnitPrice) (map[string]model.
 			})
 		}
 
-		totalCost := totalLabor + totalMaterial + totalEquipment
 		overhead := int64(math.Round(seed.OverheadProfitPct / 100.0 * float64(totalCost)))
 		ahsp := model.Ahsp{
 			Code:              seed.Code,

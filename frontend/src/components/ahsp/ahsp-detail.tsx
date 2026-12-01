@@ -1,3 +1,4 @@
+import { listUnitPriceCategoriesOptions } from '@/api/@tanstack/react-query.gen'
 import type { AhspDetailDto, AhspItemDto } from '@/api/types.gen'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -10,6 +11,7 @@ import {
 } from '@/components/ui/table'
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { formatDecimal, formatRupiah } from '@/lib/utils'
+import { useQuery } from '@tanstack/react-query'
 
 type Group = {
   key: AhspItemDto['category']
@@ -64,11 +66,24 @@ function ComponentTable({ group, items }: { group: Group; items: AhspItemDto[] }
 }
 
 export function AhspDetail({ ahsp }: { ahsp: AhspDetailDto }) {
-  const groups: Group[] = [
-    { key: 'LABOR', label: 'Tenaga Kerja', total: ahsp.total_labor },
-    { key: 'MATERIALS', label: 'Bahan', total: ahsp.total_material },
-    { key: 'EQUIPMENT', label: 'Peralatan', total: ahsp.total_equipment },
+  const { data: categories = [] } = useQuery({
+    ...listUnitPriceCategoriesOptions(),
+  })
+
+  const categoryCodes = [
+    ...categories.map((category) => category.code),
+    ...ahsp.items.map((item) => item.category),
   ]
+  const groups: Group[] = Array.from(new Set(categoryCodes)).map((code) => {
+    const items = ahsp.items.filter((item) => item.category === code)
+    const total = items.reduce((sum, item) => sum + Number(item.cost || 0), 0)
+    return {
+      key: code,
+      label:
+        categories.find((category) => category.code === code)?.name ?? code,
+      total: formatRupiah(String(total)),
+    }
+  })
 
   return (
     <div className="flex flex-col gap-6">
