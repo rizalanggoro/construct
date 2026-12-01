@@ -23,11 +23,13 @@ import { Route as VolumeIndexRouteImport } from './routes/volume/index'
 import { Route as AhspIdIndexRouteImport } from './routes/ahsp/$id/index'
 import { Route as AhspNewIndexRouteImport } from './routes/ahsp/new/index'
 import { Route as ProjectsNewIndexRouteImport } from './routes/projects/new/index'
+import { Route as RabNewIndexRouteImport } from './routes/rab/new/index'
 import { Route as UnitPricesCategoriesIndexRouteImport } from './routes/unit-prices/categories/index'
 import { Route as UnitPricesNewIndexRouteImport } from './routes/unit-prices/new/index'
 import { Route as VolumeNewIndexRouteImport } from './routes/volume/new/index'
 import { Route as AhspIdEditIndexRouteImport } from './routes/ahsp/$id/edit/index'
 import { Route as ProjectsIdEditIndexRouteImport } from './routes/projects/$id/edit/index'
+import { Route as RabIdEditIndexRouteImport } from './routes/rab/$id/edit/index'
 import { Route as UnitPricesIdEditIndexRouteImport } from './routes/unit-prices/$id/edit/index'
 import { Route as VolumeIdEditIndexRouteImport } from './routes/volume/$id/edit/index'
 
@@ -101,6 +103,11 @@ const ProjectsNewIndexRoute = ProjectsNewIndexRouteImport.update({
   path: '/projects/new/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RabNewIndexRoute = RabNewIndexRouteImport.update({
+  id: '/rab/new/',
+  path: '/rab/new/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UnitPricesCategoriesIndexRoute =
   UnitPricesCategoriesIndexRouteImport.update({
     id: '/unit-prices/categories/',
@@ -125,6 +132,11 @@ const AhspIdEditIndexRoute = AhspIdEditIndexRouteImport.update({
 const ProjectsIdEditIndexRoute = ProjectsIdEditIndexRouteImport.update({
   id: '/projects/$id/edit/',
   path: '/projects/$id/edit/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RabIdEditIndexRoute = RabIdEditIndexRouteImport.update({
+  id: '/rab/$id/edit/',
+  path: '/rab/$id/edit/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UnitPricesIdEditIndexRoute = UnitPricesIdEditIndexRouteImport.update({
@@ -153,11 +165,13 @@ export interface FileRoutesByFullPath {
   '/ahsp/$id/': typeof AhspIdIndexRoute
   '/ahsp/new/': typeof AhspNewIndexRoute
   '/projects/new/': typeof ProjectsNewIndexRoute
+  '/rab/new/': typeof RabNewIndexRoute
   '/unit-prices/categories/': typeof UnitPricesCategoriesIndexRoute
   '/unit-prices/new/': typeof UnitPricesNewIndexRoute
   '/volume/new/': typeof VolumeNewIndexRoute
   '/ahsp/$id/edit/': typeof AhspIdEditIndexRoute
   '/projects/$id/edit/': typeof ProjectsIdEditIndexRoute
+  '/rab/$id/edit/': typeof RabIdEditIndexRoute
   '/unit-prices/$id/edit/': typeof UnitPricesIdEditIndexRoute
   '/volume/$id/edit/': typeof VolumeIdEditIndexRoute
 }
@@ -176,11 +190,13 @@ export interface FileRoutesByTo {
   '/ahsp/$id': typeof AhspIdIndexRoute
   '/ahsp/new': typeof AhspNewIndexRoute
   '/projects/new': typeof ProjectsNewIndexRoute
+  '/rab/new': typeof RabNewIndexRoute
   '/unit-prices/categories': typeof UnitPricesCategoriesIndexRoute
   '/unit-prices/new': typeof UnitPricesNewIndexRoute
   '/volume/new': typeof VolumeNewIndexRoute
   '/ahsp/$id/edit': typeof AhspIdEditIndexRoute
   '/projects/$id/edit': typeof ProjectsIdEditIndexRoute
+  '/rab/$id/edit': typeof RabIdEditIndexRoute
   '/unit-prices/$id/edit': typeof UnitPricesIdEditIndexRoute
   '/volume/$id/edit': typeof VolumeIdEditIndexRoute
 }
@@ -200,11 +216,13 @@ export interface FileRoutesById {
   '/ahsp/$id/': typeof AhspIdIndexRoute
   '/ahsp/new/': typeof AhspNewIndexRoute
   '/projects/new/': typeof ProjectsNewIndexRoute
+  '/rab/new/': typeof RabNewIndexRoute
   '/unit-prices/categories/': typeof UnitPricesCategoriesIndexRoute
   '/unit-prices/new/': typeof UnitPricesNewIndexRoute
   '/volume/new/': typeof VolumeNewIndexRoute
   '/ahsp/$id/edit/': typeof AhspIdEditIndexRoute
   '/projects/$id/edit/': typeof ProjectsIdEditIndexRoute
+  '/rab/$id/edit/': typeof RabIdEditIndexRoute
   '/unit-prices/$id/edit/': typeof UnitPricesIdEditIndexRoute
   '/volume/$id/edit/': typeof VolumeIdEditIndexRoute
 }
@@ -225,11 +243,13 @@ export interface FileRouteTypes {
     | '/ahsp/$id/'
     | '/ahsp/new/'
     | '/projects/new/'
+    | '/rab/new/'
     | '/unit-prices/categories/'
     | '/unit-prices/new/'
     | '/volume/new/'
     | '/ahsp/$id/edit/'
     | '/projects/$id/edit/'
+    | '/rab/$id/edit/'
     | '/unit-prices/$id/edit/'
     | '/volume/$id/edit/'
   fileRoutesByTo: FileRoutesByTo
@@ -248,11 +268,13 @@ export interface FileRouteTypes {
     | '/ahsp/$id'
     | '/ahsp/new'
     | '/projects/new'
+    | '/rab/new'
     | '/unit-prices/categories'
     | '/unit-prices/new'
     | '/volume/new'
     | '/ahsp/$id/edit'
     | '/projects/$id/edit'
+    | '/rab/$id/edit'
     | '/unit-prices/$id/edit'
     | '/volume/$id/edit'
   id:
@@ -271,11 +293,13 @@ export interface FileRouteTypes {
     | '/ahsp/$id/'
     | '/ahsp/new/'
     | '/projects/new/'
+    | '/rab/new/'
     | '/unit-prices/categories/'
     | '/unit-prices/new/'
     | '/volume/new/'
     | '/ahsp/$id/edit/'
     | '/projects/$id/edit/'
+    | '/rab/$id/edit/'
     | '/unit-prices/$id/edit/'
     | '/volume/$id/edit/'
   fileRoutesById: FileRoutesById
@@ -295,11 +319,13 @@ export interface RootRouteChildren {
   AhspIdIndexRoute: typeof AhspIdIndexRoute
   AhspNewIndexRoute: typeof AhspNewIndexRoute
   ProjectsNewIndexRoute: typeof ProjectsNewIndexRoute
+  RabNewIndexRoute: typeof RabNewIndexRoute
   UnitPricesCategoriesIndexRoute: typeof UnitPricesCategoriesIndexRoute
   UnitPricesNewIndexRoute: typeof UnitPricesNewIndexRoute
   VolumeNewIndexRoute: typeof VolumeNewIndexRoute
   AhspIdEditIndexRoute: typeof AhspIdEditIndexRoute
   ProjectsIdEditIndexRoute: typeof ProjectsIdEditIndexRoute
+  RabIdEditIndexRoute: typeof RabIdEditIndexRoute
   UnitPricesIdEditIndexRoute: typeof UnitPricesIdEditIndexRoute
   VolumeIdEditIndexRoute: typeof VolumeIdEditIndexRoute
 }
@@ -404,6 +430,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsNewIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rab/new/': {
+      id: '/rab/new/'
+      path: '/rab/new'
+      fullPath: '/rab/new/'
+      preLoaderRoute: typeof RabNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/unit-prices/categories/': {
       id: '/unit-prices/categories/'
       path: '/unit-prices/categories'
@@ -439,6 +472,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsIdEditIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rab/$id/edit/': {
+      id: '/rab/$id/edit/'
+      path: '/rab/$id/edit'
+      fullPath: '/rab/$id/edit/'
+      preLoaderRoute: typeof RabIdEditIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/unit-prices/$id/edit/': {
       id: '/unit-prices/$id/edit/'
       path: '/unit-prices/$id/edit'
@@ -471,11 +511,13 @@ const rootRouteChildren: RootRouteChildren = {
   AhspIdIndexRoute: AhspIdIndexRoute,
   AhspNewIndexRoute: AhspNewIndexRoute,
   ProjectsNewIndexRoute: ProjectsNewIndexRoute,
+  RabNewIndexRoute: RabNewIndexRoute,
   UnitPricesCategoriesIndexRoute: UnitPricesCategoriesIndexRoute,
   UnitPricesNewIndexRoute: UnitPricesNewIndexRoute,
   VolumeNewIndexRoute: VolumeNewIndexRoute,
   AhspIdEditIndexRoute: AhspIdEditIndexRoute,
   ProjectsIdEditIndexRoute: ProjectsIdEditIndexRoute,
+  RabIdEditIndexRoute: RabIdEditIndexRoute,
   UnitPricesIdEditIndexRoute: UnitPricesIdEditIndexRoute,
   VolumeIdEditIndexRoute: VolumeIdEditIndexRoute,
 }

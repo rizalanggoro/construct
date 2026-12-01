@@ -6,7 +6,6 @@ import {
   updateRabItemMutation,
 } from "@/api/@tanstack/react-query.gen";
 import { DataTableColumnPicker } from "@/components/data-table";
-import { UpsertRabItemDialog } from "@/components/rab";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,7 +58,7 @@ import {
   Tags,
   Trash2,
 } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 
 export const Route = createFileRoute("/rab/")({
   component: RabPage,
@@ -77,9 +76,6 @@ function RabPage() {
   const { projectId, q } = Route.useSearch();
   const { isAdmin, user, openLoginModal } = useAuth();
   const activeProject = useActiveProject();
-
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<RabItemDto | null>(null);
 
   const { data: groups = [] } = useQuery({
     ...listGroupsOptions(),
@@ -107,8 +103,7 @@ function RabPage() {
       alert("Pilih proyek terlebih dahulu.");
       return;
     }
-    setEditingItem(null);
-    setIsAddOpen(true);
+    navigate({ to: "/rab/new", search: { projectId: activeProjectId, q } });
   };
 
   const handleOpenEdit = (item: RabItemDto) => {
@@ -116,8 +111,11 @@ function RabPage() {
       openLoginModal();
       return;
     }
-    setEditingItem(item);
-    setIsAddOpen(true);
+    navigate({
+      to: "/rab/$id/edit",
+      params: { id: item.id },
+      search: { projectId: activeProjectId, q },
+    });
   };
 
   const handleDelete = async (id: string) => {
@@ -179,8 +177,7 @@ function RabPage() {
     (column) =>
       !["no", "aksi", "total"].includes(column.key) && isVisible(column.key),
   );
-  const subtotalColSpan =
-    1 + dataColumns.length + (isVisible("total") ? 0 : 1);
+  const subtotalColSpan = 1 + dataColumns.length + (isVisible("total") ? 0 : 1);
 
   return (
     <div className="flex flex-col gap-6 min-w-0">
@@ -527,15 +524,6 @@ function RabPage() {
           </CardContent>
         </Card>
       )}
-
-      <UpsertRabItemDialog
-        open={isAddOpen}
-        onOpenChange={(v) => {
-          setIsAddOpen(v);
-          if (!v) setEditingItem(null);
-        }}
-        item={editingItem ?? undefined}
-      />
     </div>
   );
 }
