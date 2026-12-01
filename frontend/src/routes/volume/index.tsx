@@ -1,7 +1,6 @@
 import {
   listGroupsOptions,
   listVolumesOptions,
-  updateVolumeMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { VolumeRowDto } from "@/api/types.gen";
 import { DataTableColumnPicker } from "@/components/data-table";
@@ -13,12 +12,6 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuPortal,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -42,22 +35,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  DeleteVolumeDialog,
-  UpsertVolumeDialog,
-  VolumeDetailDialog,
-} from "@/components/volume";
+import { DeleteVolumeDialog, VolumeDetailDialog } from "@/components/volume";
 import { cn, formatDecimal } from "@/lib/utils";
 import { renderDimensions } from "@/lib/volume";
 import { useActiveProject, useAuth, useVisibleColumns } from "@/stores";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   EllipsisVertical,
   FileSpreadsheet,
+  Pencil,
   Plus,
   Search,
-  Tags,
   Trash2,
 } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
@@ -74,14 +63,12 @@ export const Route = createFileRoute("/volume/")({
 });
 
 function VolumePage() {
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { projectId, keyword } = Route.useSearch();
   const { isAdmin, user, openLoginModal } = useAuth();
   const storedProject = useActiveProject();
 
   const [keywordInput, setKeywordInput] = useState(keyword ?? "");
-  const [isUpsertOpen, setIsUpsertOpen] = useState(false);
   const [deletingRow, setDeletingRow] = useState<VolumeRowDto | null>(null);
   const [detailRow, setDetailRow] = useState<VolumeRowDto | null>(null);
 
@@ -118,8 +105,6 @@ function VolumePage() {
     return () => clearTimeout(timer);
   }, [keywordInput, keyword, navigate]);
 
-  const updateMut = useMutation(updateVolumeMutation());
-
   const handleOpenAdd = () => {
     if (!user) {
       openLoginModal();
@@ -129,16 +114,22 @@ function VolumePage() {
       alert("Pilih proyek terlebih dahulu.");
       return;
     }
-    setIsUpsertOpen(true);
+    navigate({
+      to: "/volume/new",
+      search: { projectId: activeProjectId, keyword },
+    });
   };
 
-  const handleUpdateGroup = async (id: string, nextGroup: string) => {
-    try {
-      await updateMut.mutateAsync({ path: { id }, body: { group: nextGroup } });
-      await queryClient.invalidateQueries();
-    } catch (err: any) {
-      alert(err?.message || "Gagal mengubah grup volume.");
+  const handleOpenEdit = (row: VolumeRowDto) => {
+    if (!user) {
+      openLoginModal();
+      return;
     }
+    navigate({
+      to: "/volume/$id/edit",
+      params: { id: row.id },
+      search: { projectId: activeProjectId, keyword },
+    });
   };
 
   const groupedRows = volumeRows.reduce<Record<string, typeof volumeRows>>(
@@ -186,8 +177,7 @@ function VolumePage() {
     (column) =>
       !["no", "aksi", "total"].includes(column.key) && isVisible(column.key),
   );
-  const subtotalColSpan =
-    1 + dataColumns.length + (isVisible("total") ? 0 : 1);
+  const subtotalColSpan = 1 + dataColumns.length + (isVisible("total") ? 0 : 1);
 
   return (
     <div className="flex flex-col gap-6 min-w-0">
@@ -297,7 +287,9 @@ function VolumePage() {
                       {isVisible("dimensions") && (
                         <TableHead>Dimensi Pengukuran</TableHead>
                       )}
-                      {isVisible("quantity") && <TableHead>Kuantitas</TableHead>}
+                      {isVisible("quantity") && (
+                        <TableHead>Kuantitas</TableHead>
+                      )}
                       {isVisible("unit_weight") && (
                         <TableHead>Satuan / Berat</TableHead>
                       )}
@@ -402,43 +394,12 @@ function VolumePage() {
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
                                       <DropdownMenuGroup>
-                                        <DropdownMenuSub>
-                                          <DropdownMenuSubTrigger>
-                                            <Tags />
-                                            <span className="whitespace-nowrap">
-                                              Ubah grup
-                                            </span>
-                                          </DropdownMenuSubTrigger>
-                                          <DropdownMenuPortal>
-                                            <DropdownMenuSubContent>
-                                              <DropdownMenuGroup>
-                                                <DropdownMenuRadioGroup
-                                                  value={r.group || undefined}
-                                                  onValueChange={(value) => {
-                                                    if (
-                                                      value &&
-                                                      value !== r.group
-                                                    ) {
-                                                      handleUpdateGroup(
-                                                        r.id,
-                                                        value,
-                                                      );
-                                                    }
-                                                  }}
-                                                >
-                                                  {groupItems.map((g) => (
-                                                    <DropdownMenuRadioItem
-                                                      key={g.value}
-                                                      value={g.value}
-                                                    >
-                                                      {g.label}
-                                                    </DropdownMenuRadioItem>
-                                                  ))}
-                                                </DropdownMenuRadioGroup>
-                                              </DropdownMenuGroup>
-                                            </DropdownMenuSubContent>
-                                          </DropdownMenuPortal>
-                                        </DropdownMenuSub>
+                                        <DropdownMenuItem
+                                          onClick={() => handleOpenEdit(r)}
+                                        >
+                                          <Pencil />
+                                          <span>Ubah</span>
+                                        </DropdownMenuItem>
                                         <DropdownMenuItem
                                           variant="destructive"
                                           onClick={() => setDeletingRow(r)}
@@ -527,11 +488,6 @@ function VolumePage() {
           if (!open) setDetailRow(null);
         }}
         groupLabel={detailRow ? groupLabel(detailRow.group || "-") : undefined}
-      />
-
-      <UpsertVolumeDialog
-        open={isUpsertOpen}
-        onOpenChange={setIsUpsertOpen}
       />
 
       <DeleteVolumeDialog
