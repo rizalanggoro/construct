@@ -1,19 +1,13 @@
 import {
   createUnitPriceMutation,
   listUnitPriceCategoriesOptions,
+  listUnitPricesOptions,
   updateUnitPriceMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { UnitPriceDto } from "@/api/types.gen";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
   FieldError,
@@ -29,17 +23,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import { formatRupiah } from "@/lib/utils";
+import { useUnitPriceDraftStore } from "@/stores";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { Save } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-
-export interface UpsertUnitPriceDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  item?: UnitPriceDto | null;
-  onSuccess?: () => void;
-}
 
 const unitPriceSchema = z.object({
   code: z.string().trim(),
@@ -55,74 +49,124 @@ const unitPriceSchema = z.object({
   note: z.string().trim(),
 });
 
-type UpsertUnitPriceFormValues = z.infer<typeof unitPriceSchema>;
+type FormValues = z.infer<typeof unitPriceSchema>;
 
-export function UpsertUnitPriceDialog({
-  open,
-  onOpenChange,
-  item,
-  onSuccess,
-}: UpsertUnitPriceDialogProps) {
+export interface UnitPriceFormProps {
+  id?: string;
+  keyword?: string;
+}
+
+function toFormValues(item?: UnitPriceDto | null): FormValues {
+  return {
+    code: item?.code ?? "",
+    category: item?.category ?? "",
+    work_item: item?.work_item ?? "",
+    unit: item?.unit ?? "",
+    unit_price: item?.unit_price ?? "",
+    note: item?.note ?? "",
+  };
+}
+
+export function UnitPriceForm({ id, keyword }: UnitPriceFormProps) {
+  const isEdit = Boolean(id);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const isEdit = Boolean(item);
+  const savedDraft = !isEdit ? useUnitPriceDraftStore.getState().draft : null;
+  const skipDraftSave = useRef(false);
+
+  const { data: itemsData, isLoading: isLoadingItem } = useQuery({
+    ...listUnitPricesOptions({
+      query: { q: keyword || undefined, page: 1, page_size: 25 },
+    }),
+    enabled: isEdit && Boolean(keyword),
+  });
+  const item = itemsData?.data.find((entry) => entry.id === id);
+
   const { data: categories = [] } = useQuery({
     ...listUnitPriceCategoriesOptions(),
-    enabled: open,
   });
-
   const categoryItems = categories.map((category) => ({
     value: category.code,
     label: category.name,
   }));
 
-  if (item && !categoryItems.some((category) => category.value === item.category)) {
+  if (
+    item &&
+    !categoryItems.some((category) => category.value === item.category)
+  ) {
     categoryItems.push({ value: item.category, label: item.category });
   }
 
-  const form = useForm<UpsertUnitPriceFormValues>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(unitPriceSchema),
-    defaultValues: {
-      code: item?.code ?? "",
-      category: item?.category ?? "",
-      work_item: item?.work_item ?? "",
-      unit: item?.unit ?? "",
-      unit_price: item?.unit_price ?? "",
-      note: item?.note ?? "",
-    },
+    defaultValues: savedDraft?.values ?? toFormValues(),
   });
 
   const {
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { errors, isSubmitting },
   } = form;
 
   const createMut = useMutation(createUnitPriceMutation());
   const updateMut = useMutation(updateUnitPriceMutation());
-  const isPending = isSubmitting || (isEdit ? updateMut.isPending : createMut.isPending);
+  const isPending =
+    isSubmitting || (isEdit ? updateMut.isPending : createMut.isPending);
 
-  const onSubmit = async (values: UpsertUnitPriceFormValues) => {
+  useEffect(() => {
+    if (item) reset(toFormValues(item));
+  }, [item, reset]);
+
+  useEffect(() => {
+    if (isEdit) return;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = (values: FormValues) => {
+      if (skipDraftSave.current) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        useUnitPriceDraftStore.getState().saveDraft({ values });
+      }, 300);
+    };
+
+    const subscription = form.watch((values) => schedule(values as FormValues));
+    schedule(form.getValues());
+
+    return () => {
+      subscription.unsubscribe();
+      if (timer) clearTimeout(timer);
+    };
+  }, [form, isEdit]);
+
+  const onSubmit = async (values: FormValues) => {
+    if (!isEdit) skipDraftSave.current = true;
+
+    const body = {
+      code: values.code,
+      category: values.category,
+      work_item: values.work_item,
+      unit: values.unit,
+      unit_price: values.unit_price.replace(/\D/g, "") || "0",
+      note: values.note,
+    };
+
     try {
-      const body = {
-        code: values.code,
-        category: values.category,
-        work_item: values.work_item,
-        unit: values.unit,
-        unit_price: values.unit_price.replace(/\D/g, "") || "0",
-        note: values.note,
-      };
-
-      if (item) {
-        await updateMut.mutateAsync({ path: { id: item.id }, body });
+      if (isEdit) {
+        await updateMut.mutateAsync({ path: { id: id! }, body });
       } else {
         await createMut.mutateAsync({ body });
       }
 
+      if (!isEdit) useUnitPriceDraftStore.getState().clearDraft();
       await queryClient.invalidateQueries();
-      onSuccess?.();
-      onOpenChange(false);
+      navigate({ to: "/unit-prices" });
     } catch (err: any) {
+      if (!isEdit) {
+        skipDraftSave.current = false;
+        useUnitPriceDraftStore.getState().saveDraft({ values });
+      }
       setError("root", {
         message:
           err?.message ||
@@ -133,40 +177,67 @@ export function UpsertUnitPriceDialog({
     }
   };
 
+  if (isEdit && isLoadingItem) {
+    return (
+      <div className="flex h-64 flex-col items-center justify-center gap-3">
+        <Spinner className="size-8" />
+        <p className="text-sm text-muted-foreground">
+          Memuat data harga satuan...
+        </p>
+      </div>
+    );
+  }
+
+  if (isEdit && !item) {
+    return (
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-4 pb-16">
+        <Alert variant="destructive">
+          <AlertDescription>
+            Data harga satuan tidak ditemukan.
+          </AlertDescription>
+        </Alert>
+        <Button
+          type="button"
+          variant="outline"
+          className="self-start"
+          onClick={() => navigate({ to: "/unit-prices" })}
+        >
+          Kembali
+        </Button>
+      </div>
+    );
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        {open && (
-          <>
-            <DialogHeader>
-              <DialogTitle>
-                {isEdit ? "Ubah Harga Satuan" : "Tambah Harga Satuan"}
-              </DialogTitle>
-              <DialogDescription>
-                {isEdit
-                  ? "Perbarui data harga satuan."
-                  : "Tambahkan harga satuan baru ke master database."}
-              </DialogDescription>
-            </DialogHeader>
+    <div className="mx-auto flex w-full flex-col gap-6 pb-16">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          {isEdit ? "Ubah Harga Satuan" : "Tambah Harga Satuan"}
+        </h1>
+        <p className="text-xs text-muted-foreground">
+          {isEdit
+            ? "Perbarui data harga satuan."
+            : "Tambahkan harga satuan baru ke master database."}
+        </p>
+      </div>
 
-            {errors.root?.message && (
-              <Alert variant="destructive">
-                <AlertDescription>{errors.root.message}</AlertDescription>
-              </Alert>
-            )}
+      {errors.root?.message && (
+        <Alert variant="destructive">
+          <AlertDescription>{errors.root.message}</AlertDescription>
+        </Alert>
+      )}
 
-            <form
-              id="unit-price-form"
-              onSubmit={handleSubmit(onSubmit)}
-              className="flex flex-col gap-4"
-            >
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
+        <div className="w-full max-w-xl">
+          <Card>
+            <CardContent>
               <FieldGroup>
                 <Controller
                   name="code"
                   control={control}
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="up-code">
+                      <FieldLabel htmlFor={field.name}>
                         Kode{" "}
                         <span className="text-xs font-normal text-muted-foreground">
                           (opsional)
@@ -174,7 +245,7 @@ export function UpsertUnitPriceDialog({
                       </FieldLabel>
                       <Input
                         {...field}
-                        id="up-code"
+                        id={field.name}
                         aria-invalid={fieldState.invalid}
                         placeholder={
                           isEdit
@@ -188,12 +259,13 @@ export function UpsertUnitPriceDialog({
                     </Field>
                   )}
                 />
+
                 <Controller
                   name="category"
                   control={control}
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="up-category">Kategori</FieldLabel>
+                      <FieldLabel htmlFor={field.name}>Kategori</FieldLabel>
                       <Select
                         name={field.name}
                         items={categoryItems}
@@ -201,7 +273,7 @@ export function UpsertUnitPriceDialog({
                         onValueChange={field.onChange}
                       >
                         <SelectTrigger
-                          id="up-category"
+                          id={field.name}
                           aria-invalid={fieldState.invalid}
                         >
                           <SelectValue placeholder="Pilih Kategori" />
@@ -231,10 +303,12 @@ export function UpsertUnitPriceDialog({
                   control={control}
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="up-workitem">Item Pekerjaan</FieldLabel>
+                      <FieldLabel htmlFor={field.name}>
+                        Item Pekerjaan
+                      </FieldLabel>
                       <Input
                         {...field}
-                        id="up-workitem"
+                        id={field.name}
                         aria-invalid={fieldState.invalid}
                         placeholder="Nama item pekerjaan / material..."
                       />
@@ -250,10 +324,10 @@ export function UpsertUnitPriceDialog({
                   control={control}
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="up-unit">Satuan</FieldLabel>
+                      <FieldLabel htmlFor={field.name}>Satuan</FieldLabel>
                       <Input
                         {...field}
-                        id="up-unit"
+                        id={field.name}
                         aria-invalid={fieldState.invalid}
                         placeholder="m3, kg, OH, dll."
                       />
@@ -263,18 +337,25 @@ export function UpsertUnitPriceDialog({
                     </Field>
                   )}
                 />
+
                 <Controller
                   name="unit_price"
                   control={control}
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="up-price">Harga Satuan (Rp)</FieldLabel>
+                      <FieldLabel htmlFor={field.name}>
+                        Harga Satuan (Rp)
+                      </FieldLabel>
                       <Input
                         {...field}
-                        id="up-price"
+                        id={field.name}
+                        value={field.value ? formatRupiah(field.value) : ""}
+                        onChange={(event) =>
+                          field.onChange(event.target.value.replace(/\D/g, ""))
+                        }
                         inputMode="numeric"
                         aria-invalid={fieldState.invalid}
-                        placeholder="150000"
+                        placeholder="Contoh: Rp150.000.000"
                       />
                       {fieldState.invalid && (
                         <FieldError errors={[fieldState.error]} />
@@ -288,10 +369,10 @@ export function UpsertUnitPriceDialog({
                   control={control}
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="up-note">Catatan</FieldLabel>
-                      <Input
+                      <FieldLabel htmlFor={field.name}>Catatan</FieldLabel>
+                      <Textarea
                         {...field}
-                        id="up-note"
+                        id={field.name}
                         aria-invalid={fieldState.invalid}
                         placeholder="Catatan spesifikasi..."
                       />
@@ -302,23 +383,35 @@ export function UpsertUnitPriceDialog({
                   )}
                 />
               </FieldGroup>
-            </form>
+            </CardContent>
+          </Card>
 
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
-                Batal
-              </Button>
-              <Button type="submit" form="unit-price-form" disabled={isPending}>
-                {isPending ? "Menyimpan..." : "Simpan"}
-              </Button>
-            </DialogFooter>
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+          <div className="flex items-center justify-end gap-3 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                if (!isEdit) {
+                  skipDraftSave.current = true;
+                  useUnitPriceDraftStore.getState().clearDraft();
+                }
+                navigate({ to: "/unit-prices" });
+              }}
+              disabled={isPending}
+            >
+              Batal
+            </Button>
+            <Button type="submit" variant="default" disabled={isPending}>
+              {isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Save data-icon="inline-start" />
+              )}
+              {isPending ? "Menyimpan..." : "Simpan"}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </div>
   );
 }

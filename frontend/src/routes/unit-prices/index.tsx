@@ -54,10 +54,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  DeleteUnitPriceDialog,
-  UpsertUnitPriceDialog,
-} from "@/components/unit-prices";
+import { DeleteUnitPriceDialog } from "@/components/unit-prices";
 import { ALL_UNIT_PRICE_CATEGORY } from "@/components/unit-prices/constants";
 import { cn, formatRupiah } from "@/lib/utils";
 import { useAuth, useVisibleColumns } from "@/stores";
@@ -91,8 +88,6 @@ function UnitPricesPage() {
   const { isAdmin, user, openLoginModal } = useAuth();
 
   const currentCategory = category || ALL_UNIT_PRICE_CATEGORY;
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<UnitPriceDto | null>(null);
   const [deletingItem, setDeletingItem] = useState<UnitPriceDto | null>(null);
   const [detailItem, setDetailItem] = useState<UnitPriceDto | null>(null);
 
@@ -155,8 +150,7 @@ function UnitPricesPage() {
       openLoginModal();
       return;
     }
-    setEditingItem(null);
-    setIsDialogOpen(true);
+    navigate({ to: "/unit-prices/new" });
   };
 
   const handleOpenEdit = (item: UnitPriceDto) => {
@@ -164,8 +158,11 @@ function UnitPricesPage() {
       openLoginModal();
       return;
     }
-    setEditingItem(item);
-    setIsDialogOpen(true);
+    navigate({
+      to: "/unit-prices/$id/edit",
+      params: { id: item.id },
+      search: { q: item.code || item.work_item },
+    });
   };
 
   return (
@@ -488,15 +485,6 @@ function UnitPricesPage() {
           </PaginationItem>
         </PaginationContent>
       </Pagination>
-
-      <UpsertUnitPriceDialog
-        open={isDialogOpen}
-        onOpenChange={(open) => {
-          setIsDialogOpen(open);
-          if (!open) setEditingItem(null);
-        }}
-        item={editingItem}
-      />
 
       <DeleteUnitPriceDialog
         item={deletingItem}
