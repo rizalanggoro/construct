@@ -17,4 +17,3 @@ func ParseID(s string) (uint, error) {
 func FormatID(id uint) string {
 	return strconv.FormatUint(uint64(id), 10)
 }
-

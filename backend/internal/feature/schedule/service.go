@@ -42,11 +42,15 @@ func calcDuration(start, end time.Time) int {
 }
 
 type ListByProjectParams struct {
-	ProjectID uint
+	WorkspaceID uint
+	ProjectID   uint
 }
 
 func (s *Service) ListByProject(params ListByProjectParams) ([]ScheduleDTO, error) {
-	schedules, err := s.repo.List(s.db, ListOptions{ProjectID: params.ProjectID})
+	schedules, err := s.repo.List(s.db, ListOptions{
+		WorkspaceID: params.WorkspaceID,
+		ProjectID:   params.ProjectID,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -59,8 +63,9 @@ func (s *Service) ListByProject(params ListByProjectParams) ([]ScheduleDTO, erro
 }
 
 type CreateParams struct {
-	ProjectID uint
-	Body      CreateScheduleInput
+	WorkspaceID uint
+	ProjectID   uint
+	Body        CreateScheduleInput
 }
 
 func (s *Service) Create(params CreateParams) (*ScheduleDTO, error) {
@@ -92,21 +97,22 @@ func (s *Service) Create(params CreateParams) (*ScheduleDTO, error) {
 	code := strings.TrimSpace(input.Code)
 	if code == "" {
 		code = utils.GenerateCode("SCH", func(candidate string) bool {
-			existing, err := s.repo.Find(s.db, FindOptions{Code: &candidate})
+			existing, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, Code: &candidate})
 			return err == nil && existing != nil
 		})
 	}
 
 	sched := domain.Schedule{
-		ProjectID: projectID,
-		Code:      code,
-		WorkItem:  strings.TrimSpace(input.WorkItem),
-		StartDate: start,
-		EndDate:   end,
-		Duration:  duration,
-		Weight:    weight,
-		Progress:  progress,
-		Status:    status,
+		WorkspaceID: params.WorkspaceID,
+		ProjectID:   projectID,
+		Code:        code,
+		WorkItem:    strings.TrimSpace(input.WorkItem),
+		StartDate:   start,
+		EndDate:     end,
+		Duration:    duration,
+		Weight:      weight,
+		Progress:    progress,
+		Status:      status,
 	}
 
 	if err := s.repo.Create(s.db, &sched); err != nil {
@@ -118,15 +124,16 @@ func (s *Service) Create(params CreateParams) (*ScheduleDTO, error) {
 }
 
 type UpdateParams struct {
-	ID   uint
-	Body UpdateScheduleInput
+	WorkspaceID uint
+	ID          uint
+	Body        UpdateScheduleInput
 }
 
 func (s *Service) Update(params UpdateParams) (*ScheduleDTO, error) {
 	id := params.ID
 	input := params.Body
 
-	sched, err := s.repo.Find(s.db, FindOptions{ID: &id})
+	sched, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrScheduleNotFound
@@ -177,13 +184,14 @@ func (s *Service) Update(params UpdateParams) (*ScheduleDTO, error) {
 }
 
 type DeleteParams struct {
-	ID uint
+	WorkspaceID uint
+	ID          uint
 }
 
 func (s *Service) Delete(params DeleteParams) error {
 	id := params.ID
 
-	deleted, err := s.repo.Delete(s.db, id)
+	deleted, err := s.repo.Delete(s.db, id, params.WorkspaceID)
 	if err != nil {
 		return err
 	}

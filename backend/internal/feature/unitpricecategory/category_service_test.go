@@ -48,7 +48,7 @@ func (m *mockRepo) Find(db *gorm.DB, opts FindOptions) (*domain.UnitPriceCategor
 	return nil, gorm.ErrRecordNotFound
 }
 
-func (m *mockRepo) CountReferences(db *gorm.DB, code string) (int64, error) {
+func (m *mockRepo) CountReferences(db *gorm.DB, _ uint, code string) (int64, error) {
 	return m.references, nil
 }
 
@@ -64,7 +64,7 @@ func (m *mockRepo) Update(db *gorm.DB, c *domain.UnitPriceCategoryRecord) error 
 	return nil
 }
 
-func (m *mockRepo) Delete(db *gorm.DB, id uint) (bool, error) {
+func (m *mockRepo) Delete(db *gorm.DB, id uint, _ uint) (bool, error) {
 	if _, ok := m.items[id]; !ok {
 		return false, nil
 	}

@@ -25,12 +25,13 @@ func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
 	adminOnly fiber.Handler,
+	workspaceReq fiber.Handler,
 ) {
-	api.Get("/projects", authReq, h.list)
-	api.Post("/projects", authReq, adminOnly, h.create)
-	api.Get("/projects/:id", authReq, h.get)
-	api.Put("/projects/:id", authReq, adminOnly, h.update)
-	api.Delete("/projects/:id", authReq, adminOnly, h.delete)
+	api.Get("/projects", authReq, workspaceReq, h.list)
+	api.Post("/projects", authReq, workspaceReq, adminOnly, h.create)
+	api.Get("/projects/:id", authReq, workspaceReq, h.get)
+	api.Put("/projects/:id", authReq, workspaceReq, adminOnly, h.update)
+	api.Delete("/projects/:id", authReq, workspaceReq, adminOnly, h.delete)
 }
 
 // List godoc
@@ -50,7 +51,8 @@ func (h *Handler) list(c fiber.Ctx) error {
 	pageSize, _ := strconv.Atoi(c.Query("page_size", "25"))
 
 	res, err := h.svc.List(ListParams{
-		Keyword: keyword,
+		WorkspaceID: utils.GetWorkspaceID(c),
+		Keyword:     keyword,
 		Pagination: &crud.PaginationParams{
 			Page:     page,
 			PageSize: pageSize,
@@ -81,7 +83,7 @@ func (h *Handler) create(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	res, err := h.svc.Create(CreateParams{Body: req})
+	res, err := h.svc.Create(CreateParams{WorkspaceID: utils.GetWorkspaceID(c), Body: req})
 	if err != nil {
 		if errors.Is(err, ErrProjectNameRequired) {
 			return httperr.BadRequest(c, "Project name is required", map[string]string{"name": "Project name is required"})
@@ -118,7 +120,7 @@ func (h *Handler) get(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	res, err := h.svc.Get(GetParams{ID: id})
+	res, err := h.svc.Get(GetParams{ID: id, WorkspaceID: utils.GetWorkspaceID(c)})
 	if err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")
@@ -154,7 +156,7 @@ func (h *Handler) update(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	res, err := h.svc.Update(UpdateParams{ID: id, Body: req})
+	res, err := h.svc.Update(UpdateParams{ID: id, WorkspaceID: utils.GetWorkspaceID(c), Body: req})
 	if err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")
@@ -190,7 +192,7 @@ func (h *Handler) delete(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid project ID", nil)
 	}
 
-	res, err := h.svc.Delete(DeleteParams{ID: id})
+	res, err := h.svc.Delete(DeleteParams{ID: id, WorkspaceID: utils.GetWorkspaceID(c)})
 	if err != nil {
 		if errors.Is(err, ErrProjectNotFound) {
 			return httperr.NotFound(c, "Project not found")

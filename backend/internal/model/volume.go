@@ -10,6 +10,7 @@ import (
 
 type Volume struct {
 	gorm.Model
+	WorkspaceID   uint       `gorm:"not null;index"`
 	ProjectID     uint       `gorm:"not null;index"`
 	Group         string     `gorm:"column:item_group;not null;default:''"`
 	AhspID        *uint      `gorm:"index"`
@@ -36,6 +37,7 @@ func (v *Volume) ToDomain() *domain.Volume {
 	}
 	return &domain.Volume{
 		ID:            v.ID,
+		WorkspaceID:   v.WorkspaceID,
 		CreatedAt:     v.CreatedAt,
 		UpdatedAt:     v.UpdatedAt,
 		ProjectID:     v.ProjectID,
@@ -60,6 +62,7 @@ func FromVolumeDomain(d *domain.Volume) *Volume {
 		return nil
 	}
 	v := &Volume{
+		WorkspaceID:   d.WorkspaceID,
 		ProjectID:     d.ProjectID,
 		Group:         d.Group,
 		AhspID:        d.AhspID,

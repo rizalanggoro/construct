@@ -15,8 +15,8 @@ import (
 type Repository interface {
 	crud.Repository[domain.Group, FindOptions, ListOptions]
 
-	RenameCode(db *gorm.DB, oldCode, newCode string) error
-	CountReferences(db *gorm.DB, code string) (int64, error)
+	RenameCode(db *gorm.DB, workspaceID uint, oldCode, newCode string) error
+	CountReferences(db *gorm.DB, workspaceID uint, code string) (int64, error)
 }
 
 type repository struct{}
@@ -25,12 +25,12 @@ func NewRepository() Repository {
 	return &repository{}
 }
 
-// FindOptions selects one group by ID or by code. ExcludeID skips a row when
-// matching by code, used to detect duplicates during an update.
+// FindOptions selects one group by ID or by code, within a workspace.
 type FindOptions struct {
-	ID        *uint
-	Code      *string
-	ExcludeID *uint
+	WorkspaceID uint
+	ID          *uint
+	Code        *string
+	ExcludeID   *uint
 }
 
 var (
@@ -46,18 +46,16 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Group, error) 
 		return nil, ErrFindAmbiguous
 	}
 
-	var m model.Group
+	query := db.Model(&model.Group{}).Where("workspace_id = ? AND deleted_at IS NULL", opts.WorkspaceID)
 	if opts.ID != nil {
-		if err := db.First(&m, *opts.ID).Error; err != nil {
-			return nil, err
+		query = query.Where("id = ?", *opts.ID)
+	} else {
+		query = query.Where("lower(code) = lower(?)", *opts.Code)
+		if opts.ExcludeID != nil {
+			query = query.Where("id <> ?", *opts.ExcludeID)
 		}
-		return m.ToDomain(), nil
 	}
-
-	query := db.Where("lower(code) = lower(?)", *opts.Code)
-	if opts.ExcludeID != nil {
-		query = query.Where("id <> ?", *opts.ExcludeID)
-	}
+	var m model.Group
 	if err := query.First(&m).Error; err != nil {
 		return nil, err
 	}
@@ -66,16 +64,18 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Group, error) 
 
 // ListOptions is the group-specific list query.
 type ListOptions struct {
-	Keyword string
+	WorkspaceID uint
+	Keyword     string
 }
 
 func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.Group, error) {
 	var models []model.Group
-	query := db.Order("code ASC")
+	query := db.Model(&model.Group{}).Where("workspace_id = ? AND deleted_at IS NULL", opts.WorkspaceID)
 	if opts.Keyword != "" {
-		query = query.Where("lower(code) LIKE ? OR lower(name) LIKE ?", "%"+strings.ToLower(opts.Keyword)+"%", "%"+strings.ToLower(opts.Keyword)+"%")
+		like := "%" + strings.ToLower(opts.Keyword) + "%"
+		query = query.Where("lower(code) LIKE ? OR lower(name) LIKE ?", like, like)
 	}
-	if err := query.Find(&models).Error; err != nil {
+	if err := query.Order("code ASC").Find(&models).Error; err != nil {
 		return nil, err
 	}
 	items := make([]domain.Group, len(models))
@@ -103,26 +103,35 @@ func (r *repository) Update(db *gorm.DB, g *domain.Group) error {
 	return nil
 }
 
-func (r *repository) RenameCode(db *gorm.DB, oldCode, newCode string) error {
-	if err := db.Table("volumes").Where("lower(item_group) = lower(?)", oldCode).Update("item_group", newCode).Error; err != nil {
+func (r *repository) RenameCode(db *gorm.DB, workspaceID uint, oldCode, newCode string) error {
+	if err := db.Table("volumes").
+		Where("workspace_id = ? AND lower(item_group) = lower(?)", workspaceID, oldCode).
+		Update("item_group", newCode).Error; err != nil {
 		return err
 	}
-	return db.Table("rab_items").Where("lower(item_group) = lower(?)", oldCode).Update("item_group", newCode).Error
+	return db.Table("rab_items").
+		Where("workspace_id = ? AND lower(item_group) = lower(?)", workspaceID, oldCode).
+		Update("item_group", newCode).Error
 }
 
-func (r *repository) CountReferences(db *gorm.DB, code string) (int64, error) {
+func (r *repository) CountReferences(db *gorm.DB, workspaceID uint, code string) (int64, error) {
 	var volumeCount, rabCount int64
-	if err := db.Table("volumes").Where("lower(item_group) = lower(?)", code).Where("deleted_at IS NULL").Count(&volumeCount).Error; err != nil {
+	if err := db.Table("volumes").
+		Where("workspace_id = ? AND lower(item_group) = lower(?) AND deleted_at IS NULL", workspaceID, code).
+		Count(&volumeCount).Error; err != nil {
 		return 0, err
 	}
-	if err := db.Table("rab_items").Where("lower(item_group) = lower(?)", code).Where("deleted_at IS NULL").Count(&rabCount).Error; err != nil {
+	if err := db.Table("rab_items").
+		Where("workspace_id = ? AND lower(item_group) = lower(?) AND deleted_at IS NULL", workspaceID, code).
+		Count(&rabCount).Error; err != nil {
 		return 0, err
 	}
 	return volumeCount + rabCount, nil
 }
 
-func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
-	res := db.Delete(&model.Group{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint, workspaceID uint) (bool, error) {
+	res := db.Where("id = ? AND workspace_id = ? AND deleted_at IS NULL", id, workspaceID).
+		Delete(&model.Group{})
 	if res.Error != nil {
 		return false, res.Error
 	}

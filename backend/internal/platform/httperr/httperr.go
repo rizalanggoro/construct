@@ -45,4 +45,3 @@ func Conflict(c fiber.Ctx, message string) error {
 func Internal(c fiber.Ctx, message string) error {
 	return Respond(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", message, nil)
 }
-

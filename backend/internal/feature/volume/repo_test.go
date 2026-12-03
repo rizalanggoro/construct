@@ -237,7 +237,7 @@ func TestVolumeRepository_Delete_ExistingVolume_RemovesRecord(t *testing.T) {
 	created := createTestVolume(t, db, 105, "Galian", "m3", "Pekerjaan Tanah", "Section 1")
 
 	// Act
-	deleted, err := repo.Delete(db, created.ID)
+	deleted, err := repo.Delete(db, created.ID, 0)
 	_, findErr := repo.Find(db, FindOptions{ID: &created.ID})
 
 	// Assert

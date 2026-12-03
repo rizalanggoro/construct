@@ -50,7 +50,7 @@ func (m *mockAhspRepo) Find(_ *gorm.DB, opts FindOptions) (*domain.Ahsp, error) 
 	return nil, gorm.ErrRecordNotFound
 }
 
-func (m *mockAhspRepo) FindWithItems(_ *gorm.DB, id uint) (*domain.Ahsp, error) {
+func (m *mockAhspRepo) FindWithItems(_ *gorm.DB, id uint, _ uint) (*domain.Ahsp, error) {
 	if m.findByIDFn != nil {
 		return m.findByIDFn(id)
 	}
@@ -86,7 +86,7 @@ func (m *mockAhspRepo) ReplaceItems(_ *gorm.DB, ahspID uint, items []domain.Ahsp
 	return nil
 }
 
-func (m *mockAhspRepo) Delete(_ *gorm.DB, id uint) (bool, error) {
+func (m *mockAhspRepo) Delete(_ *gorm.DB, id uint, _ uint) (bool, error) {
 	if m.deleteFn != nil {
 		return m.deleteFn(id)
 	}

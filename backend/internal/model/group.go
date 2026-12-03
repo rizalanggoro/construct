@@ -8,8 +8,9 @@ import (
 
 type Group struct {
 	gorm.Model
-	Code string `gorm:"not null"`
-	Name string `gorm:"not null;default:''"`
+	WorkspaceID uint   `gorm:"not null;index"`
+	Code        string `gorm:"index;not null"`
+	Name        string `gorm:"not null;default:''"`
 }
 
 func (Group) TableName() string {
@@ -21,18 +22,20 @@ func (g *Group) ToDomain() *domain.Group {
 		return nil
 	}
 	return &domain.Group{
-		ID:        g.ID,
-		CreatedAt: g.CreatedAt,
-		UpdatedAt: g.UpdatedAt,
-		Code:      g.Code,
-		Name:      g.Name,
+		ID:          g.ID,
+		WorkspaceID: g.WorkspaceID,
+		CreatedAt:   g.CreatedAt,
+		UpdatedAt:   g.UpdatedAt,
+		Code:        g.Code,
+		Name:        g.Name,
 	}
 }
 
 func FromGroupDomain(d *domain.Group) *Group {
 	g := &Group{
-		Code: d.Code,
-		Name: d.Name,
+		WorkspaceID: d.WorkspaceID,
+		Code:        d.Code,
+		Name:        d.Name,
 	}
 	g.ID = d.ID
 	g.CreatedAt = d.CreatedAt

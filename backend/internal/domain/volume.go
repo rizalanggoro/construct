@@ -4,6 +4,7 @@ import "time"
 
 type Volume struct {
 	ID            uint       `json:"id"`
+	WorkspaceID   uint       `json:"workspace_id"`
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
 	ProjectID     uint       `json:"project_id"`

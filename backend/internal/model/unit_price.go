@@ -8,7 +8,8 @@ import (
 
 type UnitPrice struct {
 	gorm.Model
-	Code        string                   `gorm:"uniqueIndex;not null"`
+	WorkspaceID uint                     `gorm:"not null;index"`
+	Code        string                   `gorm:"index;not null"`
 	Category    domain.UnitPriceCategory `gorm:"type:text;not null;index"`
 	WorkItem    string                   `gorm:"not null"`
 	Unit        string                   `gorm:"not null"`
@@ -25,15 +26,16 @@ func (u *UnitPrice) ToDomain() *domain.UnitPrice {
 		return nil
 	}
 	return &domain.UnitPrice{
-		ID:        u.ID,
-		CreatedAt: u.CreatedAt,
-		UpdatedAt: u.UpdatedAt,
-		Code:      u.Code,
-		Category:  u.Category,
-		WorkItem:  u.WorkItem,
-		Unit:      u.Unit,
-		UnitPrice: u.UnitPrice,
-		Note:      u.Note,
+		ID:          u.ID,
+		WorkspaceID: u.WorkspaceID,
+		CreatedAt:   u.CreatedAt,
+		UpdatedAt:   u.UpdatedAt,
+		Code:        u.Code,
+		Category:    u.Category,
+		WorkItem:    u.WorkItem,
+		Unit:        u.Unit,
+		UnitPrice:   u.UnitPrice,
+		Note:        u.Note,
 	}
 }
 
@@ -42,16 +44,16 @@ func FromUnitPriceDomain(d *domain.UnitPrice) *UnitPrice {
 		return nil
 	}
 	u := &UnitPrice{
-		Code:      d.Code,
-		Category:  d.Category,
-		WorkItem:  d.WorkItem,
-		Unit:      d.Unit,
-		UnitPrice: d.UnitPrice,
-		Note:      d.Note,
+		WorkspaceID: d.WorkspaceID,
+		Code:        d.Code,
+		Category:    d.Category,
+		WorkItem:    d.WorkItem,
+		Unit:        d.Unit,
+		UnitPrice:   d.UnitPrice,
+		Note:        d.Note,
 	}
 	u.ID = d.ID
 	u.CreatedAt = d.CreatedAt
 	u.UpdatedAt = d.UpdatedAt
 	return u
 }
-

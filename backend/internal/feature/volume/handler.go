@@ -22,11 +22,12 @@ func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
 	adminOnly fiber.Handler,
+	workspaceReq fiber.Handler,
 ) {
-	api.Get("/projects/:id/volumes", authReq, h.list)
-	api.Post("/projects/:id/volumes", authReq, h.create)
-	api.Put("/volumes/:id", authReq, h.update)
-	api.Delete("/volumes/:id", authReq, adminOnly, h.delete)
+	api.Get("/projects/:id/volumes", authReq, workspaceReq, h.list)
+	api.Post("/projects/:id/volumes", authReq, workspaceReq, h.create)
+	api.Put("/volumes/:id", authReq, workspaceReq, h.update)
+	api.Delete("/volumes/:id", authReq, workspaceReq, adminOnly, h.delete)
 }
 
 // List godoc

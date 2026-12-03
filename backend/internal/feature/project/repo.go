@@ -28,9 +28,10 @@ func NewRepository() Repository {
 // FindOptions selects one project by ID or by name. ExcludeID skips a row when
 // matching by name, used to detect duplicates during an update.
 type FindOptions struct {
-	ID        *uint
-	Name      *string
-	ExcludeID *uint
+	WorkspaceID uint
+	ID          *uint
+	Name        *string
+	ExcludeID   *uint
 }
 
 var (
@@ -46,7 +47,7 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Project, error
 		return nil, ErrFindAmbiguous
 	}
 
-	query := db.Model(&model.Project{}).Where("deleted_at IS NULL")
+	query := db.Model(&model.Project{}).Where("workspace_id = ?", opts.WorkspaceID).Where("deleted_at IS NULL")
 	if opts.ID != nil {
 		query = query.Where("id = ?", *opts.ID)
 	} else {
@@ -66,14 +67,15 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Project, error
 // ListOptions is the project-specific list query. When Paginate is false,
 // List returns every matching row; Count ignores all pagination fields.
 type ListOptions struct {
-	Keyword  string
-	Paginate bool
-	Page     int
-	PerPage  int
+	WorkspaceID uint
+	Keyword     string
+	Paginate    bool
+	Page        int
+	PerPage     int
 }
 
 func (r *repository) listQuery(db *gorm.DB, opts ListOptions) *gorm.DB {
-	query := db.Model(&model.Project{}).Where("deleted_at IS NULL")
+	query := db.Model(&model.Project{}).Where("workspace_id = ?", opts.WorkspaceID).Where("deleted_at IS NULL")
 	if opts.Keyword != "" {
 		like := "%" + strings.ToLower(opts.Keyword) + "%"
 		query = query.Where("lower(name) LIKE ? OR lower(section) LIKE ? OR lower(plant) LIKE ?", like, like, like)
@@ -125,8 +127,8 @@ func (r *repository) Update(db *gorm.DB, p *domain.Project) error {
 	return nil
 }
 
-func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
-	res := db.Where("id = ? AND deleted_at IS NULL", id).Delete(&model.Project{})
+func (r *repository) Delete(db *gorm.DB, id uint, workspaceID uint) (bool, error) {
+	res := db.Where("id = ? AND workspace_id = ? AND deleted_at IS NULL", id, workspaceID).Delete(&model.Project{})
 	if res.Error != nil {
 		return false, res.Error
 	}

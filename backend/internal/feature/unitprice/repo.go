@@ -16,7 +16,7 @@ type Repository interface {
 	crud.Repository[domain.UnitPrice, FindOptions, ListOptions]
 
 	Count(db *gorm.DB, opts ListOptions) (int64, error)
-	CountAhspUsage(db *gorm.DB, id uint) (int64, error)
+	CountAhspUsage(db *gorm.DB, id uint, workspaceID uint) (int64, error)
 }
 
 type repository struct{}
@@ -28,9 +28,10 @@ func NewRepository() Repository {
 // FindOptions selects one unit price by ID or by code. ExcludeID skips a row
 // when matching by code, used to detect duplicates during an update.
 type FindOptions struct {
-	ID        *uint
-	Code      *string
-	ExcludeID *uint
+	ID          *uint
+	Code        *string
+	ExcludeID   *uint
+	WorkspaceID uint
 }
 
 var (
@@ -48,13 +49,14 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.UnitPrice, err
 
 	var m model.UnitPrice
 	if opts.ID != nil {
-		if err := db.First(&m, *opts.ID).Error; err != nil {
+		if err := db.Where("workspace_id = ?", opts.WorkspaceID).First(&m, *opts.ID).Error; err != nil {
 			return nil, err
 		}
 		return m.ToDomain(), nil
 	}
 
-	query := db.Where("lower(code) = lower(?)", *opts.Code)
+	query := db.Where("workspace_id = ?", opts.WorkspaceID).
+		Where("lower(code) = lower(?)", *opts.Code)
 	if opts.ExcludeID != nil {
 		query = query.Where("id <> ?", *opts.ExcludeID)
 	}
@@ -67,15 +69,16 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.UnitPrice, err
 // ListOptions filters unit prices by keyword and category code. When Paginate
 // is false, List returns every matching row; Count ignores pagination fields.
 type ListOptions struct {
-	Keyword  string
-	Category string
-	Paginate bool
-	Page     int
-	PerPage  int
+	WorkspaceID uint
+	Keyword     string
+	Category    string
+	Paginate    bool
+	Page        int
+	PerPage     int
 }
 
 func (r *repository) listQuery(db *gorm.DB, opts ListOptions) *gorm.DB {
-	query := db.Model(&model.UnitPrice{})
+	query := db.Model(&model.UnitPrice{}).Where("workspace_id = ?", opts.WorkspaceID)
 	if opts.Keyword != "" {
 		like := "%" + strings.ToLower(opts.Keyword) + "%"
 		query = query.Where("lower(code) LIKE ? OR lower(work_item) LIKE ?", like, like)
@@ -129,14 +132,19 @@ func (r *repository) Update(db *gorm.DB, u *domain.UnitPrice) error {
 	return nil
 }
 
-func (r *repository) CountAhspUsage(db *gorm.DB, id uint) (int64, error) {
+// CountAhspUsage counts only references belonging to workspaceID. Ahsp items
+// are not workspace-scoped themselves, so the parent AHSP is checked instead.
+func (r *repository) CountAhspUsage(db *gorm.DB, id uint, workspaceID uint) (int64, error) {
 	var count int64
-	err := db.Model(&model.AhspItem{}).Where("unit_price_id = ?", id).Count(&count).Error
+	err := db.Model(&model.AhspItem{}).
+		Where("unit_price_id = ?", id).
+		Where("EXISTS (SELECT 1 FROM ahsps WHERE ahsps.id = ahsp_items.ahsp_id AND ahsps.workspace_id = ? AND ahsps.deleted_at IS NULL)", workspaceID).
+		Count(&count).Error
 	return count, err
 }
 
-func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
-	res := db.Delete(&model.UnitPrice{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint, workspaceID uint) (bool, error) {
+	res := db.Where("workspace_id = ?", workspaceID).Delete(&model.UnitPrice{}, id)
 	if res.Error != nil {
 		return false, res.Error
 	}

@@ -22,11 +22,12 @@ func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
 	adminOnly fiber.Handler,
+	workspaceReq fiber.Handler,
 ) {
-	api.Get("/groups", authReq, h.list)
-	api.Post("/groups", authReq, adminOnly, h.create)
-	api.Put("/groups/:id", authReq, adminOnly, h.update)
-	api.Delete("/groups/:id", authReq, adminOnly, h.delete)
+	api.Get("/groups", authReq, workspaceReq, h.list)
+	api.Post("/groups", authReq, workspaceReq, adminOnly, h.create)
+	api.Put("/groups/:id", authReq, workspaceReq, adminOnly, h.update)
+	api.Delete("/groups/:id", authReq, workspaceReq, adminOnly, h.delete)
 }
 
 // List godoc
@@ -40,7 +41,8 @@ func (h *Handler) RegisterRoutes(
 // @Router      /groups [get]
 func (h *Handler) list(c fiber.Ctx) error {
 	data, err := h.svc.List(ListParams{
-		Keyword: c.Query("keyword"),
+		WorkspaceID: utils.GetWorkspaceID(c),
+		Keyword:     c.Query("keyword"),
 	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch groups")
@@ -66,7 +68,8 @@ func (h *Handler) create(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 	dto, err := h.svc.Create(CreateParams{
-		Body: input,
+		WorkspaceID: utils.GetWorkspaceID(c),
+		Body:        input,
 	})
 	if err != nil {
 		switch {
@@ -105,8 +108,9 @@ func (h *Handler) update(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 	dto, err := h.svc.Update(UpdateParams{
-		ID:   id,
-		Body: input,
+		WorkspaceID: utils.GetWorkspaceID(c),
+		ID:          id,
+		Body:        input,
 	})
 	if err != nil {
 		switch {
@@ -138,7 +142,7 @@ func (h *Handler) delete(c fiber.Ctx) error {
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid group ID", nil)
 	}
-	if err := h.svc.Delete(DeleteParams{ID: id}); err != nil {
+	if err := h.svc.Delete(DeleteParams{ID: id, WorkspaceID: utils.GetWorkspaceID(c)}); err != nil {
 		switch {
 		case errors.Is(err, ErrGroupNotFound):
 			return httperr.NotFound(c, err.Error())

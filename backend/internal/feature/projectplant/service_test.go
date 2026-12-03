@@ -72,11 +72,11 @@ func (m *mockRepo) Update(_ *gorm.DB, item *domain.ProjectPlantRecord) error {
 	return nil
 }
 
-func (m *mockRepo) CountReferences(_ *gorm.DB, code string) (int64, error) {
+func (m *mockRepo) CountReferences(_ *gorm.DB, _ uint, code string) (int64, error) {
 	return m.references, nil
 }
 
-func (m *mockRepo) Delete(_ *gorm.DB, id uint) (bool, error) {
+func (m *mockRepo) Delete(_ *gorm.DB, id uint, _ uint) (bool, error) {
 	if _, ok := m.items[id]; !ok {
 		return false, nil
 	}

@@ -129,7 +129,7 @@ func strPtr(s string) *string {
 
 func createTestAhsp(t *testing.T, db *gorm.DB, code string) domain.Ahsp {
 	t.Helper()
-	a := domain.Ahsp{Code: code, WorkItem: "Galian", Unit: "m3"}
+	a := domain.Ahsp{WorkspaceID: 1, Code: code, WorkItem: "Galian", Unit: "m3"}
 	if err := NewRepository().Create(db, &a); err != nil {
 		t.Fatalf("create ahsp: %v", err)
 	}
@@ -155,7 +155,7 @@ func TestAhspRepository_Find_ByCode_ReturnsExpectedAhsp(t *testing.T) {
 	created := createTestAhsp(t, db, "AHSP-FIND")
 
 	// Act
-	found, err := NewRepository().Find(db, FindOptions{Code: strPtr("ahsp-find")})
+	found, err := NewRepository().Find(db, FindOptions{WorkspaceID: 1, Code: strPtr("ahsp-find")})
 
 	// Assert
 	if err != nil || found.ID != created.ID {
@@ -169,7 +169,7 @@ func TestAhspRepository_Find_ByCodeWithExcludeID_ReturnsNotFound(t *testing.T) {
 	created := createTestAhsp(t, db, "AHSP-EXCLUDE")
 
 	// Act
-	_, err := NewRepository().Find(db, FindOptions{Code: strPtr("AHSP-EXCLUDE"), ExcludeID: &created.ID})
+	_, err := NewRepository().Find(db, FindOptions{WorkspaceID: 1, Code: strPtr("AHSP-EXCLUDE"), ExcludeID: &created.ID})
 
 	// Assert
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -207,7 +207,7 @@ func TestAhspRepository_FindWithItems_WithItems_ReturnsOrderedItems(t *testing.T
 	}
 
 	// Act
-	found, err := repo.FindWithItems(db, created.ID)
+	found, err := repo.FindWithItems(db, created.ID, 1)
 
 	// Assert
 	if err != nil || len(found.Items) != 2 {
@@ -233,7 +233,7 @@ func TestAhspRepository_ReplaceItems_ExistingItems_ReplacesSet(t *testing.T) {
 	err := repo.ReplaceItems(db, created.ID, replacement)
 
 	// Assert
-	found, findErr := repo.FindWithItems(db, created.ID)
+	found, findErr := repo.FindWithItems(db, created.ID, 1)
 	if err != nil || findErr != nil || len(found.Items) != 1 || found.Items[0].Description != "New" {
 		t.Fatalf("unexpected ReplaceItems result: %+v, err: %v, findErr: %v", found, err, findErr)
 	}
@@ -250,7 +250,7 @@ func TestAhspRepository_Update_ExistingAhsp_PersistsCode(t *testing.T) {
 	err := repo.Update(db, &created)
 
 	// Assert
-	found, findErr := repo.Find(db, FindOptions{ID: &created.ID})
+	found, findErr := repo.Find(db, FindOptions{WorkspaceID: 1, ID: &created.ID})
 	if err != nil || findErr != nil || found.Code != "AHSP-UPDATED" {
 		t.Fatalf("unexpected Update result: %+v, err: %v, findErr: %v", found, err, findErr)
 	}
@@ -264,7 +264,7 @@ func TestAhspRepository_List_KeywordFiltersRows(t *testing.T) {
 	createTestAhsp(t, db, "OTHER-B")
 
 	// Act
-	result, err := repo.List(db, ListOptions{Keyword: "list"})
+	result, err := repo.List(db, ListOptions{WorkspaceID: 1, Keyword: "list"})
 
 	// Assert
 	if err != nil || len(result) != 1 || result[0].Code != "AHSP-LIST-A" {
@@ -279,8 +279,8 @@ func TestAhspRepository_Delete_ExistingAhsp_RemovesRecord(t *testing.T) {
 	created := createTestAhsp(t, db, "AHSP-DELETE")
 
 	// Act
-	deleted, err := repo.Delete(db, created.ID)
-	_, findErr := repo.Find(db, FindOptions{ID: &created.ID})
+	deleted, err := repo.Delete(db, created.ID, 1)
+	_, findErr := repo.Find(db, FindOptions{WorkspaceID: 1, ID: &created.ID})
 
 	// Assert
 	if err != nil || !deleted || !errors.Is(findErr, gorm.ErrRecordNotFound) {

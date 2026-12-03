@@ -14,9 +14,24 @@ import (
 )
 
 var (
-	ErrVolumeNotFound = errors.New("volume row not found")
-	ErrRequiredFields = errors.New("work item and unit are required")
+	ErrVolumeNotFound          = errors.New("volume row not found")
+	ErrRequiredFields          = errors.New("work item and unit are required")
+	ErrCrossWorkspaceReference = errors.New("referenced record belongs to a different workspace")
 )
+
+// crossWorkspaceRef reports whether a referenced row exists but belongs to a
+// different workspace. Missing rows are left to the caller's existing handling.
+// A nil db (used by unit tests with mocked repos) skips the check.
+func (s *Service) crossWorkspaceRef(table string, id, workspaceID uint) bool {
+	if s.db == nil || id == 0 {
+		return false
+	}
+	var owner uint
+	if err := s.db.Table(table).Where("id = ?", id).Select("workspace_id").Scan(&owner).Error; err != nil {
+		return false
+	}
+	return owner != 0 && owner != workspaceID
+}
 
 type Service struct {
 	db   *gorm.DB
@@ -153,14 +168,16 @@ func calcQuantities(formula, unit string, length, width, height *float64, unitWe
 }
 
 type ListParams struct {
-	ProjectID uint
-	Keyword   string
+	ProjectID   uint
+	WorkspaceID uint
+	Keyword     string
 }
 
 func (s *Service) List(params ListParams) ([]VolumeRowDTO, error) {
 	volumes, err := s.repo.List(s.db, ListOptions{
-		ProjectID: params.ProjectID,
-		Keyword:   strings.TrimSpace(params.Keyword),
+		ProjectID:   params.ProjectID,
+		WorkspaceID: params.WorkspaceID,
+		Keyword:     strings.TrimSpace(params.Keyword),
 	})
 	if err != nil {
 		return nil, err
@@ -174,21 +191,31 @@ func (s *Service) List(params ListParams) ([]VolumeRowDTO, error) {
 }
 
 type CreateParams struct {
-	ProjectID uint
-	Body      CreateVolumeInput
+	ProjectID   uint
+	WorkspaceID uint
+	Body        CreateVolumeInput
 }
 
 func (s *Service) Create(params CreateParams) (*VolumeRowDTO, error) {
 	input := params.Body
 	projectID := params.ProjectID
+	workspaceID := params.WorkspaceID
 
 	if strings.TrimSpace(input.WorkItem) == "" || strings.TrimSpace(input.Unit) == "" {
 		return nil, ErrRequiredFields
 	}
 
+	// References must belong to the active workspace.
+	if s.crossWorkspaceRef("projects", projectID, workspaceID) {
+		return nil, ErrCrossWorkspaceReference
+	}
+
 	var ahspID *uint
 	if input.AhspID != nil && *input.AhspID != "" {
 		if parsed, err := utils.ParseID(*input.AhspID); err == nil {
+			if s.crossWorkspaceRef("ahsps", parsed, workspaceID) {
+				return nil, ErrCrossWorkspaceReference
+			}
 			ahspID = &parsed
 		}
 	}
@@ -358,13 +385,14 @@ func (s *Service) Update(params UpdateParams) (*VolumeRowDTO, error) {
 }
 
 type DeleteParams struct {
-	ID uint
+	WorkspaceID uint
+	ID          uint
 }
 
 func (s *Service) Delete(params DeleteParams) error {
 	id := params.ID
 
-	deleted, err := s.repo.Delete(s.db, id)
+	deleted, err := s.repo.Delete(s.db, id, params.WorkspaceID)
 	if err != nil {
 		return err
 	}

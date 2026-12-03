@@ -19,10 +19,10 @@ func NewRepository() Repository {
 	return &repository{}
 }
 
-// FindOptions selects one schedule by ID or by code.
 type FindOptions struct {
-	ID   *uint
-	Code *string
+	WorkspaceID uint
+	ID          *uint
+	Code        *string
 }
 
 var (
@@ -38,28 +38,32 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Schedule, erro
 		return nil, ErrFindAmbiguous
 	}
 
-	var m model.Schedule
+	query := db.Model(&model.Schedule{}).Where("workspace_id = ? AND deleted_at IS NULL", opts.WorkspaceID)
 	if opts.ID != nil {
-		if err := db.First(&m, *opts.ID).Error; err != nil {
-			return nil, err
-		}
-		return m.ToDomain(), nil
+		query = query.Where("id = ?", *opts.ID)
+	} else {
+		query = query.Where("lower(code) = lower(?)", *opts.Code)
 	}
-
-	if err := db.Where("lower(code) = lower(?)", *opts.Code).First(&m).Error; err != nil {
+	var m model.Schedule
+	if err := query.First(&m).Error; err != nil {
 		return nil, err
 	}
 	return m.ToDomain(), nil
 }
 
-// ListOptions scopes a list to a project's schedules.
+// ListOptions scopes a list to a project's schedules within a workspace.
 type ListOptions struct {
-	ProjectID uint
+	WorkspaceID uint
+	ProjectID   uint
 }
 
 func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.Schedule, error) {
 	var models []model.Schedule
-	if err := db.Where("project_id = ?", opts.ProjectID).Order("start_date ASC, code ASC").Find(&models).Error; err != nil {
+	err := db.Model(&model.Schedule{}).
+		Where("workspace_id = ? AND project_id = ? AND deleted_at IS NULL", opts.WorkspaceID, opts.ProjectID).
+		Order("start_date ASC, code ASC").
+		Find(&models).Error
+	if err != nil {
 		return nil, err
 	}
 	schedules := make([]domain.Schedule, len(models))
@@ -87,8 +91,9 @@ func (r *repository) Update(db *gorm.DB, s *domain.Schedule) error {
 	return nil
 }
 
-func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
-	res := db.Delete(&model.Schedule{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint, workspaceID uint) (bool, error) {
+	res := db.Where("id = ? AND workspace_id = ? AND deleted_at IS NULL", id, workspaceID).
+		Delete(&model.Schedule{})
 	if res.Error != nil {
 		return false, res.Error
 	}

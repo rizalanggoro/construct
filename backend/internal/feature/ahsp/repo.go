@@ -18,7 +18,7 @@ type Repository interface {
 	crud.Repository[domain.Ahsp, FindOptions, ListOptions]
 
 	Count(db *gorm.DB, opts ListOptions) (int64, error)
-	FindWithItems(db *gorm.DB, id uint) (*domain.Ahsp, error)
+	FindWithItems(db *gorm.DB, id uint, workspaceID uint) (*domain.Ahsp, error)
 	CreateItems(db *gorm.DB, ahspID uint, items []domain.AhspItem) error
 	ReplaceItems(db *gorm.DB, ahspID uint, items []domain.AhspItem) error
 }
@@ -32,9 +32,10 @@ func NewRepository() Repository {
 // FindOptions selects one AHSP by ID or by code. ExcludeID skips a row when
 // matching by code, used to detect duplicates during an update.
 type FindOptions struct {
-	ID        *uint
-	Code      *string
-	ExcludeID *uint
+	ID          *uint
+	Code        *string
+	ExcludeID   *uint
+	WorkspaceID uint
 }
 
 var (
@@ -52,13 +53,14 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Ahsp, error) {
 
 	var m model.Ahsp
 	if opts.ID != nil {
-		if err := db.First(&m, *opts.ID).Error; err != nil {
+		if err := db.Where("workspace_id = ?", opts.WorkspaceID).First(&m, *opts.ID).Error; err != nil {
 			return nil, err
 		}
 		return m.ToDomain(), nil
 	}
 
-	query := db.Where("lower(code) = ?", strings.ToLower(*opts.Code))
+	query := db.Where("workspace_id = ?", opts.WorkspaceID).
+		Where("lower(code) = ?", strings.ToLower(*opts.Code))
 	if opts.ExcludeID != nil {
 		query = query.Where("id != ?", *opts.ExcludeID)
 	}
@@ -69,11 +71,12 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Ahsp, error) {
 }
 
 // FindWithItems returns an AHSP with its items ordered by sort position.
-func (r *repository) FindWithItems(db *gorm.DB, id uint) (*domain.Ahsp, error) {
+func (r *repository) FindWithItems(db *gorm.DB, id uint, workspaceID uint) (*domain.Ahsp, error) {
 	var m model.Ahsp
-	if err := db.Preload("Items", func(tx *gorm.DB) *gorm.DB {
-		return tx.Order("sort ASC, created_at ASC")
-	}).First(&m, id).Error; err != nil {
+	if err := db.Where("workspace_id = ?", workspaceID).
+		Preload("Items", func(tx *gorm.DB) *gorm.DB {
+			return tx.Order("sort ASC, created_at ASC")
+		}).First(&m, id).Error; err != nil {
 		return nil, err
 	}
 	return m.ToDomain(), nil
@@ -82,14 +85,15 @@ func (r *repository) FindWithItems(db *gorm.DB, id uint) (*domain.Ahsp, error) {
 // ListOptions is the AHSP-specific list query. When Paginate is false, List
 // returns every matching row; Count ignores pagination fields.
 type ListOptions struct {
-	Keyword  string
-	Paginate bool
-	Page     int
-	PerPage  int
+	WorkspaceID uint
+	Keyword     string
+	Paginate    bool
+	Page        int
+	PerPage     int
 }
 
 func (r *repository) listQuery(db *gorm.DB, opts ListOptions) *gorm.DB {
-	query := db.Model(&model.Ahsp{})
+	query := db.Model(&model.Ahsp{}).Where("workspace_id = ?", opts.WorkspaceID)
 	if opts.Keyword != "" {
 		like := "%" + strings.ToLower(opts.Keyword) + "%"
 		query = query.Where("lower(code) LIKE ? OR lower(work_item) LIKE ?", like, like)
@@ -145,7 +149,9 @@ func (r *repository) CreateItems(db *gorm.DB, ahspID uint, items []domain.AhspIt
 
 func (r *repository) Update(db *gorm.DB, a *domain.Ahsp) error {
 	m := model.FromAhspDomain(a)
-	if err := db.Model(&model.Ahsp{}).Where("id = ?", a.ID).Updates(m).Error; err != nil {
+	if err := db.Model(&model.Ahsp{}).
+		Where("id = ? AND workspace_id = ?", a.ID, a.WorkspaceID).
+		Updates(m).Error; err != nil {
 		return err
 	}
 	*a = *m.ToDomain()
@@ -161,8 +167,8 @@ func (r *repository) ReplaceItems(db *gorm.DB, ahspID uint, items []domain.AhspI
 	return r.CreateItems(db, ahspID, items)
 }
 
-func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
-	res := db.Delete(&model.Ahsp{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint, workspaceID uint) (bool, error) {
+	res := db.Where("workspace_id = ?", workspaceID).Delete(&model.Ahsp{}, id)
 	if res.Error != nil {
 		return false, res.Error
 	}

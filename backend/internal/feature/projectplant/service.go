@@ -33,12 +33,14 @@ func NewService(
 }
 
 type ListParams struct {
-	Keyword string
+	WorkspaceID uint
+	Keyword     string
 }
 
 func (s *Service) List(params ListParams) ([]ProjectPlantDTO, error) {
 	items, err := s.repo.List(s.db, ListOptions{
-		Keyword: strings.TrimSpace(params.Keyword),
+		WorkspaceID: params.WorkspaceID,
+		Keyword:     strings.TrimSpace(params.Keyword),
 	})
 	if err != nil {
 		return nil, err
@@ -51,7 +53,8 @@ func (s *Service) List(params ListParams) ([]ProjectPlantDTO, error) {
 }
 
 type CreateParams struct {
-	Body CreateProjectPlantInput
+	WorkspaceID uint
+	Body        CreateProjectPlantInput
 }
 
 func (s *Service) Create(params CreateParams) (*ProjectPlantDTO, error) {
@@ -64,15 +67,15 @@ func (s *Service) Create(params CreateParams) (*ProjectPlantDTO, error) {
 	}
 	if code == "" {
 		code = utils.GenerateCode("PLT", func(candidate string) bool {
-			existing, err := s.repo.Find(s.db, FindOptions{Code: &candidate})
+			existing, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, Code: &candidate})
 			return err == nil && existing != nil
 		})
 	}
-	if existing, err := s.repo.Find(s.db, FindOptions{Code: &code}); err == nil && existing != nil {
+	if existing, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, Code: &code}); err == nil && existing != nil {
 		return nil, ErrCodeAlreadyExists
 	}
 
-	plant := domain.ProjectPlantRecord{Code: code, Name: name}
+	plant := domain.ProjectPlantRecord{WorkspaceID: params.WorkspaceID, Code: code, Name: name}
 	if err := s.repo.Create(s.db, &plant); err != nil {
 		return nil, err
 	}
@@ -81,15 +84,16 @@ func (s *Service) Create(params CreateParams) (*ProjectPlantDTO, error) {
 }
 
 type UpdateParams struct {
-	ID   uint
-	Body UpdateProjectPlantInput
+	WorkspaceID uint
+	ID          uint
+	Body        UpdateProjectPlantInput
 }
 
 func (s *Service) Update(params UpdateParams) (*ProjectPlantDTO, error) {
 	input := params.Body
 	id := params.ID
 
-	plant, err := s.repo.Find(s.db, FindOptions{ID: &id})
+	plant, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrPlantNotFound
@@ -100,7 +104,7 @@ func (s *Service) Update(params UpdateParams) (*ProjectPlantDTO, error) {
 	if input.Code != nil {
 		code := strings.TrimSpace(*input.Code)
 		if code != "" {
-			if existing, err := s.repo.Find(s.db, FindOptions{Code: &code, ExcludeID: &id}); err == nil && existing != nil {
+			if existing, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, Code: &code, ExcludeID: &id}); err == nil && existing != nil {
 				return nil, ErrCodeAlreadyExists
 			}
 			plant.Code = code
@@ -123,27 +127,28 @@ func (s *Service) Update(params UpdateParams) (*ProjectPlantDTO, error) {
 }
 
 type DeleteParams struct {
-	ID uint
+	WorkspaceID uint
+	ID          uint
 }
 
 func (s *Service) Delete(params DeleteParams) error {
 	id := params.ID
 
-	plant, err := s.repo.Find(s.db, FindOptions{ID: &id})
+	plant, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return ErrPlantNotFound
 		}
 		return err
 	}
-	n, err := s.repo.CountReferences(s.db, plant.Code)
+	n, err := s.repo.CountReferences(s.db, params.WorkspaceID, plant.Code)
 	if err != nil {
 		return err
 	}
 	if n > 0 {
 		return ErrPlantInUse
 	}
-	deleted, err := s.repo.Delete(s.db, id)
+	deleted, err := s.repo.Delete(s.db, id, params.WorkspaceID)
 	if err != nil {
 		return err
 	}

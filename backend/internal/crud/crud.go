@@ -24,7 +24,8 @@ type Repository[T any, FO any, LO any] interface {
 	// Update persists changes to entity using db.
 	Update(db *gorm.DB, entity *T) error
 
-	// Delete removes the entity with the given ID using db.
+	// Delete removes the entity with the given ID using db. workspaceID scopes
+	// the delete to a tenant; repositories without tenants may ignore it.
 	// The bool reports whether a row was actually removed.
-	Delete(db *gorm.DB, id uint) (bool, error)
+	Delete(db *gorm.DB, id uint, workspaceID uint) (bool, error)
 }

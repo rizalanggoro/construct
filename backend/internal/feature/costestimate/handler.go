@@ -22,8 +22,9 @@ func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
 	adminOnly fiber.Handler,
+	workspaceReq fiber.Handler,
 ) {
-	api.Get("/projects/:id/cost-estimate", authReq, h.getSummary)
+	api.Get("/projects/:id/cost-estimate", authReq, workspaceReq, h.getSummary)
 }
 
 // GetSummary godoc

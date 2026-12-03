@@ -22,11 +22,12 @@ func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
 	adminOnly fiber.Handler,
+	workspaceReq fiber.Handler,
 ) {
-	api.Get("/projects/:id/schedules", authReq, h.listByProject)
-	api.Post("/projects/:id/schedules", authReq, adminOnly, h.create)
-	api.Put("/schedules/:id", authReq, adminOnly, h.update)
-	api.Delete("/schedules/:id", authReq, adminOnly, h.delete)
+	api.Get("/projects/:id/schedules", authReq, workspaceReq, h.listByProject)
+	api.Post("/projects/:id/schedules", authReq, workspaceReq, adminOnly, h.create)
+	api.Put("/schedules/:id", authReq, workspaceReq, adminOnly, h.update)
+	api.Delete("/schedules/:id", authReq, workspaceReq, adminOnly, h.delete)
 }
 
 // ListByProject godoc
@@ -46,7 +47,8 @@ func (h *Handler) listByProject(c fiber.Ctx) error {
 	}
 
 	data, err := h.svc.ListByProject(ListByProjectParams{
-		ProjectID: projectID,
+		WorkspaceID: utils.GetWorkspaceID(c),
+		ProjectID:   projectID,
 	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch schedules")
@@ -79,8 +81,9 @@ func (h *Handler) create(c fiber.Ctx) error {
 	}
 
 	dto, err := h.svc.Create(CreateParams{
-		ProjectID: projectID,
-		Body:      input,
+		WorkspaceID: utils.GetWorkspaceID(c),
+		ProjectID:   projectID,
+		Body:        input,
 	})
 	if err != nil {
 		if errors.Is(err, ErrRequiredFields) || errors.Is(err, ErrInvalidDate) {
@@ -117,8 +120,9 @@ func (h *Handler) update(c fiber.Ctx) error {
 	}
 
 	dto, err := h.svc.Update(UpdateParams{
-		ID:   id,
-		Body: input,
+		WorkspaceID: utils.GetWorkspaceID(c),
+		ID:          id,
+		Body:        input,
 	})
 	if err != nil {
 		if errors.Is(err, ErrScheduleNotFound) {
@@ -146,7 +150,7 @@ func (h *Handler) delete(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid schedule ID", nil)
 	}
 
-	if err := h.svc.Delete(DeleteParams{ID: id}); err != nil {
+	if err := h.svc.Delete(DeleteParams{ID: id, WorkspaceID: utils.GetWorkspaceID(c)}); err != nil {
 		if errors.Is(err, ErrScheduleNotFound) {
 			return httperr.NotFound(c, "Schedule not found")
 		}

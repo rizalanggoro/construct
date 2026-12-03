@@ -30,7 +30,7 @@ func TestAhspCalculations(t *testing.T) {
 			},
 		}
 
-		ahsp, _, err := calculateAndBuild(input)
+		ahsp, _, err := calculateAndBuild(1, input)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -66,7 +66,7 @@ func TestAhspCalculations(t *testing.T) {
 			},
 		}
 
-		ahsp, _, err := calculateAndBuild(input)
+		ahsp, _, err := calculateAndBuild(1, input)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -113,7 +113,7 @@ func TestAhspCalculations(t *testing.T) {
 			},
 		}
 
-		ahsp, _, err := calculateAndBuild(input)
+		ahsp, _, err := calculateAndBuild(1, input)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}

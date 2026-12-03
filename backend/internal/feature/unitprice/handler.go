@@ -24,11 +24,12 @@ func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
 	adminOnly fiber.Handler,
+	workspaceReq fiber.Handler,
 ) {
-	api.Get("/unit-prices", authReq, h.list)
-	api.Post("/unit-prices", authReq, adminOnly, h.create)
-	api.Put("/unit-prices/:id", authReq, adminOnly, h.update)
-	api.Delete("/unit-prices/:id", authReq, adminOnly, h.delete)
+	api.Get("/unit-prices", authReq, workspaceReq, h.list)
+	api.Post("/unit-prices", authReq, workspaceReq, adminOnly, h.create)
+	api.Put("/unit-prices/:id", authReq, workspaceReq, adminOnly, h.update)
+	api.Delete("/unit-prices/:id", authReq, workspaceReq, adminOnly, h.delete)
 }
 
 // List godoc
@@ -55,9 +56,10 @@ func (h *Handler) list(c fiber.Ctx) error {
 	}
 
 	data, err := h.svc.List(ListParams{
-		Keyword:    keyword,
-		Category:   category,
-		Pagination: pagination,
+		WorkspaceID: utils.GetWorkspaceID(c),
+		Keyword:     keyword,
+		Category:    category,
+		Pagination:  pagination,
 	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch unit prices")
@@ -84,7 +86,7 @@ func (h *Handler) create(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	dto, err := h.svc.Create(CreateParams{Body: input})
+	dto, err := h.svc.Create(CreateParams{WorkspaceID: utils.GetWorkspaceID(c), Body: input})
 	if err != nil {
 		if errors.Is(err, ErrRequiredFields) {
 			return httperr.BadRequest(c, err.Error(), nil)
@@ -126,7 +128,7 @@ func (h *Handler) update(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 
-	dto, err := h.svc.Update(UpdateParams{ID: id, Body: input})
+	dto, err := h.svc.Update(UpdateParams{WorkspaceID: utils.GetWorkspaceID(c), ID: id, Body: input})
 	if err != nil {
 		if errors.Is(err, ErrUnitPriceNotFound) {
 			return httperr.NotFound(c, "Unit price not found")
@@ -159,7 +161,7 @@ func (h *Handler) delete(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid unit price ID", nil)
 	}
 
-	if err := h.svc.Delete(DeleteParams{ID: id}); err != nil {
+	if err := h.svc.Delete(DeleteParams{WorkspaceID: utils.GetWorkspaceID(c), ID: id}); err != nil {
 		if errors.Is(err, ErrReferencedByAhspItem) {
 			return httperr.Conflict(c, err.Error())
 		}

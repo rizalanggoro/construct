@@ -20,9 +20,9 @@ func NewRepository() Repository {
 	return &repository{}
 }
 
-// FindOptions selects one RAB item by ID.
 type FindOptions struct {
-	ID *uint
+	WorkspaceID uint
+	ID          *uint
 }
 
 var ErrFindRequiresID = errors.New("provide id")
@@ -31,22 +31,24 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.RabItem, error
 	if opts.ID == nil {
 		return nil, ErrFindRequiresID
 	}
-
 	var m model.RabItem
-	if err := db.First(&m, *opts.ID).Error; err != nil {
+	if err := db.Model(&model.RabItem{}).
+		Where("id = ? AND workspace_id = ? AND deleted_at IS NULL", *opts.ID, opts.WorkspaceID).
+		First(&m).Error; err != nil {
 		return nil, err
 	}
 	return m.ToDomain(), nil
 }
 
-// ListOptions is the RAB-specific list query.
 type ListOptions struct {
-	ProjectID uint
-	Keyword   string
+	WorkspaceID uint
+	ProjectID   uint
+	Keyword     string
 }
 
 func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.RabItem, error) {
-	query := db.Model(&model.RabItem{}).Where("project_id = ?", opts.ProjectID)
+	query := db.Model(&model.RabItem{}).
+		Where("workspace_id = ? AND project_id = ? AND deleted_at IS NULL", opts.WorkspaceID, opts.ProjectID)
 	if opts.Keyword != "" {
 		like := "%" + strings.ToLower(opts.Keyword) + "%"
 		query = query.Where("lower(work_item) LIKE ?", like)
@@ -81,8 +83,9 @@ func (r *repository) Update(db *gorm.DB, item *domain.RabItem) error {
 	return nil
 }
 
-func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
-	res := db.Delete(&model.RabItem{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint, workspaceID uint) (bool, error) {
+	res := db.Where("id = ? AND workspace_id = ? AND deleted_at IS NULL", id, workspaceID).
+		Delete(&model.RabItem{})
 	if res.Error != nil {
 		return false, res.Error
 	}

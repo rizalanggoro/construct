@@ -51,7 +51,7 @@ func (m *mockScheduleRepo) Update(db *gorm.DB, s *domain.Schedule) error {
 	return nil
 }
 
-func (m *mockScheduleRepo) Delete(db *gorm.DB, id uint) (bool, error) {
+func (m *mockScheduleRepo) Delete(db *gorm.DB, id uint, _ uint) (bool, error) {
 	if m.deleteFn != nil {
 		return m.deleteFn(id)
 	}

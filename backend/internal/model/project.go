@@ -10,6 +10,7 @@ import (
 
 type Project struct {
 	gorm.Model
+	WorkspaceID          uint                 `gorm:"not null;index"`
 	Name                 string               `gorm:"not null"`
 	Section              string               `gorm:"not null"`
 	Plant                string               `gorm:"not null"`
@@ -42,6 +43,7 @@ func (p *Project) ToDomain() *domain.Project {
 	}
 	d := &domain.Project{
 		ID:                   p.ID,
+		WorkspaceID:          p.WorkspaceID,
 		CreatedAt:            p.CreatedAt,
 		UpdatedAt:            p.UpdatedAt,
 		Name:                 p.Name,
@@ -84,6 +86,7 @@ func FromProjectDomain(d *domain.Project) *Project {
 		return nil
 	}
 	p := &Project{
+		WorkspaceID:          d.WorkspaceID,
 		Name:                 d.Name,
 		Section:              d.Section,
 		Plant:                d.Plant,

@@ -33,11 +33,15 @@ func NewService(
 }
 
 type ListParams struct {
-	Keyword string
+	WorkspaceID uint
+	Keyword     string
 }
 
 func (s *Service) List(params ListParams) ([]GroupDTO, error) {
-	items, err := s.repo.List(s.db, ListOptions{Keyword: strings.TrimSpace(params.Keyword)})
+	items, err := s.repo.List(s.db, ListOptions{
+		WorkspaceID: params.WorkspaceID,
+		Keyword:     strings.TrimSpace(params.Keyword),
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +53,8 @@ func (s *Service) List(params ListParams) ([]GroupDTO, error) {
 }
 
 type CreateParams struct {
-	Body CreateGroupInput
+	WorkspaceID uint
+	Body        CreateGroupInput
 }
 
 func (s *Service) Create(params CreateParams) (*GroupDTO, error) {
@@ -62,15 +67,15 @@ func (s *Service) Create(params CreateParams) (*GroupDTO, error) {
 	}
 	if code == "" {
 		code = utils.GenerateCode("GRP", func(candidate string) bool {
-			existing, err := s.repo.Find(s.db, FindOptions{Code: &candidate})
+			existing, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, Code: &candidate})
 			return err == nil && existing != nil
 		})
 	}
-	if existing, err := s.repo.Find(s.db, FindOptions{Code: &code}); err == nil && existing != nil {
+	if existing, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, Code: &code}); err == nil && existing != nil {
 		return nil, ErrCodeAlreadyExists
 	}
 
-	g := domain.Group{Code: code, Name: name}
+	g := domain.Group{WorkspaceID: params.WorkspaceID, Code: code, Name: name}
 	if err := s.repo.Create(s.db, &g); err != nil {
 		return nil, err
 	}
@@ -79,15 +84,16 @@ func (s *Service) Create(params CreateParams) (*GroupDTO, error) {
 }
 
 type UpdateParams struct {
-	ID   uint
-	Body UpdateGroupInput
+	WorkspaceID uint
+	ID          uint
+	Body        UpdateGroupInput
 }
 
 func (s *Service) Update(params UpdateParams) (*GroupDTO, error) {
 	id := params.ID
 	input := params.Body
 
-	g, err := s.repo.Find(s.db, FindOptions{ID: &id})
+	g, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrGroupNotFound
@@ -99,7 +105,7 @@ func (s *Service) Update(params UpdateParams) (*GroupDTO, error) {
 	if input.Code != nil {
 		code := strings.TrimSpace(*input.Code)
 		if code != "" {
-			if existing, err := s.repo.Find(s.db, FindOptions{Code: &code, ExcludeID: &id}); err == nil && existing != nil {
+			if existing, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, Code: &code, ExcludeID: &id}); err == nil && existing != nil {
 				return nil, ErrCodeAlreadyExists
 			}
 			g.Code = code
@@ -117,7 +123,7 @@ func (s *Service) Update(params UpdateParams) (*GroupDTO, error) {
 		return nil, err
 	}
 	if g.Code != oldCode {
-		if err := s.repo.RenameCode(s.db, oldCode, g.Code); err != nil {
+		if err := s.repo.RenameCode(s.db, params.WorkspaceID, oldCode, g.Code); err != nil {
 			return nil, err
 		}
 	}
@@ -127,27 +133,28 @@ func (s *Service) Update(params UpdateParams) (*GroupDTO, error) {
 }
 
 type DeleteParams struct {
-	ID uint
+	WorkspaceID uint
+	ID          uint
 }
 
 func (s *Service) Delete(params DeleteParams) error {
 	id := params.ID
 
-	g, err := s.repo.Find(s.db, FindOptions{ID: &id})
+	g, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, ID: &id})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return ErrGroupNotFound
 		}
 		return err
 	}
-	n, err := s.repo.CountReferences(s.db, g.Code)
+	n, err := s.repo.CountReferences(s.db, params.WorkspaceID, g.Code)
 	if err != nil {
 		return err
 	}
 	if n > 0 {
 		return ErrGroupInUse
 	}
-	deleted, err := s.repo.Delete(s.db, id)
+	deleted, err := s.repo.Delete(s.db, id, params.WorkspaceID)
 	if err != nil {
 		return err
 	}

@@ -294,7 +294,7 @@ func TestProjectPlantRepository_Delete_ExistingPlant_RemovesRecord(t *testing.T)
 	created := createTestPlant(t, db, "Cikarang", "Cikarang Plant")
 
 	// Act
-	deleted, err := repo.Delete(db, created.ID)
+	deleted, err := repo.Delete(db, created.ID, 0)
 	_, findErr := repo.Find(db, FindOptions{ID: &created.ID})
 
 	// Assert
@@ -365,7 +365,7 @@ func TestProjectPlantRepository_CountReferences_SoftDeletedProject_ExcludesFromC
 	}
 
 	// Act
-	count, err := NewRepository().CountReferences(db, "testplantref")
+	count, err := NewRepository().CountReferences(db, 0, "testplantref")
 
 	// Assert
 	if err != nil || count != 2 {
@@ -378,7 +378,7 @@ func TestProjectPlantRepository_CountReferences_NoProjects_ReturnsZero(t *testin
 	db := openTestDB(t)
 
 	// Act
-	count, err := NewRepository().CountReferences(db, "TestPlantNoRef")
+	count, err := NewRepository().CountReferences(db, 0, "TestPlantNoRef")
 
 	// Assert
 	if err != nil || count != 0 {

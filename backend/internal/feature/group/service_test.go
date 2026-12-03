@@ -60,7 +60,7 @@ func (m *mockRepo) Update(_ *gorm.DB, g *domain.Group) error {
 	return nil
 }
 
-func (m *mockRepo) Delete(_ *gorm.DB, id uint) (bool, error) {
+func (m *mockRepo) Delete(_ *gorm.DB, id uint, _ uint) (bool, error) {
 	if _, ok := m.items[id]; !ok {
 		return false, nil
 	}
@@ -68,9 +68,9 @@ func (m *mockRepo) Delete(_ *gorm.DB, id uint) (bool, error) {
 	return true, nil
 }
 
-func (m *mockRepo) RenameCode(_ *gorm.DB, _, _ string) error { return nil }
+func (m *mockRepo) RenameCode(_ *gorm.DB, _ uint, _, _ string) error { return nil }
 
-func (m *mockRepo) CountReferences(_ *gorm.DB, _ string) (int64, error) { return 0, nil }
+func (m *mockRepo) CountReferences(_ *gorm.DB, _ uint, _ string) (int64, error) { return 0, nil }
 
 func TestGroupService_Create_EmptyCode_GeneratesCode(t *testing.T) {
 	svc := NewService(nil, newMockRepo())

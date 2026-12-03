@@ -245,7 +245,7 @@ func TestDelete_ExistingSection_RemovesRecord(t *testing.T) {
 	created := createTestSection(t, db, "EHS", "Environment")
 
 	// Act
-	deleted, err := repo.Delete(db, created.ID)
+	deleted, err := repo.Delete(db, created.ID, 0)
 	_, findErr := repo.Find(db, FindOptions{ID: &created.ID})
 
 	// Assert

@@ -15,7 +15,7 @@ import (
 type Repository interface {
 	crud.Repository[domain.ProjectSectionRecord, FindOptions, ListOptions]
 
-	CountReferences(db *gorm.DB, code string) (int64, error)
+	CountReferences(db *gorm.DB, code string, workspaceID uint) (int64, error)
 }
 
 type repository struct{}
@@ -33,12 +33,11 @@ func (r *repository) Create(db *gorm.DB, s *domain.ProjectSectionRecord) error {
 	return nil
 }
 
-// FindOptions selects one section by ID or by code. ExcludeID skips a row when
-// matching by code, used to detect duplicates during an update.
 type FindOptions struct {
-	ID        *uint
-	Code      *string
-	ExcludeID *uint
+	WorkspaceID uint
+	ID          *uint
+	Code        *string
+	ExcludeID   *uint
 }
 
 var (
@@ -54,42 +53,38 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.ProjectSection
 		return nil, ErrFindAmbiguous
 	}
 
-	var m model.ProjectSection
+	query := db.Model(&model.ProjectSection{}).Where("workspace_id = ? AND deleted_at IS NULL", opts.WorkspaceID)
 	if opts.ID != nil {
-		if err := db.First(&m, *opts.ID).Error; err != nil {
-			return nil, err
+		query = query.Where("id = ?", *opts.ID)
+	} else {
+		query = query.Where("lower(code) = lower(?)", *opts.Code)
+		if opts.ExcludeID != nil {
+			query = query.Where("id <> ?", *opts.ExcludeID)
 		}
-		return m.ToDomain(), nil
 	}
-
-	query := db.Where("lower(code) = lower(?)", *opts.Code)
-	if opts.ExcludeID != nil {
-		query = query.Where("id <> ?", *opts.ExcludeID)
-	}
+	var m model.ProjectSection
 	if err := query.First(&m).Error; err != nil {
 		return nil, err
 	}
 	return m.ToDomain(), nil
 }
 
-// ListOptions is the section-specific list query.
 type ListOptions struct {
-	Keyword  string
-	SortBy   string
-	SortDir  string
-	Includes []string
+	WorkspaceID uint
+	Keyword     string
+	SortBy      string
+	SortDir     string
+	Includes    []string
 }
 
 func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.ProjectSectionRecord, error) {
 	var models []model.ProjectSection
-	query := db.Model(&model.ProjectSection{})
-
+	query := db.Model(&model.ProjectSection{}).Where("workspace_id = ? AND deleted_at IS NULL", opts.WorkspaceID)
 	if opts.Keyword != "" {
 		like := "%" + strings.ToLower(opts.Keyword) + "%"
 		query = query.Where("lower(code) LIKE ? OR lower(name) LIKE ?", like, like)
 	}
 
-	// Whitelist: values from callers must never reach GORM's Order unvalidated.
 	column := "code"
 	switch opts.SortBy {
 	case "code", "name":
@@ -100,8 +95,6 @@ func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.ProjectSectio
 		direction = "DESC"
 	}
 	query = query.Order(column + " " + direction)
-
-	// Includes belum dipakai: ProjectSection belum punya relasi untuk di-preload.
 
 	if err := query.Find(&models).Error; err != nil {
 		return nil, err
@@ -122,19 +115,19 @@ func (r *repository) Update(db *gorm.DB, s *domain.ProjectSectionRecord) error {
 	return nil
 }
 
-func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
-	res := db.Delete(&model.ProjectSection{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint, workspaceID uint) (bool, error) {
+	res := db.Where("id = ? AND workspace_id = ? AND deleted_at IS NULL", id, workspaceID).
+		Delete(&model.ProjectSection{})
 	if res.Error != nil {
 		return false, res.Error
 	}
 	return res.RowsAffected > 0, nil
 }
 
-func (r *repository) CountReferences(db *gorm.DB, code string) (int64, error) {
+func (r *repository) CountReferences(db *gorm.DB, code string, workspaceID uint) (int64, error) {
 	var count int64
 	err := db.Table("projects").
-		Where("lower(section) = lower(?)", code).
-		Where("deleted_at IS NULL").
+		Where("workspace_id = ? AND lower(section) = lower(?) AND deleted_at IS NULL", workspaceID, code).
 		Count(&count).Error
 	return count, err
 }

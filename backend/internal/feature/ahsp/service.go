@@ -11,28 +11,80 @@ import (
 
 	"musashi/backend/internal/crud"
 	"musashi/backend/internal/domain"
+	"musashi/backend/internal/model"
 	"musashi/backend/utils"
 )
 
 var (
-	ErrAhspNotFound      = errors.New("ahsp not found")
-	ErrCodeAlreadyExists = errors.New("ahsp with that code already exists")
-	ErrRequiredFields    = errors.New("work item and unit are required")
+	ErrAhspNotFound               = errors.New("ahsp not found")
+	ErrCodeAlreadyExists          = errors.New("ahsp with that code already exists")
+	ErrRequiredFields             = errors.New("work item and unit are required")
+	ErrUnitPriceNotFound          = errors.New("unit price not found")
+	ErrUnitPriceWorkspaceMismatch = errors.New("referenced unit price belongs to another workspace")
 )
 
+// unitPriceLookup resolves a referenced unit price so its workspace can be
+// checked. It is a field on Service so unit tests can supply a mock without a
+// database handle.
+type unitPriceLookup func(tx *gorm.DB, workspaceID uint, id uint) (*domain.UnitPrice, error)
+
 type Service struct {
-	db   *gorm.DB
-	repo Repository
+	db              *gorm.DB
+	repo            Repository
+	lookupUnitPrice unitPriceLookup
 }
 
 func NewService(
 	db *gorm.DB,
 	repo Repository,
 ) *Service {
-	return &Service{
-		db:   db,
-		repo: repo,
+	s := &Service{db: db, repo: repo}
+	s.lookupUnitPrice = defaultUnitPriceLookup(db)
+	return s
+}
+
+// defaultUnitPriceLookup looks up the referenced unit price without scoping by
+// workspace: the caller compares its WorkspaceID and rejects cross-tenant refs.
+func defaultUnitPriceLookup(db *gorm.DB) unitPriceLookup {
+	return func(tx *gorm.DB, _ uint, id uint) (*domain.UnitPrice, error) {
+		h := tx
+		if h == nil {
+			h = db
+		}
+		if h == nil {
+			// No database handle: repository mocks own the validation in tests.
+			return nil, nil
+		}
+		var m model.UnitPrice
+		if err := h.First(&m, id).Error; err != nil {
+			return nil, err
+		}
+		return m.ToDomain(), nil
 	}
+}
+
+// validateUnitPriceRefs rejects references to missing or cross-workspace unit
+// prices before any AHSP rows are persisted.
+func (s *Service) validateUnitPriceRefs(tx *gorm.DB, workspaceID uint, items []domain.AhspItem) error {
+	for _, item := range items {
+		if item.UnitPriceID == nil {
+			continue
+		}
+		up, err := s.lookupUnitPrice(tx, workspaceID, *item.UnitPriceID)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return fmt.Errorf("%w: %d", ErrUnitPriceNotFound, *item.UnitPriceID)
+			}
+			return err
+		}
+		if up == nil {
+			continue
+		}
+		if up.WorkspaceID != workspaceID {
+			return fmt.Errorf("%w: unit price %d", ErrUnitPriceWorkspaceMismatch, *item.UnitPriceID)
+		}
+	}
+	return nil
 }
 
 // withTx runs fn in a transaction when a db handle is available. A nil handle
@@ -51,7 +103,7 @@ func roundHalfUp(val float64) int64 {
 	return int64(math.Floor(val + 0.5))
 }
 
-func calculateAndBuild(input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, error) {
+func calculateAndBuild(workspaceID uint, input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, error) {
 	code := strings.TrimSpace(input.Code)
 	if input.WorkItem == "" || input.Unit == "" {
 		return nil, nil, ErrRequiredFields
@@ -111,6 +163,7 @@ func calculateAndBuild(input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, 
 	unitPriceOfWorkF := totalCostD + overheadCostE
 
 	ahsp := &domain.Ahsp{
+		WorkspaceID:       workspaceID,
 		Code:              code,
 		WorkItem:          input.WorkItem,
 		Unit:              input.Unit,
@@ -127,12 +180,16 @@ func calculateAndBuild(input CreateAhspInput) (*domain.Ahsp, []domain.AhspItem, 
 }
 
 type ListParams struct {
-	Keyword    string
-	Pagination *crud.PaginationParams
+	WorkspaceID uint
+	Keyword     string
+	Pagination  *crud.PaginationParams
 }
 
 func (s *Service) List(params ListParams) (*AhspListRes, error) {
-	opts := ListOptions{Keyword: strings.TrimSpace(params.Keyword)}
+	opts := ListOptions{
+		WorkspaceID: params.WorkspaceID,
+		Keyword:     strings.TrimSpace(params.Keyword),
+	}
 	page, pageSize := 0, 0
 	if params.Pagination != nil {
 		p := params.Pagination.Normalize()
@@ -161,11 +218,12 @@ func (s *Service) List(params ListParams) (*AhspListRes, error) {
 }
 
 type GetParams struct {
-	ID uint
+	WorkspaceID uint
+	ID          uint
 }
 
 func (s *Service) Get(params GetParams) (*AhspDetailDTO, error) {
-	a, err := s.repo.FindWithItems(s.db, params.ID)
+	a, err := s.repo.FindWithItems(s.db, params.ID, params.WorkspaceID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrAhspNotFound
@@ -185,29 +243,33 @@ func (s *Service) Get(params GetParams) (*AhspDetailDTO, error) {
 }
 
 type CreateParams struct {
-	Body CreateAhspInput
+	WorkspaceID uint
+	Body        CreateAhspInput
 }
 
 func (s *Service) Create(params CreateParams) (*AhspDetailDTO, error) {
 	input := params.Body
-	ahsp, items, err := calculateAndBuild(input)
+	ahsp, items, err := calculateAndBuild(params.WorkspaceID, input)
 	if err != nil {
 		return nil, err
 	}
 
 	if ahsp.Code == "" {
 		ahsp.Code = utils.GenerateCode("AHSP", func(candidate string) bool {
-			existing, err := s.repo.Find(s.db, FindOptions{Code: &candidate})
+			existing, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, Code: &candidate})
 			return err == nil && existing != nil
 		})
 	}
 
-	existing, err := s.repo.Find(s.db, FindOptions{Code: &ahsp.Code})
+	existing, err := s.repo.Find(s.db, FindOptions{WorkspaceID: params.WorkspaceID, Code: &ahsp.Code})
 	if err == nil && existing != nil {
 		return nil, fmt.Errorf("%w: '%s'", ErrCodeAlreadyExists, ahsp.Code)
 	}
 
 	if err := s.withTx(func(tx *gorm.DB) error {
+		if err := s.validateUnitPriceRefs(tx, params.WorkspaceID, items); err != nil {
+			return err
+		}
 		if err := s.repo.Create(tx, ahsp); err != nil {
 			return err
 		}
@@ -228,21 +290,22 @@ func (s *Service) Create(params CreateParams) (*AhspDetailDTO, error) {
 }
 
 type UpdateParams struct {
-	ID   uint
-	Body CreateAhspInput
+	WorkspaceID uint
+	ID          uint
+	Body        CreateAhspInput
 }
 
 func (s *Service) Update(params UpdateParams) (*AhspDetailDTO, error) {
 	input := params.Body
 	id := params.ID
-	ahsp, items, err := calculateAndBuild(input)
+	ahsp, items, err := calculateAndBuild(params.WorkspaceID, input)
 	if err != nil {
 		return nil, err
 	}
 
 	ahsp.ID = id
 	if err := s.withTx(func(tx *gorm.DB) error {
-		existing, err := s.repo.FindWithItems(tx, id)
+		existing, err := s.repo.FindWithItems(tx, id, params.WorkspaceID)
 		if err != nil {
 			return err
 		}
@@ -250,10 +313,17 @@ func (s *Service) Update(params UpdateParams) (*AhspDetailDTO, error) {
 			ahsp.Code = existing.Code
 		}
 		if !strings.EqualFold(ahsp.Code, existing.Code) {
-			dup, err := s.repo.Find(tx, FindOptions{Code: &ahsp.Code, ExcludeID: &id})
+			dup, err := s.repo.Find(tx, FindOptions{
+				WorkspaceID: params.WorkspaceID,
+				Code:        &ahsp.Code,
+				ExcludeID:   &id,
+			})
 			if err == nil && dup != nil {
 				return fmt.Errorf("%w: '%s'", ErrCodeAlreadyExists, ahsp.Code)
 			}
+		}
+		if err := s.validateUnitPriceRefs(tx, params.WorkspaceID, items); err != nil {
+			return err
 		}
 		if err := s.repo.Update(tx, ahsp); err != nil {
 			return err
@@ -278,11 +348,12 @@ func (s *Service) Update(params UpdateParams) (*AhspDetailDTO, error) {
 }
 
 type DeleteParams struct {
-	ID uint
+	WorkspaceID uint
+	ID          uint
 }
 
 func (s *Service) Delete(params DeleteParams) error {
-	deleted, err := s.repo.Delete(s.db, params.ID)
+	deleted, err := s.repo.Delete(s.db, params.ID, params.WorkspaceID)
 	if err != nil {
 		return err
 	}

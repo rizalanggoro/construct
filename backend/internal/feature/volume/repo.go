@@ -20,10 +20,12 @@ func NewRepository() Repository {
 	return &repository{}
 }
 
-// FindOptions selects one volume by ID, optionally scoped to a project.
+// FindOptions selects one volume by ID, optionally scoped to a project and
+// always scoped to a workspace.
 type FindOptions struct {
-	ID        *uint
-	ProjectID *uint
+	ID          *uint
+	ProjectID   *uint
+	WorkspaceID uint
 }
 
 var ErrFindRequiresID = errors.New("provide id")
@@ -33,7 +35,9 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Volume, error)
 		return nil, ErrFindRequiresID
 	}
 
-	query := db.Model(&model.Volume{}).Where("id = ?", *opts.ID)
+	query := db.Model(&model.Volume{}).
+		Where("id = ?", *opts.ID).
+		Where("workspace_id = ?", opts.WorkspaceID)
 	if opts.ProjectID != nil {
 		query = query.Where("project_id = ?", *opts.ProjectID)
 	}
@@ -47,14 +51,17 @@ func (r *repository) Find(db *gorm.DB, opts FindOptions) (*domain.Volume, error)
 
 // ListOptions is the volume-specific list query.
 type ListOptions struct {
-	ProjectID uint
-	Keyword   string
+	ProjectID   uint
+	WorkspaceID uint
+	Keyword     string
 }
 
-// List returns a project's volumes in creation order.
+// List returns a project's volumes in creation order, scoped to a workspace.
 func (r *repository) List(db *gorm.DB, opts ListOptions) ([]domain.Volume, error) {
 	var models []model.Volume
-	query := db.Model(&model.Volume{}).Where("project_id = ?", opts.ProjectID)
+	query := db.Model(&model.Volume{}).
+		Where("project_id = ?", opts.ProjectID).
+		Where("workspace_id = ?", opts.WorkspaceID)
 
 	if opts.Keyword != "" {
 		like := "%" + strings.ToLower(opts.Keyword) + "%"
@@ -90,8 +97,8 @@ func (r *repository) Update(db *gorm.DB, v *domain.Volume) error {
 	return nil
 }
 
-func (r *repository) Delete(db *gorm.DB, id uint) (bool, error) {
-	res := db.Delete(&model.Volume{}, id)
+func (r *repository) Delete(db *gorm.DB, id uint, workspaceID uint) (bool, error) {
+	res := db.Where("workspace_id = ?", workspaceID).Delete(&model.Volume{}, id)
 	if res.Error != nil {
 		return false, res.Error
 	}

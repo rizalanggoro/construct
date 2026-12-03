@@ -27,11 +27,11 @@ func TestUserModelMapping(t *testing.T) {
 			Email:        "staff@musashi.local",
 			Name:         "Staff User",
 			PasswordHash: "hashedsecret",
-			Role:         domain.RoleStaff,
+			Role:         domain.RoleMember,
 		}
 
 		m := FromUserDomain(d)
-		if m.ID != 10 || m.Email != "staff@musashi.local" || m.Role != domain.RoleStaff {
+		if m.ID != 10 || m.Email != "staff@musashi.local" || m.Role != domain.RoleMember {
 			t.Fatalf("unexpected model: %+v", m)
 		}
 		if m.TableName() != "users" {

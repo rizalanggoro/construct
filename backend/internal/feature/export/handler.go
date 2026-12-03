@@ -23,10 +23,11 @@ func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
 	adminOnly fiber.Handler,
+	workspaceReq fiber.Handler,
 ) {
-	api.Get("/projects/:id/exports/volume.xlsx", authReq, h.volumeExcel)
-	api.Get("/projects/:id/exports/rab.xlsx", authReq, h.rabExcel)
-	api.Get("/projects/:id/exports/rab.pdf", authReq, h.rabPdf)
+	api.Get("/projects/:id/exports/volume.xlsx", authReq, workspaceReq, h.volumeExcel)
+	api.Get("/projects/:id/exports/rab.xlsx", authReq, workspaceReq, h.rabExcel)
+	api.Get("/projects/:id/exports/rab.pdf", authReq, workspaceReq, h.rabPdf)
 }
 
 // VolumeExcel godoc

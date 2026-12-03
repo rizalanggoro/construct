@@ -22,11 +22,12 @@ func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
 	adminOnly fiber.Handler,
+	workspaceReq fiber.Handler,
 ) {
-	api.Get("/projects/:id/rab", authReq, h.getProjectRab)
-	api.Post("/projects/:id/rab", authReq, adminOnly, h.create)
-	api.Put("/rab-items/:id", authReq, adminOnly, h.update)
-	api.Delete("/rab-items/:id", authReq, adminOnly, h.delete)
+	api.Get("/projects/:id/rab", authReq, workspaceReq, h.getProjectRab)
+	api.Post("/projects/:id/rab", authReq, workspaceReq, adminOnly, h.create)
+	api.Put("/rab-items/:id", authReq, workspaceReq, adminOnly, h.update)
+	api.Delete("/rab-items/:id", authReq, workspaceReq, adminOnly, h.delete)
 }
 
 // GetProjectRab godoc
@@ -48,8 +49,9 @@ func (h *Handler) getProjectRab(c fiber.Ctx) error {
 
 	keyword := c.Query("keyword")
 	dto, err := h.svc.GetProjectRab(GetProjectRabParams{
-		ProjectID: projectID,
-		Keyword:   keyword,
+		WorkspaceID: utils.GetWorkspaceID(c),
+		ProjectID:   projectID,
+		Keyword:     keyword,
 	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch RAB items")
@@ -82,8 +84,9 @@ func (h *Handler) create(c fiber.Ctx) error {
 	}
 
 	dto, err := h.svc.Create(CreateParams{
-		ProjectID: projectID,
-		Body:      input,
+		WorkspaceID: utils.GetWorkspaceID(c),
+		ProjectID:   projectID,
+		Body:        input,
 	})
 	if err != nil {
 		if errors.Is(err, ErrRequiredRabField) {
@@ -120,8 +123,9 @@ func (h *Handler) update(c fiber.Ctx) error {
 	}
 
 	dto, err := h.svc.Update(UpdateParams{
-		ID:   id,
-		Body: input,
+		WorkspaceID: utils.GetWorkspaceID(c),
+		ID:          id,
+		Body:        input,
 	})
 	if err != nil {
 		if errors.Is(err, ErrRabItemNotFound) {
@@ -149,7 +153,7 @@ func (h *Handler) delete(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid RAB item ID", nil)
 	}
 
-	if err := h.svc.Delete(DeleteParams{ID: id}); err != nil {
+	if err := h.svc.Delete(DeleteParams{ID: id, WorkspaceID: utils.GetWorkspaceID(c)}); err != nil {
 		if errors.Is(err, ErrRabItemNotFound) {
 			return httperr.NotFound(c, "RAB item not found")
 		}

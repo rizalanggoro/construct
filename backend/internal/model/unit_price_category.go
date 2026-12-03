@@ -8,9 +8,10 @@ import (
 
 type UnitPriceCategory struct {
 	gorm.Model
-	Code       string `gorm:"uniqueIndex;not null"`
-	Name       string `gorm:"not null;default:''"`
-	CodePrefix string `gorm:"not null;default:'UP'"`
+	WorkspaceID uint   `gorm:"not null;index"`
+	Code        string `gorm:"index;not null"`
+	Name        string `gorm:"not null;default:''"`
+	CodePrefix  string `gorm:"not null;default:'UP'"`
 }
 
 func (UnitPriceCategory) TableName() string {
@@ -22,12 +23,13 @@ func (c *UnitPriceCategory) ToDomain() *domain.UnitPriceCategoryRecord {
 		return nil
 	}
 	return &domain.UnitPriceCategoryRecord{
-		ID:         c.ID,
-		CreatedAt:  c.CreatedAt,
-		UpdatedAt:  c.UpdatedAt,
-		Code:       c.Code,
-		Name:       c.Name,
-		CodePrefix: c.CodePrefix,
+		ID:          c.ID,
+		WorkspaceID: c.WorkspaceID,
+		CreatedAt:   c.CreatedAt,
+		UpdatedAt:   c.UpdatedAt,
+		Code:        c.Code,
+		Name:        c.Name,
+		CodePrefix:  c.CodePrefix,
 	}
 }
 
@@ -36,9 +38,10 @@ func FromUnitPriceCategoryDomain(d *domain.UnitPriceCategoryRecord) *UnitPriceCa
 		return nil
 	}
 	c := &UnitPriceCategory{
-		Code:       d.Code,
-		Name:       d.Name,
-		CodePrefix: d.CodePrefix,
+		WorkspaceID: d.WorkspaceID,
+		Code:        d.Code,
+		Name:        d.Name,
+		CodePrefix:  d.CodePrefix,
 	}
 	c.ID = d.ID
 	c.CreatedAt = d.CreatedAt

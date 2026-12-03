@@ -40,15 +40,17 @@ func NewService(
 }
 
 type ListParams struct {
-	Keyword    string
-	Category   string
-	Pagination *crud.PaginationParams
+	WorkspaceID uint
+	Keyword     string
+	Category    string
+	Pagination  *crud.PaginationParams
 }
 
 func (s *Service) List(params ListParams) (*UnitPriceListRes, error) {
 	opts := ListOptions{
-		Keyword:  strings.TrimSpace(params.Keyword),
-		Category: strings.TrimSpace(params.Category),
+		WorkspaceID: params.WorkspaceID,
+		Keyword:     strings.TrimSpace(params.Keyword),
+		Category:    strings.TrimSpace(params.Category),
 	}
 	page, pageSize := 0, 0
 	if params.Pagination != nil {
@@ -77,8 +79,11 @@ func (s *Service) List(params ListParams) (*UnitPriceListRes, error) {
 	return &res, nil
 }
 
-func (s *Service) resolveCategory(code string) (*domain.UnitPriceCategoryRecord, error) {
-	category, err := s.categories.Find(s.db, unitpricecategory.FindOptions{Code: &code})
+func (s *Service) resolveCategory(code string, workspaceID uint) (*domain.UnitPriceCategoryRecord, error) {
+	category, err := s.categories.Find(s.db, unitpricecategory.FindOptions{
+		WorkspaceID: workspaceID,
+		Code:        &code,
+	})
 	if err != nil || category == nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) || err == nil {
 			return nil, ErrCategoryNotFound
@@ -89,7 +94,8 @@ func (s *Service) resolveCategory(code string) (*domain.UnitPriceCategoryRecord,
 }
 
 type CreateParams struct {
-	Body CreateUnitPriceInput
+	WorkspaceID uint
+	Body        CreateUnitPriceInput
 }
 
 func (s *Service) Create(params CreateParams) (*UnitPriceDTO, error) {
@@ -99,7 +105,7 @@ func (s *Service) Create(params CreateParams) (*UnitPriceDTO, error) {
 		return nil, ErrRequiredFields
 	}
 
-	category, err := s.resolveCategory(input.Category)
+	category, err := s.resolveCategory(input.Category, params.WorkspaceID)
 	if err != nil {
 		return nil, err
 	}
@@ -111,14 +117,20 @@ func (s *Service) Create(params CreateParams) (*UnitPriceDTO, error) {
 		}
 		for i := 1; ; i++ {
 			candidate := fmt.Sprintf("%s-%03d", prefix, i)
-			existing, err := s.repo.Find(s.db, FindOptions{Code: &candidate})
+			existing, err := s.repo.Find(s.db, FindOptions{
+				WorkspaceID: params.WorkspaceID,
+				Code:        &candidate,
+			})
 			if err != nil || existing == nil {
 				code = candidate
 				break
 			}
 		}
 	} else {
-		existing, err := s.repo.Find(s.db, FindOptions{Code: &code})
+		existing, err := s.repo.Find(s.db, FindOptions{
+			WorkspaceID: params.WorkspaceID,
+			Code:        &code,
+		})
 		if err == nil && existing != nil {
 			return nil, fmt.Errorf("%w: '%s'", ErrCodeAlreadyExists, code)
 		}
@@ -127,12 +139,13 @@ func (s *Service) Create(params CreateParams) (*UnitPriceDTO, error) {
 	price, _ := strconv.ParseInt(input.UnitPrice, 10, 64)
 
 	item := domain.UnitPrice{
-		Code:      code,
-		Category:  domain.UnitPriceCategory(category.Code),
-		WorkItem:  input.WorkItem,
-		Unit:      input.Unit,
-		UnitPrice: price,
-		Note:      input.Note,
+		WorkspaceID: params.WorkspaceID,
+		Code:        code,
+		Category:    domain.UnitPriceCategory(category.Code),
+		WorkItem:    input.WorkItem,
+		Unit:        input.Unit,
+		UnitPrice:   price,
+		Note:        input.Note,
 	}
 
 	if err := s.repo.Create(s.db, &item); err != nil {
@@ -144,14 +157,15 @@ func (s *Service) Create(params CreateParams) (*UnitPriceDTO, error) {
 }
 
 type UpdateParams struct {
-	ID   uint
-	Body UpdateUnitPriceInput
+	WorkspaceID uint
+	ID          uint
+	Body        UpdateUnitPriceInput
 }
 
 func (s *Service) Update(params UpdateParams) (*UnitPriceDTO, error) {
 	input := params.Body
 	id := params.ID
-	item, err := s.repo.Find(s.db, FindOptions{ID: &id})
+	item, err := s.repo.Find(s.db, FindOptions{ID: &id, WorkspaceID: params.WorkspaceID})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrUnitPriceNotFound
@@ -162,7 +176,11 @@ func (s *Service) Update(params UpdateParams) (*UnitPriceDTO, error) {
 	if input.Code != nil {
 		newCode := strings.TrimSpace(*input.Code)
 		if newCode != "" && !strings.EqualFold(newCode, item.Code) {
-			existing, err := s.repo.Find(s.db, FindOptions{Code: &newCode, ExcludeID: &id})
+			existing, err := s.repo.Find(s.db, FindOptions{
+				WorkspaceID: params.WorkspaceID,
+				Code:        &newCode,
+				ExcludeID:   &id,
+			})
 			if err == nil && existing != nil {
 				return nil, fmt.Errorf("%w: '%s'", ErrCodeAlreadyExists, newCode)
 			}
@@ -170,7 +188,7 @@ func (s *Service) Update(params UpdateParams) (*UnitPriceDTO, error) {
 		}
 	}
 	if input.Category != nil {
-		category, err := s.resolveCategory(*input.Category)
+		category, err := s.resolveCategory(*input.Category, params.WorkspaceID)
 		if err != nil {
 			return nil, err
 		}
@@ -199,11 +217,12 @@ func (s *Service) Update(params UpdateParams) (*UnitPriceDTO, error) {
 }
 
 type DeleteParams struct {
-	ID uint
+	WorkspaceID uint
+	ID          uint
 }
 
 func (s *Service) Delete(params DeleteParams) error {
-	count, err := s.repo.CountAhspUsage(s.db, params.ID)
+	count, err := s.repo.CountAhspUsage(s.db, params.ID, params.WorkspaceID)
 	if err != nil {
 		return err
 	}
@@ -211,7 +230,7 @@ func (s *Service) Delete(params DeleteParams) error {
 		return ErrReferencedByAhspItem
 	}
 
-	deleted, err := s.repo.Delete(s.db, params.ID)
+	deleted, err := s.repo.Delete(s.db, params.ID, params.WorkspaceID)
 	if err != nil {
 		return err
 	}

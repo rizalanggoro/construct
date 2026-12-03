@@ -8,7 +8,8 @@ import (
 
 type Ahsp struct {
 	gorm.Model
-	Code              string  `gorm:"uniqueIndex;not null"`
+	WorkspaceID       uint    `gorm:"not null;index"`
+	Code              string  `gorm:"index;not null"`
 	WorkItem          string  `gorm:"not null"`
 	Unit              string  `gorm:"not null"`
 	OverheadProfitPct float64 `gorm:"type:numeric(6,2);not null;default:10.00"`
@@ -32,6 +33,7 @@ func (a *Ahsp) ToDomain() *domain.Ahsp {
 	}
 	d := &domain.Ahsp{
 		ID:                a.ID,
+		WorkspaceID:       a.WorkspaceID,
 		CreatedAt:         a.CreatedAt,
 		UpdatedAt:         a.UpdatedAt,
 		Code:              a.Code,
@@ -61,6 +63,7 @@ func FromAhspDomain(d *domain.Ahsp) *Ahsp {
 		return nil
 	}
 	a := &Ahsp{
+		WorkspaceID:       d.WorkspaceID,
 		Code:              d.Code,
 		WorkItem:          d.WorkItem,
 		Unit:              d.Unit,

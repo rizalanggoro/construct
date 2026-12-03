@@ -44,15 +44,17 @@ func roundHalfUp(val float64) int64 {
 }
 
 type GetProjectRabParams struct {
-	ProjectID uint
-	Keyword   string
+	WorkspaceID uint
+	ProjectID   uint
+	Keyword     string
 }
 
 func (s *Service) GetProjectRab(params GetProjectRabParams) (*RabResponseDTO, error) {
 	projectID := params.ProjectID
 	items, err := s.repo.List(s.db, ListOptions{
-		ProjectID: params.ProjectID,
-		Keyword:   strings.TrimSpace(params.Keyword),
+		WorkspaceID: params.WorkspaceID,
+		ProjectID:   params.ProjectID,
+		Keyword:     strings.TrimSpace(params.Keyword),
 	})
 	if err != nil {
 		return nil, err
@@ -73,8 +75,9 @@ func (s *Service) GetProjectRab(params GetProjectRabParams) (*RabResponseDTO, er
 }
 
 type CreateParams struct {
-	ProjectID uint
-	Body      CreateRabItemInput
+	WorkspaceID uint
+	ProjectID   uint
+	Body        CreateRabItemInput
 }
 
 func (s *Service) Create(params CreateParams) (*RabItemDTO, error) {
@@ -94,21 +97,22 @@ func (s *Service) Create(params CreateParams) (*RabItemDTO, error) {
 	if input.VolumeID != nil && *input.VolumeID != "" {
 		if parsed, err := utils.ParseID(*input.VolumeID); err == nil {
 			volumeID = &parsed
-			if v, err := s.volumes.Find(s.db, volume.FindOptions{ID: &parsed, ProjectID: &projectID}); err == nil && v.Group != "" {
+			if v, err := s.volumes.Find(s.db, volume.FindOptions{ID: &parsed, ProjectID: &projectID, WorkspaceID: params.WorkspaceID}); err == nil && v.Group != "" {
 				group = v.Group
 			}
 		}
 	}
 
 	item := domain.RabItem{
-		ProjectID: projectID,
-		Group:     group,
-		VolumeID:  volumeID,
-		WorkItem:  input.WorkItem,
-		Unit:      input.Unit,
-		Volume:    vol,
-		UnitPrice: price,
-		TotalCost: totalCost,
+		WorkspaceID: params.WorkspaceID,
+		ProjectID:   projectID,
+		Group:       group,
+		VolumeID:    volumeID,
+		WorkItem:    input.WorkItem,
+		Unit:        input.Unit,
+		Volume:      vol,
+		UnitPrice:   price,
+		TotalCost:   totalCost,
 	}
 
 	if err := s.repo.Create(s.db, &item); err != nil {
@@ -120,15 +124,16 @@ func (s *Service) Create(params CreateParams) (*RabItemDTO, error) {
 }
 
 type UpdateParams struct {
-	ID   uint
-	Body UpdateRabItemInput
+	WorkspaceID uint
+	ID          uint
+	Body        UpdateRabItemInput
 }
 
 func (s *Service) Update(params UpdateParams) (*RabItemDTO, error) {
 	input := params.Body
 	id := params.ID
 
-	item, err := s.repo.Find(s.db, FindOptions{ID: &id})
+	item, err := s.repo.Find(s.db, FindOptions{ID: &id, WorkspaceID: params.WorkspaceID})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrRabItemNotFound
@@ -171,13 +176,14 @@ func (s *Service) Update(params UpdateParams) (*RabItemDTO, error) {
 }
 
 type DeleteParams struct {
-	ID uint
+	WorkspaceID uint
+	ID          uint
 }
 
 func (s *Service) Delete(params DeleteParams) error {
 	id := params.ID
 
-	deleted, err := s.repo.Delete(s.db, id)
+	deleted, err := s.repo.Delete(s.db, id, params.WorkspaceID)
 	if err != nil {
 		return err
 	}

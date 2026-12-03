@@ -51,7 +51,7 @@ func (m *mockRabRepo) Update(_ *gorm.DB, item *domain.RabItem) error {
 	return nil
 }
 
-func (m *mockRabRepo) Delete(_ *gorm.DB, id uint) (bool, error) {
+func (m *mockRabRepo) Delete(_ *gorm.DB, id uint, _ uint) (bool, error) {
 	if m.deleteFn != nil {
 		return m.deleteFn(id)
 	}
@@ -82,7 +82,7 @@ func (m *mockVolumeRepo) Update(_ *gorm.DB, _ *domain.Volume) error {
 	return nil
 }
 
-func (m *mockVolumeRepo) Delete(_ *gorm.DB, _ uint) (bool, error) {
+func (m *mockVolumeRepo) Delete(_ *gorm.DB, _ uint, _ uint) (bool, error) {
 	return true, nil
 }
 

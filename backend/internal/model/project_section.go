@@ -8,8 +8,9 @@ import (
 
 type ProjectSection struct {
 	gorm.Model
-	Code string `gorm:"uniqueIndex;not null"`
-	Name string `gorm:"not null;default:''"`
+	WorkspaceID uint   `gorm:"not null;index"`
+	Code        string `gorm:"index;not null"`
+	Name        string `gorm:"not null;default:''"`
 }
 
 func (ProjectSection) TableName() string {
@@ -21,18 +22,20 @@ func (s *ProjectSection) ToDomain() *domain.ProjectSectionRecord {
 		return nil
 	}
 	return &domain.ProjectSectionRecord{
-		ID:        s.ID,
-		CreatedAt: s.CreatedAt,
-		UpdatedAt: s.UpdatedAt,
-		Code:      s.Code,
-		Name:      s.Name,
+		ID:          s.ID,
+		WorkspaceID: s.WorkspaceID,
+		CreatedAt:   s.CreatedAt,
+		UpdatedAt:   s.UpdatedAt,
+		Code:        s.Code,
+		Name:        s.Name,
 	}
 }
 
 func FromProjectSectionDomain(d *domain.ProjectSectionRecord) *ProjectSection {
 	s := &ProjectSection{
-		Code: d.Code,
-		Name: d.Name,
+		WorkspaceID: d.WorkspaceID,
+		Code:        d.Code,
+		Name:        d.Name,
 	}
 	s.ID = d.ID
 	s.CreatedAt = d.CreatedAt

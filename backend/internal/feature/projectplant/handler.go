@@ -22,11 +22,12 @@ func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
 	adminOnly fiber.Handler,
+	workspaceReq fiber.Handler,
 ) {
-	api.Get("/project-plants", authReq, h.list)
-	api.Post("/project-plants", authReq, adminOnly, h.create)
-	api.Put("/project-plants/:id", authReq, adminOnly, h.update)
-	api.Delete("/project-plants/:id", authReq, adminOnly, h.delete)
+	api.Get("/project-plants", authReq, workspaceReq, h.list)
+	api.Post("/project-plants", authReq, workspaceReq, adminOnly, h.create)
+	api.Put("/project-plants/:id", authReq, workspaceReq, adminOnly, h.update)
+	api.Delete("/project-plants/:id", authReq, workspaceReq, adminOnly, h.delete)
 }
 
 // List godoc
@@ -39,7 +40,10 @@ func (h *Handler) RegisterRoutes(
 // @Failure     500 {object} httperr.ErrorResponse
 // @Router      /project-plants [get]
 func (h *Handler) list(c fiber.Ctx) error {
-	data, err := h.svc.List(ListParams{Keyword: c.Query("keyword")})
+	data, err := h.svc.List(ListParams{
+		WorkspaceID: utils.GetWorkspaceID(c),
+		Keyword:     c.Query("keyword"),
+	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch project plants")
 	}
@@ -63,7 +67,7 @@ func (h *Handler) create(c fiber.Ctx) error {
 	if err := c.Bind().Body(&input); err != nil {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
-	dto, err := h.svc.Create(CreateParams{Body: input})
+	dto, err := h.svc.Create(CreateParams{WorkspaceID: utils.GetWorkspaceID(c), Body: input})
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrRequiredFields):
@@ -101,8 +105,9 @@ func (h *Handler) update(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 	dto, err := h.svc.Update(UpdateParams{
-		ID:   id,
-		Body: input,
+		WorkspaceID: utils.GetWorkspaceID(c),
+		ID:          id,
+		Body:        input,
 	})
 	if err != nil {
 		switch {
@@ -134,7 +139,7 @@ func (h *Handler) delete(c fiber.Ctx) error {
 	if err != nil {
 		return httperr.BadRequest(c, "Invalid project plant ID", nil)
 	}
-	if err := h.svc.Delete(DeleteParams{ID: id}); err != nil {
+	if err := h.svc.Delete(DeleteParams{ID: id, WorkspaceID: utils.GetWorkspaceID(c)}); err != nil {
 		switch {
 		case errors.Is(err, ErrPlantNotFound):
 			return httperr.NotFound(c, err.Error())
