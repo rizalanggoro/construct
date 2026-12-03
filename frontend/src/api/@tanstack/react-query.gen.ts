@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { createAhsp, createGroup, createProject, createProjectPlant, createProjectSection, createRabItem, createSchedule, createUnitPrice, createUnitPriceCategory, createVolume, deleteAhsp, deleteGroup, deleteProject, deleteProjectPlant, deleteProjectSection, deleteRabItem, deleteSchedule, deleteUnitPrice, deleteUnitPriceCategory, deleteVolume, exportRabExcel, exportRabPdf, exportVolumeExcel, getAhsp, getCostEstimate, getHealth, getProject, getProjectRab, listAhsps, listGroups, listProjectPlants, listProjects, listProjectSections, listSchedules, listUnitPriceCategories, listUnitPrices, listVolumes, login, logout, type Options, refreshToken, updateAhsp, updateGroup, updateProject, updateProjectPlant, updateProjectSection, updateRabItem, updateSchedule, updateUnitPrice, updateUnitPriceCategory, updateVolume } from '../sdk.gen';
-import type { CreateAhspData, CreateAhspError, CreateAhspResponse, CreateGroupData, CreateGroupError, CreateGroupResponse, CreateProjectData, CreateProjectError, CreateProjectPlantData, CreateProjectPlantError, CreateProjectPlantResponse, CreateProjectResponse, CreateProjectSectionData, CreateProjectSectionError, CreateProjectSectionResponse, CreateRabItemData, CreateRabItemError, CreateRabItemResponse, CreateScheduleData, CreateScheduleError, CreateScheduleResponse, CreateUnitPriceCategoryData, CreateUnitPriceCategoryError, CreateUnitPriceCategoryResponse, CreateUnitPriceData, CreateUnitPriceError, CreateUnitPriceResponse, CreateVolumeData, CreateVolumeError, CreateVolumeResponse, DeleteAhspData, DeleteAhspError, DeleteGroupData, DeleteGroupError, DeleteProjectData, DeleteProjectError, DeleteProjectPlantData, DeleteProjectPlantError, DeleteProjectResponse, DeleteProjectSectionData, DeleteProjectSectionError, DeleteRabItemData, DeleteRabItemError, DeleteScheduleData, DeleteScheduleError, DeleteUnitPriceCategoryData, DeleteUnitPriceCategoryError, DeleteUnitPriceData, DeleteUnitPriceError, DeleteVolumeData, DeleteVolumeError, ExportRabExcelData, ExportRabExcelError, ExportRabPdfData, ExportRabPdfError, ExportVolumeExcelData, ExportVolumeExcelError, GetAhspData, GetAhspError, GetAhspResponse, GetCostEstimateData, GetCostEstimateError, GetCostEstimateResponse, GetHealthData, GetHealthError, GetHealthResponse, GetProjectData, GetProjectError, GetProjectRabData, GetProjectRabError, GetProjectRabResponse, GetProjectResponse, ListAhspsData, ListAhspsError, ListAhspsResponse, ListGroupsData, ListGroupsError, ListGroupsResponse, ListProjectPlantsData, ListProjectPlantsError, ListProjectPlantsResponse, ListProjectsData, ListProjectSectionsData, ListProjectSectionsError, ListProjectSectionsResponse, ListProjectsError, ListProjectsResponse, ListSchedulesData, ListSchedulesError, ListSchedulesResponse, ListUnitPriceCategoriesData, ListUnitPriceCategoriesError, ListUnitPriceCategoriesResponse, ListUnitPricesData, ListUnitPricesError, ListUnitPricesResponse, ListVolumesData, ListVolumesError, ListVolumesResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutResponse, RefreshTokenData, RefreshTokenError, RefreshTokenResponse, UpdateAhspData, UpdateAhspError, UpdateAhspResponse, UpdateGroupData, UpdateGroupError, UpdateGroupResponse, UpdateProjectData, UpdateProjectError, UpdateProjectPlantData, UpdateProjectPlantError, UpdateProjectPlantResponse, UpdateProjectResponse, UpdateProjectSectionData, UpdateProjectSectionError, UpdateProjectSectionResponse, UpdateRabItemData, UpdateRabItemError, UpdateRabItemResponse, UpdateScheduleData, UpdateScheduleError, UpdateScheduleResponse, UpdateUnitPriceCategoryData, UpdateUnitPriceCategoryError, UpdateUnitPriceCategoryResponse, UpdateUnitPriceData, UpdateUnitPriceError, UpdateUnitPriceResponse, UpdateVolumeData, UpdateVolumeError, UpdateVolumeResponse } from '../types.gen';
+import { addWorkspaceMember, createAhsp, createGroup, createProject, createProjectPlant, createProjectSection, createRabItem, createSchedule, createUnitPrice, createUnitPriceCategory, createUser, createVolume, createWorkspace, deleteAhsp, deleteGroup, deleteProject, deleteProjectPlant, deleteProjectSection, deleteRabItem, deleteSchedule, deleteUnitPrice, deleteUnitPriceCategory, deleteUser, deleteVolume, deleteWorkspace, exportRabExcel, exportRabPdf, exportVolumeExcel, getAhsp, getCostEstimate, getHealth, getProject, getProjectRab, listAhsps, listGroups, listProjectPlants, listProjects, listProjectSections, listSchedules, listUnitPriceCategories, listUnitPrices, listUsers, listVolumes, listWorkspaceMembers, listWorkspaces, login, logout, type Options, refreshToken, removeWorkspaceMember, updateAhsp, updateGroup, updateProject, updateProjectPlant, updateProjectSection, updateRabItem, updateSchedule, updateUnitPrice, updateUnitPriceCategory, updateUser, updateVolume, updateWorkspace, updateWorkspaceMemberRole } from '../sdk.gen';
+import type { AddWorkspaceMemberData, AddWorkspaceMemberError, AddWorkspaceMemberResponse, CreateAhspData, CreateAhspError, CreateAhspResponse, CreateGroupData, CreateGroupError, CreateGroupResponse, CreateProjectData, CreateProjectError, CreateProjectPlantData, CreateProjectPlantError, CreateProjectPlantResponse, CreateProjectResponse, CreateProjectSectionData, CreateProjectSectionError, CreateProjectSectionResponse, CreateRabItemData, CreateRabItemError, CreateRabItemResponse, CreateScheduleData, CreateScheduleError, CreateScheduleResponse, CreateUnitPriceCategoryData, CreateUnitPriceCategoryError, CreateUnitPriceCategoryResponse, CreateUnitPriceData, CreateUnitPriceError, CreateUnitPriceResponse, CreateUserData, CreateUserError, CreateUserResponse, CreateVolumeData, CreateVolumeError, CreateVolumeResponse, CreateWorkspaceData, CreateWorkspaceError, CreateWorkspaceResponse, DeleteAhspData, DeleteAhspError, DeleteGroupData, DeleteGroupError, DeleteProjectData, DeleteProjectError, DeleteProjectPlantData, DeleteProjectPlantError, DeleteProjectResponse, DeleteProjectSectionData, DeleteProjectSectionError, DeleteRabItemData, DeleteRabItemError, DeleteScheduleData, DeleteScheduleError, DeleteUnitPriceCategoryData, DeleteUnitPriceCategoryError, DeleteUnitPriceData, DeleteUnitPriceError, DeleteUserData, DeleteUserError, DeleteUserResponse, DeleteVolumeData, DeleteVolumeError, DeleteWorkspaceData, DeleteWorkspaceError, DeleteWorkspaceResponse, ExportRabExcelData, ExportRabExcelError, ExportRabPdfData, ExportRabPdfError, ExportVolumeExcelData, ExportVolumeExcelError, GetAhspData, GetAhspError, GetAhspResponse, GetCostEstimateData, GetCostEstimateError, GetCostEstimateResponse, GetHealthData, GetHealthError, GetHealthResponse, GetProjectData, GetProjectError, GetProjectRabData, GetProjectRabError, GetProjectRabResponse, GetProjectResponse, ListAhspsData, ListAhspsError, ListAhspsResponse, ListGroupsData, ListGroupsError, ListGroupsResponse, ListProjectPlantsData, ListProjectPlantsError, ListProjectPlantsResponse, ListProjectsData, ListProjectSectionsData, ListProjectSectionsError, ListProjectSectionsResponse, ListProjectsError, ListProjectsResponse, ListSchedulesData, ListSchedulesError, ListSchedulesResponse, ListUnitPriceCategoriesData, ListUnitPriceCategoriesError, ListUnitPriceCategoriesResponse, ListUnitPricesData, ListUnitPricesError, ListUnitPricesResponse, ListUsersData, ListUsersResponse, ListVolumesData, ListVolumesError, ListVolumesResponse, ListWorkspaceMembersData, ListWorkspaceMembersResponse, ListWorkspacesData, ListWorkspacesResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutResponse, RefreshTokenData, RefreshTokenError, RefreshTokenResponse, RemoveWorkspaceMemberData, RemoveWorkspaceMemberResponse, UpdateAhspData, UpdateAhspError, UpdateAhspResponse, UpdateGroupData, UpdateGroupError, UpdateGroupResponse, UpdateProjectData, UpdateProjectError, UpdateProjectPlantData, UpdateProjectPlantError, UpdateProjectPlantResponse, UpdateProjectResponse, UpdateProjectSectionData, UpdateProjectSectionError, UpdateProjectSectionResponse, UpdateRabItemData, UpdateRabItemError, UpdateRabItemResponse, UpdateScheduleData, UpdateScheduleError, UpdateScheduleResponse, UpdateUnitPriceCategoryData, UpdateUnitPriceCategoryError, UpdateUnitPriceCategoryResponse, UpdateUnitPriceData, UpdateUnitPriceError, UpdateUnitPriceResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, UpdateVolumeData, UpdateVolumeError, UpdateVolumeResponse, UpdateWorkspaceData, UpdateWorkspaceError, UpdateWorkspaceMemberRoleData, UpdateWorkspaceMemberRoleError, UpdateWorkspaceMemberRoleResponse, UpdateWorkspaceResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -993,6 +993,75 @@ export const updateUnitPriceMutation = (options?: Partial<Options<UpdateUnitPric
     return mutationOptions;
 };
 
+export const listUsersQueryKey = (options?: Options<ListUsersData>) => createQueryKey('listUsers', options);
+
+/**
+ * List users (global admin only)
+ */
+export const listUsersOptions = (options?: Options<ListUsersData>) => queryOptions<ListUsersResponse, DefaultError, ListUsersResponse, ReturnType<typeof listUsersQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listUsers({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listUsersQueryKey(options)
+});
+
+/**
+ * Create a user (global admin only)
+ */
+export const createUserMutation = (options?: Partial<Options<CreateUserData>>): UseMutationOptions<CreateUserResponse, CreateUserError, Options<CreateUserData>> => {
+    const mutationOptions: UseMutationOptions<CreateUserResponse, CreateUserError, Options<CreateUserData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createUser({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete a user (global admin only)
+ */
+export const deleteUserMutation = (options?: Partial<Options<DeleteUserData>>): UseMutationOptions<DeleteUserResponse, DeleteUserError, Options<DeleteUserData>> => {
+    const mutationOptions: UseMutationOptions<DeleteUserResponse, DeleteUserError, Options<DeleteUserData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteUser({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Update a user's role and workspace (global admin only)
+ */
+export const updateUserMutation = (options?: Partial<Options<UpdateUserData>>): UseMutationOptions<UpdateUserResponse, UpdateUserError, Options<UpdateUserData>> => {
+    const mutationOptions: UseMutationOptions<UpdateUserResponse, UpdateUserError, Options<UpdateUserData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateUser({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 /**
  * Delete volume entry
  */
@@ -1017,6 +1086,144 @@ export const updateVolumeMutation = (options?: Partial<Options<UpdateVolumeData>
     const mutationOptions: UseMutationOptions<UpdateVolumeResponse, UpdateVolumeError, Options<UpdateVolumeData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await updateVolume({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listWorkspacesQueryKey = (options?: Options<ListWorkspacesData>) => createQueryKey('listWorkspaces', options);
+
+/**
+ * List workspaces the caller belongs to
+ */
+export const listWorkspacesOptions = (options?: Options<ListWorkspacesData>) => queryOptions<ListWorkspacesResponse, DefaultError, ListWorkspacesResponse, ReturnType<typeof listWorkspacesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listWorkspaces({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listWorkspacesQueryKey(options)
+});
+
+/**
+ * Create a workspace (global admin only)
+ */
+export const createWorkspaceMutation = (options?: Partial<Options<CreateWorkspaceData>>): UseMutationOptions<CreateWorkspaceResponse, CreateWorkspaceError, Options<CreateWorkspaceData>> => {
+    const mutationOptions: UseMutationOptions<CreateWorkspaceResponse, CreateWorkspaceError, Options<CreateWorkspaceData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createWorkspace({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete a workspace (global admin only)
+ */
+export const deleteWorkspaceMutation = (options?: Partial<Options<DeleteWorkspaceData>>): UseMutationOptions<DeleteWorkspaceResponse, DeleteWorkspaceError, Options<DeleteWorkspaceData>> => {
+    const mutationOptions: UseMutationOptions<DeleteWorkspaceResponse, DeleteWorkspaceError, Options<DeleteWorkspaceData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteWorkspace({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Update a workspace (global admin only)
+ */
+export const updateWorkspaceMutation = (options?: Partial<Options<UpdateWorkspaceData>>): UseMutationOptions<UpdateWorkspaceResponse, UpdateWorkspaceError, Options<UpdateWorkspaceData>> => {
+    const mutationOptions: UseMutationOptions<UpdateWorkspaceResponse, UpdateWorkspaceError, Options<UpdateWorkspaceData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateWorkspace({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listWorkspaceMembersQueryKey = (options: Options<ListWorkspaceMembersData>) => createQueryKey('listWorkspaceMembers', options);
+
+/**
+ * List workspace members
+ */
+export const listWorkspaceMembersOptions = (options: Options<ListWorkspaceMembersData>) => queryOptions<ListWorkspaceMembersResponse, DefaultError, ListWorkspaceMembersResponse, ReturnType<typeof listWorkspaceMembersQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listWorkspaceMembers({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listWorkspaceMembersQueryKey(options)
+});
+
+/**
+ * Add a user to a workspace
+ */
+export const addWorkspaceMemberMutation = (options?: Partial<Options<AddWorkspaceMemberData>>): UseMutationOptions<AddWorkspaceMemberResponse, AddWorkspaceMemberError, Options<AddWorkspaceMemberData>> => {
+    const mutationOptions: UseMutationOptions<AddWorkspaceMemberResponse, AddWorkspaceMemberError, Options<AddWorkspaceMemberData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await addWorkspaceMember({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Remove a user from a workspace
+ */
+export const removeWorkspaceMemberMutation = (options?: Partial<Options<RemoveWorkspaceMemberData>>): UseMutationOptions<RemoveWorkspaceMemberResponse, DefaultError, Options<RemoveWorkspaceMemberData>> => {
+    const mutationOptions: UseMutationOptions<RemoveWorkspaceMemberResponse, DefaultError, Options<RemoveWorkspaceMemberData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await removeWorkspaceMember({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Update a workspace member's role (manager or member)
+ */
+export const updateWorkspaceMemberRoleMutation = (options?: Partial<Options<UpdateWorkspaceMemberRoleData>>): UseMutationOptions<UpdateWorkspaceMemberRoleResponse, UpdateWorkspaceMemberRoleError, Options<UpdateWorkspaceMemberRoleData>> => {
+    const mutationOptions: UseMutationOptions<UpdateWorkspaceMemberRoleResponse, UpdateWorkspaceMemberRoleError, Options<UpdateWorkspaceMemberRoleData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateWorkspaceMemberRole({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

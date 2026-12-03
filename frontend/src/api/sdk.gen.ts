@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateAhspData, CreateAhspErrors, CreateAhspResponses, CreateGroupData, CreateGroupErrors, CreateGroupResponses, CreateProjectData, CreateProjectErrors, CreateProjectPlantData, CreateProjectPlantErrors, CreateProjectPlantResponses, CreateProjectResponses, CreateProjectSectionData, CreateProjectSectionErrors, CreateProjectSectionResponses, CreateRabItemData, CreateRabItemErrors, CreateRabItemResponses, CreateScheduleData, CreateScheduleErrors, CreateScheduleResponses, CreateUnitPriceCategoryData, CreateUnitPriceCategoryErrors, CreateUnitPriceCategoryResponses, CreateUnitPriceData, CreateUnitPriceErrors, CreateUnitPriceResponses, CreateVolumeData, CreateVolumeErrors, CreateVolumeResponses, DeleteAhspData, DeleteAhspErrors, DeleteAhspResponses, DeleteGroupData, DeleteGroupErrors, DeleteGroupResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectPlantData, DeleteProjectPlantErrors, DeleteProjectPlantResponses, DeleteProjectResponses, DeleteProjectSectionData, DeleteProjectSectionErrors, DeleteProjectSectionResponses, DeleteRabItemData, DeleteRabItemErrors, DeleteRabItemResponses, DeleteScheduleData, DeleteScheduleErrors, DeleteScheduleResponses, DeleteUnitPriceCategoryData, DeleteUnitPriceCategoryErrors, DeleteUnitPriceCategoryResponses, DeleteUnitPriceData, DeleteUnitPriceErrors, DeleteUnitPriceResponses, DeleteVolumeData, DeleteVolumeErrors, DeleteVolumeResponses, ExportRabExcelData, ExportRabExcelErrors, ExportRabExcelResponses, ExportRabPdfData, ExportRabPdfErrors, ExportRabPdfResponses, ExportVolumeExcelData, ExportVolumeExcelErrors, ExportVolumeExcelResponses, GetAhspData, GetAhspErrors, GetAhspResponses, GetCostEstimateData, GetCostEstimateErrors, GetCostEstimateResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetProjectData, GetProjectErrors, GetProjectRabData, GetProjectRabErrors, GetProjectRabResponses, GetProjectResponses, ListAhspsData, ListAhspsErrors, ListAhspsResponses, ListGroupsData, ListGroupsErrors, ListGroupsResponses, ListProjectPlantsData, ListProjectPlantsErrors, ListProjectPlantsResponses, ListProjectsData, ListProjectSectionsData, ListProjectSectionsErrors, ListProjectSectionsResponses, ListProjectsErrors, ListProjectsResponses, ListSchedulesData, ListSchedulesErrors, ListSchedulesResponses, ListUnitPriceCategoriesData, ListUnitPriceCategoriesErrors, ListUnitPriceCategoriesResponses, ListUnitPricesData, ListUnitPricesErrors, ListUnitPricesResponses, ListVolumesData, ListVolumesErrors, ListVolumesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, UpdateAhspData, UpdateAhspErrors, UpdateAhspResponses, UpdateGroupData, UpdateGroupErrors, UpdateGroupResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectPlantData, UpdateProjectPlantErrors, UpdateProjectPlantResponses, UpdateProjectResponses, UpdateProjectSectionData, UpdateProjectSectionErrors, UpdateProjectSectionResponses, UpdateRabItemData, UpdateRabItemErrors, UpdateRabItemResponses, UpdateScheduleData, UpdateScheduleErrors, UpdateScheduleResponses, UpdateUnitPriceCategoryData, UpdateUnitPriceCategoryErrors, UpdateUnitPriceCategoryResponses, UpdateUnitPriceData, UpdateUnitPriceErrors, UpdateUnitPriceResponses, UpdateVolumeData, UpdateVolumeErrors, UpdateVolumeResponses } from './types.gen';
+import type { AddWorkspaceMemberData, AddWorkspaceMemberErrors, AddWorkspaceMemberResponses, CreateAhspData, CreateAhspErrors, CreateAhspResponses, CreateGroupData, CreateGroupErrors, CreateGroupResponses, CreateProjectData, CreateProjectErrors, CreateProjectPlantData, CreateProjectPlantErrors, CreateProjectPlantResponses, CreateProjectResponses, CreateProjectSectionData, CreateProjectSectionErrors, CreateProjectSectionResponses, CreateRabItemData, CreateRabItemErrors, CreateRabItemResponses, CreateScheduleData, CreateScheduleErrors, CreateScheduleResponses, CreateUnitPriceCategoryData, CreateUnitPriceCategoryErrors, CreateUnitPriceCategoryResponses, CreateUnitPriceData, CreateUnitPriceErrors, CreateUnitPriceResponses, CreateUserData, CreateUserErrors, CreateUserResponses, CreateVolumeData, CreateVolumeErrors, CreateVolumeResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, DeleteAhspData, DeleteAhspErrors, DeleteAhspResponses, DeleteGroupData, DeleteGroupErrors, DeleteGroupResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectPlantData, DeleteProjectPlantErrors, DeleteProjectPlantResponses, DeleteProjectResponses, DeleteProjectSectionData, DeleteProjectSectionErrors, DeleteProjectSectionResponses, DeleteRabItemData, DeleteRabItemErrors, DeleteRabItemResponses, DeleteScheduleData, DeleteScheduleErrors, DeleteScheduleResponses, DeleteUnitPriceCategoryData, DeleteUnitPriceCategoryErrors, DeleteUnitPriceCategoryResponses, DeleteUnitPriceData, DeleteUnitPriceErrors, DeleteUnitPriceResponses, DeleteUserData, DeleteUserErrors, DeleteUserResponses, DeleteVolumeData, DeleteVolumeErrors, DeleteVolumeResponses, DeleteWorkspaceData, DeleteWorkspaceErrors, DeleteWorkspaceResponses, ExportRabExcelData, ExportRabExcelErrors, ExportRabExcelResponses, ExportRabPdfData, ExportRabPdfErrors, ExportRabPdfResponses, ExportVolumeExcelData, ExportVolumeExcelErrors, ExportVolumeExcelResponses, GetAhspData, GetAhspErrors, GetAhspResponses, GetCostEstimateData, GetCostEstimateErrors, GetCostEstimateResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetProjectData, GetProjectErrors, GetProjectRabData, GetProjectRabErrors, GetProjectRabResponses, GetProjectResponses, ListAhspsData, ListAhspsErrors, ListAhspsResponses, ListGroupsData, ListGroupsErrors, ListGroupsResponses, ListProjectPlantsData, ListProjectPlantsErrors, ListProjectPlantsResponses, ListProjectsData, ListProjectSectionsData, ListProjectSectionsErrors, ListProjectSectionsResponses, ListProjectsErrors, ListProjectsResponses, ListSchedulesData, ListSchedulesErrors, ListSchedulesResponses, ListUnitPriceCategoriesData, ListUnitPriceCategoriesErrors, ListUnitPriceCategoriesResponses, ListUnitPricesData, ListUnitPricesErrors, ListUnitPricesResponses, ListUsersData, ListUsersResponses, ListVolumesData, ListVolumesErrors, ListVolumesResponses, ListWorkspaceMembersData, ListWorkspaceMembersResponses, ListWorkspacesData, ListWorkspacesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, RemoveWorkspaceMemberData, RemoveWorkspaceMemberResponses, UpdateAhspData, UpdateAhspErrors, UpdateAhspResponses, UpdateGroupData, UpdateGroupErrors, UpdateGroupResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectPlantData, UpdateProjectPlantErrors, UpdateProjectPlantResponses, UpdateProjectResponses, UpdateProjectSectionData, UpdateProjectSectionErrors, UpdateProjectSectionResponses, UpdateRabItemData, UpdateRabItemErrors, UpdateRabItemResponses, UpdateScheduleData, UpdateScheduleErrors, UpdateScheduleResponses, UpdateUnitPriceCategoryData, UpdateUnitPriceCategoryErrors, UpdateUnitPriceCategoryResponses, UpdateUnitPriceData, UpdateUnitPriceErrors, UpdateUnitPriceResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses, UpdateVolumeData, UpdateVolumeErrors, UpdateVolumeResponses, UpdateWorkspaceData, UpdateWorkspaceErrors, UpdateWorkspaceMemberRoleData, UpdateWorkspaceMemberRoleErrors, UpdateWorkspaceMemberRoleResponses, UpdateWorkspaceResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -401,6 +401,40 @@ export const updateUnitPrice = <ThrowOnError extends boolean = false>(options: O
 });
 
 /**
+ * List users (global admin only)
+ */
+export const listUsers = <ThrowOnError extends boolean = false>(options?: Options<ListUsersData, ThrowOnError>): RequestResult<ListUsersResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListUsersResponses, unknown, ThrowOnError>({ url: '/users', ...options });
+
+/**
+ * Create a user (global admin only)
+ */
+export const createUser = <ThrowOnError extends boolean = false>(options: Options<CreateUserData, ThrowOnError>): RequestResult<CreateUserResponses, CreateUserErrors, ThrowOnError> => (options.client ?? client).post<CreateUserResponses, CreateUserErrors, ThrowOnError>({
+    url: '/users',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a user (global admin only)
+ */
+export const deleteUser = <ThrowOnError extends boolean = false>(options: Options<DeleteUserData, ThrowOnError>): RequestResult<DeleteUserResponses, DeleteUserErrors, ThrowOnError> => (options.client ?? client).delete<DeleteUserResponses, DeleteUserErrors, ThrowOnError>({ url: '/users/{id}', ...options });
+
+/**
+ * Update a user's role and workspace (global admin only)
+ */
+export const updateUser = <ThrowOnError extends boolean = false>(options: Options<UpdateUserData, ThrowOnError>): RequestResult<UpdateUserResponses, UpdateUserErrors, ThrowOnError> => (options.client ?? client).put<UpdateUserResponses, UpdateUserErrors, ThrowOnError>({
+    url: '/users/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Delete volume entry
  */
 export const deleteVolume = <ThrowOnError extends boolean = false>(options: Options<DeleteVolumeData, ThrowOnError>): RequestResult<DeleteVolumeResponses, DeleteVolumeErrors, ThrowOnError> => (options.client ?? client).delete<DeleteVolumeResponses, DeleteVolumeErrors, ThrowOnError>({ url: '/volumes/{id}', ...options });
@@ -410,6 +444,74 @@ export const deleteVolume = <ThrowOnError extends boolean = false>(options: Opti
  */
 export const updateVolume = <ThrowOnError extends boolean = false>(options: Options<UpdateVolumeData, ThrowOnError>): RequestResult<UpdateVolumeResponses, UpdateVolumeErrors, ThrowOnError> => (options.client ?? client).put<UpdateVolumeResponses, UpdateVolumeErrors, ThrowOnError>({
     url: '/volumes/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List workspaces the caller belongs to
+ */
+export const listWorkspaces = <ThrowOnError extends boolean = false>(options?: Options<ListWorkspacesData, ThrowOnError>): RequestResult<ListWorkspacesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListWorkspacesResponses, unknown, ThrowOnError>({ url: '/workspaces', ...options });
+
+/**
+ * Create a workspace (global admin only)
+ */
+export const createWorkspace = <ThrowOnError extends boolean = false>(options: Options<CreateWorkspaceData, ThrowOnError>): RequestResult<CreateWorkspaceResponses, CreateWorkspaceErrors, ThrowOnError> => (options.client ?? client).post<CreateWorkspaceResponses, CreateWorkspaceErrors, ThrowOnError>({
+    url: '/workspaces',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a workspace (global admin only)
+ */
+export const deleteWorkspace = <ThrowOnError extends boolean = false>(options: Options<DeleteWorkspaceData, ThrowOnError>): RequestResult<DeleteWorkspaceResponses, DeleteWorkspaceErrors, ThrowOnError> => (options.client ?? client).delete<DeleteWorkspaceResponses, DeleteWorkspaceErrors, ThrowOnError>({ url: '/workspaces/{id}', ...options });
+
+/**
+ * Update a workspace (global admin only)
+ */
+export const updateWorkspace = <ThrowOnError extends boolean = false>(options: Options<UpdateWorkspaceData, ThrowOnError>): RequestResult<UpdateWorkspaceResponses, UpdateWorkspaceErrors, ThrowOnError> => (options.client ?? client).put<UpdateWorkspaceResponses, UpdateWorkspaceErrors, ThrowOnError>({
+    url: '/workspaces/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List workspace members
+ */
+export const listWorkspaceMembers = <ThrowOnError extends boolean = false>(options: Options<ListWorkspaceMembersData, ThrowOnError>): RequestResult<ListWorkspaceMembersResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListWorkspaceMembersResponses, unknown, ThrowOnError>({ url: '/workspaces/{id}/members', ...options });
+
+/**
+ * Add a user to a workspace
+ */
+export const addWorkspaceMember = <ThrowOnError extends boolean = false>(options: Options<AddWorkspaceMemberData, ThrowOnError>): RequestResult<AddWorkspaceMemberResponses, AddWorkspaceMemberErrors, ThrowOnError> => (options.client ?? client).post<AddWorkspaceMemberResponses, AddWorkspaceMemberErrors, ThrowOnError>({
+    url: '/workspaces/{id}/members',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove a user from a workspace
+ */
+export const removeWorkspaceMember = <ThrowOnError extends boolean = false>(options: Options<RemoveWorkspaceMemberData, ThrowOnError>): RequestResult<RemoveWorkspaceMemberResponses, unknown, ThrowOnError> => (options.client ?? client).delete<RemoveWorkspaceMemberResponses, unknown, ThrowOnError>({ url: '/workspaces/{id}/members/{userID}', ...options });
+
+/**
+ * Update a workspace member's role (manager or member)
+ */
+export const updateWorkspaceMemberRole = <ThrowOnError extends boolean = false>(options: Options<UpdateWorkspaceMemberRoleData, ThrowOnError>): RequestResult<UpdateWorkspaceMemberRoleResponses, UpdateWorkspaceMemberRoleErrors, ThrowOnError> => (options.client ?? client).put<UpdateWorkspaceMemberRoleResponses, UpdateWorkspaceMemberRoleErrors, ThrowOnError>({
+    url: '/workspaces/{id}/members/{userID}',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -1,5 +1,28 @@
 basePath: /api/v1
 definitions:
+  AddMemberReq:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+      role:
+        type: string
+    required:
+    - email
+    - name
+    - password
+    - role
+    type: object
+  AddMemberRes:
+    properties:
+      data:
+        $ref: '#/definitions/MemberItem'
+    required:
+    - data
+    type: object
   AhspDTO:
     properties:
       code:
@@ -363,6 +386,31 @@ definitions:
     - unit_price
     - work_item
     type: object
+  CreateUserReq:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+      role:
+        type: string
+      workspace_id:
+        type: integer
+    required:
+    - email
+    - name
+    - password
+    - role
+    type: object
+  CreateUserRes:
+    properties:
+      data:
+        $ref: '#/definitions/User'
+    required:
+    - data
+    type: object
   CreateVolumeInput:
     properties:
       ahsp_id:
@@ -395,7 +443,42 @@ definitions:
     - unit_weight
     - work_item
     type: object
+  CreateWorkspaceReq:
+    properties:
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  CreateWorkspaceRes:
+    properties:
+      data:
+        $ref: '#/definitions/Workspace'
+    required:
+    - data
+    type: object
+  DeleteMemberRes:
+    properties:
+      message:
+        type: string
+    required:
+    - message
+    type: object
   DeleteRes:
+    properties:
+      message:
+        type: string
+    required:
+    - message
+    type: object
+  DeleteUserRes:
+    properties:
+      message:
+        type: string
+    required:
+    - message
+    type: object
+  DeleteWorkspaceRes:
     properties:
       message:
         type: string
@@ -458,6 +541,15 @@ definitions:
     - database
     - status
     type: object
+  ListMembersRes:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/MemberItem'
+        type: array
+    required:
+    - data
+    type: object
   ListRes:
     properties:
       data:
@@ -475,6 +567,24 @@ definitions:
     - page
     - page_size
     - total
+    type: object
+  ListUsersRes:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/User'
+        type: array
+    required:
+    - data
+    type: object
+  ListWorkspacesRes:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/WorkspaceItem'
+        type: array
+    required:
+    - data
     type: object
   LoginReq:
     properties:
@@ -514,6 +624,32 @@ definitions:
         type: boolean
     required:
     - ok
+    type: object
+  MemberItem:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      role:
+        $ref: '#/definitions/UserRole'
+      updated_at:
+        type: string
+      user_email:
+        type: string
+      user_id:
+        type: integer
+      user_name:
+        type: string
+      workspace_id:
+        type: integer
+    required:
+    - created_at
+    - id
+    - role
+    - updated_at
+    - user_id
+    - workspace_id
     type: object
   Project:
     properties:
@@ -565,6 +701,8 @@ definitions:
         $ref: '#/definitions/ProjectStatus'
       updated_at:
         type: string
+      workspace_id:
+        type: integer
     required:
     - budget
     - created_at
@@ -586,6 +724,7 @@ definitions:
     - section
     - status
     - updated_at
+    - workspace_id
     type: object
   ProjectPlantDTO:
     properties:
@@ -649,6 +788,8 @@ definitions:
         type: integer
       work_item:
         type: string
+      workspace_id:
+        type: integer
     required:
     - created_at
     - group
@@ -660,6 +801,7 @@ definitions:
     - updated_at
     - volume
     - work_item
+    - workspace_id
     type: object
   RabItemDTO:
     properties:
@@ -742,6 +884,8 @@ definitions:
         type: number
       work_item:
         type: string
+      workspace_id:
+        type: integer
     required:
     - code
     - created_at
@@ -755,6 +899,7 @@ definitions:
     - updated_at
     - weight
     - work_item
+    - workspace_id
     type: object
   ScheduleDTO:
     properties:
@@ -869,6 +1014,26 @@ definitions:
       name:
         example: Pekerjaan Finishing
         type: string
+    type: object
+  UpdateMemberRoleReq:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+      role:
+        type: string
+    required:
+    - role
+    type: object
+  UpdateMemberRoleRes:
+    properties:
+      data:
+        $ref: '#/definitions/MemberItem'
+    required:
+    - data
     type: object
   UpdateProjectPlantInput:
     properties:
@@ -991,6 +1156,28 @@ definitions:
       work_item:
         type: string
     type: object
+  UpdateUserReq:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+      role:
+        type: string
+      workspace_id:
+        type: integer
+    required:
+    - role
+    type: object
+  UpdateUserRes:
+    properties:
+      data:
+        $ref: '#/definitions/User'
+    required:
+    - data
+    type: object
   UpdateVolumeInput:
     properties:
       ahsp_id:
@@ -1018,14 +1205,62 @@ definitions:
       work_item:
         type: string
     type: object
+  UpdateWorkspaceReq:
+    properties:
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  UpdateWorkspaceRes:
+    properties:
+      data:
+        $ref: '#/definitions/Workspace'
+    required:
+    - data
+    type: object
+  User:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      role:
+        $ref: '#/definitions/UserRole'
+      updated_at:
+        type: string
+      workspace:
+        allOf:
+        - $ref: '#/definitions/Workspace'
+        description: Workspace is populated by list queries that request it.
+      workspace_id:
+        description: WorkspaceID is nil for global admins; every other user has one
+          workspace.
+        type: integer
+    required:
+    - created_at
+    - email
+    - id
+    - name
+    - role
+    - updated_at
+    type: object
   UserRole:
     enum:
     - admin
-    - staff
+    - manager
+    - member
+    - member
     type: string
     x-enum-varnames:
+    - RoleSuperAdmin
     - RoleAdmin
-    - RoleStaff
+    - RoleMember
+    - RoleUser
   VolumeRowDTO:
     properties:
       date:
@@ -1068,6 +1303,41 @@ definitions:
     - unit_weight
     - width
     - work_item
+    type: object
+  Workspace:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      updated_at:
+        type: string
+    required:
+    - created_at
+    - id
+    - name
+    - updated_at
+    type: object
+  WorkspaceItem:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      role:
+        $ref: '#/definitions/UserRole'
+      updated_at:
+        type: string
+    required:
+    - created_at
+    - id
+    - name
+    - role
+    - updated_at
     type: object
 info:
   contact: {}
@@ -2574,6 +2844,125 @@ paths:
       summary: Update unit price
       tags:
       - unit-prices
+  /users:
+    get:
+      operationId: listUsers
+      parameters:
+      - collectionFormat: multi
+        description: Related data to include (e.g. workspace)
+        in: query
+        items:
+          type: string
+        name: includes
+        type: array
+      - description: Search by name, email, role or workspace
+        in: query
+        name: keyword
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ListUsersRes'
+      summary: List users (global admin only)
+      tags:
+      - users
+    post:
+      consumes:
+      - application/json
+      operationId: createUser
+      parameters:
+      - description: User input
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateUserReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/CreateUserRes'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Create a user (global admin only)
+      tags:
+      - users
+  /users/{id}:
+    delete:
+      operationId: deleteUser
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DeleteUserRes'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Delete a user (global admin only)
+      tags:
+      - users
+    put:
+      consumes:
+      - application/json
+      operationId: updateUser
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User input
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateUserReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/UpdateUserRes'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Update a user's role and workspace (global admin only)
+      tags:
+      - users
   /volumes/{id}:
     delete:
       operationId: deleteVolume
@@ -2639,4 +3028,225 @@ paths:
       summary: Update volume entry
       tags:
       - volume
+  /workspaces:
+    get:
+      operationId: listWorkspaces
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ListWorkspacesRes'
+      summary: List workspaces the caller belongs to
+      tags:
+      - workspaces
+    post:
+      consumes:
+      - application/json
+      operationId: createWorkspace
+      parameters:
+      - description: Workspace input
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateWorkspaceReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/CreateWorkspaceRes'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Create a workspace (global admin only)
+      tags:
+      - workspaces
+  /workspaces/{id}:
+    delete:
+      operationId: deleteWorkspace
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DeleteWorkspaceRes'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Delete a workspace (global admin only)
+      tags:
+      - workspaces
+    put:
+      consumes:
+      - application/json
+      operationId: updateWorkspace
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Workspace input
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateWorkspaceReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/UpdateWorkspaceRes'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Update a workspace (global admin only)
+      tags:
+      - workspaces
+  /workspaces/{id}/members:
+    get:
+      operationId: listWorkspaceMembers
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ListMembersRes'
+      summary: List workspace members
+      tags:
+      - workspaces
+    post:
+      consumes:
+      - application/json
+      operationId: addWorkspaceMember
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Member input
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/AddMemberReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/AddMemberRes'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Add a user to a workspace
+      tags:
+      - workspaces
+  /workspaces/{id}/members/{userID}:
+    delete:
+      operationId: removeWorkspaceMember
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User ID
+        in: path
+        name: userID
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DeleteMemberRes'
+      summary: Remove a user from a workspace
+      tags:
+      - workspaces
+    put:
+      consumes:
+      - application/json
+      operationId: updateWorkspaceMemberRole
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User ID
+        in: path
+        name: userID
+        required: true
+        type: string
+      - description: Role input
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateMemberRoleReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/UpdateMemberRoleRes'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Update a workspace member's role (manager or member)
+      tags:
+      - workspaces
 swagger: "2.0"

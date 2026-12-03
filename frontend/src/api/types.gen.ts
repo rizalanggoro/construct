@@ -4,6 +4,17 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}/api/v1` | (string & {});
 };
 
+export type AddMemberReq = {
+    email: string;
+    name: string;
+    password: string;
+    role: string;
+};
+
+export type AddMemberRes = {
+    data: MemberItem;
+};
+
 export type AhspDto = {
     code: string;
     id: string;
@@ -154,6 +165,18 @@ export type CreateUnitPriceInput = {
     work_item: string;
 };
 
+export type CreateUserReq = {
+    email: string;
+    name: string;
+    password: string;
+    role: string;
+    workspace_id?: number;
+};
+
+export type CreateUserRes = {
+    data: User;
+};
+
 export type CreateVolumeInput = {
     ahsp_id?: string;
     date?: string;
@@ -169,7 +192,27 @@ export type CreateVolumeInput = {
     work_item: string;
 };
 
+export type CreateWorkspaceReq = {
+    name: string;
+};
+
+export type CreateWorkspaceRes = {
+    data: Workspace;
+};
+
+export type DeleteMemberRes = {
+    message: string;
+};
+
 export type DeleteRes = {
+    message: string;
+};
+
+export type DeleteUserRes = {
+    message: string;
+};
+
+export type DeleteWorkspaceRes = {
     message: string;
 };
 
@@ -201,11 +244,23 @@ export type HealthResponse = {
     time?: string;
 };
 
+export type ListMembersRes = {
+    data: Array<MemberItem>;
+};
+
 export type ListRes = {
     data: Array<Project>;
     page: number;
     page_size: number;
     total: number;
+};
+
+export type ListUsersRes = {
+    data: Array<User>;
+};
+
+export type ListWorkspacesRes = {
+    data: Array<WorkspaceItem>;
 };
 
 export type LoginReq = {
@@ -224,6 +279,17 @@ export type LoginRes = {
 
 export type LogoutRes = {
     ok: boolean;
+};
+
+export type MemberItem = {
+    created_at: string;
+    id: number;
+    role: UserRole;
+    updated_at: string;
+    user_email?: string;
+    user_id: number;
+    user_name?: string;
+    workspace_id: number;
 };
 
 export type Project = {
@@ -249,6 +315,7 @@ export type Project = {
     section: string;
     status: ProjectStatus;
     updated_at: string;
+    workspace_id: number;
 };
 
 export type ProjectPlantDto = {
@@ -277,6 +344,7 @@ export type RabItem = {
     volume: number;
     volume_id?: number;
     work_item: string;
+    workspace_id: number;
 };
 
 export type RabItemDto = {
@@ -315,6 +383,7 @@ export type Schedule = {
     updated_at: string;
     weight: number;
     work_item: string;
+    workspace_id: number;
 };
 
 export type ScheduleDto = {
@@ -359,6 +428,17 @@ export type UnitPriceListRes = {
 export type UpdateGroupInput = {
     code?: string;
     name?: string;
+};
+
+export type UpdateMemberRoleReq = {
+    email?: string;
+    name?: string;
+    password?: string;
+    role: string;
+};
+
+export type UpdateMemberRoleRes = {
+    data: MemberItem;
 };
 
 export type UpdateProjectPlantInput = {
@@ -429,6 +509,18 @@ export type UpdateUnitPriceInput = {
     work_item?: string;
 };
 
+export type UpdateUserReq = {
+    email?: string;
+    name?: string;
+    password?: string;
+    role: string;
+    workspace_id?: number;
+};
+
+export type UpdateUserRes = {
+    data: User;
+};
+
 export type UpdateVolumeInput = {
     ahsp_id?: string;
     date?: string;
@@ -444,7 +536,32 @@ export type UpdateVolumeInput = {
     work_item?: string;
 };
 
-export type UserRole = 'admin' | 'staff';
+export type UpdateWorkspaceReq = {
+    name: string;
+};
+
+export type UpdateWorkspaceRes = {
+    data: Workspace;
+};
+
+export type User = {
+    created_at: string;
+    email: string;
+    id: number;
+    name: string;
+    role: UserRole;
+    updated_at: string;
+    /**
+     * Workspace is populated by list queries that request it.
+     */
+    workspace?: Workspace;
+    /**
+     * WorkspaceID is nil for global admins; every other user has one workspace.
+     */
+    workspace_id?: number;
+};
+
+export type UserRole = 'admin' | 'manager' | 'member' | 'member';
 
 export type VolumeRowDto = {
     date: string;
@@ -460,6 +577,21 @@ export type VolumeRowDto = {
     unit_weight: string;
     width: string;
     work_item: string;
+};
+
+export type Workspace = {
+    created_at: string;
+    id: number;
+    name: string;
+    updated_at: string;
+};
+
+export type WorkspaceItem = {
+    created_at: string;
+    id: number;
+    name: string;
+    role: UserRole;
+    updated_at: string;
 };
 
 export type ListAhspsData = {
@@ -2222,6 +2354,138 @@ export type UpdateUnitPriceResponses = {
 
 export type UpdateUnitPriceResponse = UpdateUnitPriceResponses[keyof UpdateUnitPriceResponses];
 
+export type ListUsersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Related data to include (e.g. workspace)
+         */
+        includes?: Array<string>;
+        /**
+         * Search by name, email, role or workspace
+         */
+        keyword?: string;
+    };
+    url: '/users';
+};
+
+export type ListUsersResponses = {
+    /**
+     * OK
+     */
+    200: ListUsersRes;
+};
+
+export type ListUsersResponse = ListUsersResponses[keyof ListUsersResponses];
+
+export type CreateUserData = {
+    /**
+     * User input
+     */
+    body: CreateUserReq;
+    path?: never;
+    query?: never;
+    url: '/users';
+};
+
+export type CreateUserErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+};
+
+export type CreateUserError = CreateUserErrors[keyof CreateUserErrors];
+
+export type CreateUserResponses = {
+    /**
+     * Created
+     */
+    201: CreateUserRes;
+};
+
+export type CreateUserResponse = CreateUserResponses[keyof CreateUserResponses];
+
+export type DeleteUserData = {
+    body?: never;
+    path: {
+        /**
+         * User ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/users/{id}';
+};
+
+export type DeleteUserErrors = {
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteUserError = DeleteUserErrors[keyof DeleteUserErrors];
+
+export type DeleteUserResponses = {
+    /**
+     * OK
+     */
+    200: DeleteUserRes;
+};
+
+export type DeleteUserResponse = DeleteUserResponses[keyof DeleteUserResponses];
+
+export type UpdateUserData = {
+    /**
+     * User input
+     */
+    body: UpdateUserReq;
+    path: {
+        /**
+         * User ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/users/{id}';
+};
+
+export type UpdateUserErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type UpdateUserError = UpdateUserErrors[keyof UpdateUserErrors];
+
+export type UpdateUserResponses = {
+    /**
+     * OK
+     */
+    200: UpdateUserRes;
+};
+
+export type UpdateUserResponse = UpdateUserResponses[keyof UpdateUserResponses];
+
 export type DeleteVolumeData = {
     body?: never;
     path: {
@@ -2298,3 +2562,250 @@ export type UpdateVolumeResponses = {
 };
 
 export type UpdateVolumeResponse = UpdateVolumeResponses[keyof UpdateVolumeResponses];
+
+export type ListWorkspacesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/workspaces';
+};
+
+export type ListWorkspacesResponses = {
+    /**
+     * OK
+     */
+    200: ListWorkspacesRes;
+};
+
+export type ListWorkspacesResponse = ListWorkspacesResponses[keyof ListWorkspacesResponses];
+
+export type CreateWorkspaceData = {
+    /**
+     * Workspace input
+     */
+    body: CreateWorkspaceReq;
+    path?: never;
+    query?: never;
+    url: '/workspaces';
+};
+
+export type CreateWorkspaceErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+};
+
+export type CreateWorkspaceError = CreateWorkspaceErrors[keyof CreateWorkspaceErrors];
+
+export type CreateWorkspaceResponses = {
+    /**
+     * Created
+     */
+    201: CreateWorkspaceRes;
+};
+
+export type CreateWorkspaceResponse = CreateWorkspaceResponses[keyof CreateWorkspaceResponses];
+
+export type DeleteWorkspaceData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/workspaces/{id}';
+};
+
+export type DeleteWorkspaceErrors = {
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteWorkspaceError = DeleteWorkspaceErrors[keyof DeleteWorkspaceErrors];
+
+export type DeleteWorkspaceResponses = {
+    /**
+     * OK
+     */
+    200: DeleteWorkspaceRes;
+};
+
+export type DeleteWorkspaceResponse = DeleteWorkspaceResponses[keyof DeleteWorkspaceResponses];
+
+export type UpdateWorkspaceData = {
+    /**
+     * Workspace input
+     */
+    body: UpdateWorkspaceReq;
+    path: {
+        /**
+         * Workspace ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/workspaces/{id}';
+};
+
+export type UpdateWorkspaceErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type UpdateWorkspaceError = UpdateWorkspaceErrors[keyof UpdateWorkspaceErrors];
+
+export type UpdateWorkspaceResponses = {
+    /**
+     * OK
+     */
+    200: UpdateWorkspaceRes;
+};
+
+export type UpdateWorkspaceResponse = UpdateWorkspaceResponses[keyof UpdateWorkspaceResponses];
+
+export type ListWorkspaceMembersData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/workspaces/{id}/members';
+};
+
+export type ListWorkspaceMembersResponses = {
+    /**
+     * OK
+     */
+    200: ListMembersRes;
+};
+
+export type ListWorkspaceMembersResponse = ListWorkspaceMembersResponses[keyof ListWorkspaceMembersResponses];
+
+export type AddWorkspaceMemberData = {
+    /**
+     * Member input
+     */
+    body: AddMemberReq;
+    path: {
+        /**
+         * Workspace ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/workspaces/{id}/members';
+};
+
+export type AddWorkspaceMemberErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type AddWorkspaceMemberError = AddWorkspaceMemberErrors[keyof AddWorkspaceMemberErrors];
+
+export type AddWorkspaceMemberResponses = {
+    /**
+     * Created
+     */
+    201: AddMemberRes;
+};
+
+export type AddWorkspaceMemberResponse = AddWorkspaceMemberResponses[keyof AddWorkspaceMemberResponses];
+
+export type RemoveWorkspaceMemberData = {
+    body?: never;
+    path: {
+        /**
+         * Workspace ID
+         */
+        id: string;
+        /**
+         * User ID
+         */
+        userID: string;
+    };
+    query?: never;
+    url: '/workspaces/{id}/members/{userID}';
+};
+
+export type RemoveWorkspaceMemberResponses = {
+    /**
+     * OK
+     */
+    200: DeleteMemberRes;
+};
+
+export type RemoveWorkspaceMemberResponse = RemoveWorkspaceMemberResponses[keyof RemoveWorkspaceMemberResponses];
+
+export type UpdateWorkspaceMemberRoleData = {
+    /**
+     * Role input
+     */
+    body: UpdateMemberRoleReq;
+    path: {
+        /**
+         * Workspace ID
+         */
+        id: string;
+        /**
+         * User ID
+         */
+        userID: string;
+    };
+    query?: never;
+    url: '/workspaces/{id}/members/{userID}';
+};
+
+export type UpdateWorkspaceMemberRoleErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+};
+
+export type UpdateWorkspaceMemberRoleError = UpdateWorkspaceMemberRoleErrors[keyof UpdateWorkspaceMemberRoleErrors];
+
+export type UpdateWorkspaceMemberRoleResponses = {
+    /**
+     * OK
+     */
+    200: UpdateMemberRoleRes;
+};
+
+export type UpdateWorkspaceMemberRoleResponse = UpdateWorkspaceMemberRoleResponses[keyof UpdateWorkspaceMemberRoleResponses];
