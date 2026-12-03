@@ -11,6 +11,7 @@ import {
   clearAccessToken,
   decodeAccessToken,
   getAccessToken,
+  getActiveWorkspaceId,
   isAuthRequest,
   refreshAccess,
   useAuthStore,
@@ -39,6 +40,10 @@ client.interceptors.request.use(async (request) => {
     }
     if (token && !request.headers.has("Authorization")) {
       request.headers.set("Authorization", `Bearer ${token}`);
+    }
+    const workspaceId = getActiveWorkspaceId();
+    if (workspaceId && !request.headers.has("X-Workspace-ID")) {
+      request.headers.set("X-Workspace-ID", workspaceId);
     }
   }
   retryRequests.set(request, request.clone());

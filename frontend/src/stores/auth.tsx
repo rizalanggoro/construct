@@ -3,13 +3,14 @@ import {
   loginMutation,
   logoutMutation,
 } from "@/api/@tanstack/react-query.gen";
-import { refreshToken } from "@/api/sdk.gen";
+import { listWorkspaces, refreshToken } from "@/api/sdk.gen";
 import type { UserRole } from "@/api/types.gen";
 import { create } from "zustand";
 
 import { useActiveProjectStore } from "@/stores/active-project-store";
 
 export const ACCESS_TOKEN_KEY = "musashi_access_token";
+export const WORKSPACE_KEY = "musashi_workspace_id";
 
 export interface SessionUser {
   id: string;
@@ -18,16 +19,70 @@ export interface SessionUser {
   role: UserRole;
 }
 
-interface AuthState {
-  user: SessionUser | undefined;
-  isAdmin: boolean;
-  setSession: (user: SessionUser | undefined) => void;
+export interface WorkspaceInfo {
+  id: string;
+  name: string;
+  role: "manager" | "member";
 }
 
-export const useAuthStore = create<AuthState>()((set) => ({
+interface AuthState {
+  user: SessionUser | undefined;
+  /** True for global admin or workspace manager — may edit data. */
+  isAdmin: boolean;
+  isSuperAdmin: boolean;
+  workspaceId: string | undefined;
+  workspaces: WorkspaceInfo[];
+  setSession: (user: SessionUser | undefined) => void;
+  setWorkspaces: (workspaces: WorkspaceInfo[]) => void;
+  setActiveWorkspace: (workspaceId: string | undefined) => void;
+}
+
+function effectiveAdmin(
+  user: SessionUser | undefined,
+  workspaceId: string | undefined,
+  workspaces: WorkspaceInfo[],
+): boolean {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  return workspaces.find((w) => w.id === workspaceId)?.role === "manager";
+}
+
+export const useAuthStore = create<AuthState>()((set, get) => ({
   user: undefined,
   isAdmin: false,
-  setSession: (user) => set({ user, isAdmin: user?.role === "admin" }),
+  isSuperAdmin: false,
+  workspaceId: typeof localStorage !== "undefined" ? (localStorage.getItem(WORKSPACE_KEY) ?? undefined) : undefined,
+  workspaces: [],
+  setSession: (user) => {
+    const { workspaceId, workspaces } = get();
+    set({
+      user,
+      isSuperAdmin: user?.role === "admin",
+      isAdmin: effectiveAdmin(user, workspaceId, workspaces),
+    });
+  },
+  setWorkspaces: (workspaces) => {
+    let workspaceId = get().workspaceId;
+    if (!workspaces.some((w) => w.id === workspaceId)) {
+      workspaceId = workspaces[0]?.id;
+    }
+    if (workspaceId) localStorage.setItem(WORKSPACE_KEY, workspaceId);
+    else localStorage.removeItem(WORKSPACE_KEY);
+    set({
+      workspaces,
+      workspaceId,
+      isAdmin: effectiveAdmin(get().user, workspaceId, workspaces),
+    });
+  },
+  setActiveWorkspace: (workspaceId) => {
+    if (workspaceId) localStorage.setItem(WORKSPACE_KEY, workspaceId);
+    else localStorage.removeItem(WORKSPACE_KEY);
+    useActiveProjectStore.getState().clearActiveProject();
+    set({
+      workspaceId,
+      isAdmin: effectiveAdmin(get().user, workspaceId, get().workspaces),
+    });
+  },
 }));
 
 export function getAccessToken() {
@@ -63,6 +118,22 @@ export function decodeAccessToken(token: string | null): SessionUser | undefined
   }
 }
 
+export function getActiveWorkspaceId() {
+  return useAuthStore.getState().workspaceId;
+}
+
+export async function loadWorkspaces(): Promise<WorkspaceInfo[]> {
+  const { data, response } = await listWorkspaces();
+  if (!response?.ok || !data?.data) return [];
+  const items: WorkspaceInfo[] = data.data.map((w) => ({
+    id: String(w.id),
+    name: w.name,
+    role: w.role as WorkspaceInfo["role"],
+  }));
+  useAuthStore.getState().setWorkspaces(items);
+  return items;
+}
+
 export function isAuthRequest(request: Request) {
   return [
     "/auth/login",
@@ -96,7 +167,7 @@ export function refreshAccess(): Promise<string | null> {
 
 export function useAuth() {
   const queryClient = useQueryClient();
-  const { user, isAdmin } = useAuthStore();
+  const { user, isAdmin, isSuperAdmin, workspaceId, workspaces } = useAuthStore();
   const loginMut = useMutation(loginMutation());
   const logoutMut = useMutation(logoutMutation());
 
@@ -114,6 +185,7 @@ export function useAuth() {
       name: res.name,
       role: res.role,
     });
+    await loadWorkspaces();
     await queryClient.invalidateQueries();
   };
 
@@ -122,7 +194,9 @@ export function useAuth() {
       await logoutMut.mutateAsync({});
     } finally {
       clearAccessToken();
+      localStorage.removeItem(WORKSPACE_KEY);
       useActiveProjectStore.getState().clearActiveProject();
+      useAuthStore.getState().setWorkspaces([]);
       useAuthStore.getState().setSession(undefined);
       await queryClient.invalidateQueries();
     }
@@ -134,5 +208,14 @@ export function useAuth() {
     }
   };
 
-  return { user, isAdmin, login, logout, openLoginModal };
+  return {
+    user,
+    isAdmin,
+    isSuperAdmin,
+    workspaceId,
+    workspaces,
+    login,
+    logout,
+    openLoginModal,
+  };
 }

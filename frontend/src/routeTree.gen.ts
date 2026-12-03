@@ -19,7 +19,9 @@ import { Route as ProjectSectionsIndexRouteImport } from './routes/project-secti
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as RabIndexRouteImport } from './routes/rab/index'
 import { Route as UnitPricesIndexRouteImport } from './routes/unit-prices/index'
+import { Route as UsersIndexRouteImport } from './routes/users/index'
 import { Route as VolumeIndexRouteImport } from './routes/volume/index'
+import { Route as WorkspacesIndexRouteImport } from './routes/workspaces/index'
 import { Route as AhspIdIndexRouteImport } from './routes/ahsp/$id/index'
 import { Route as AhspNewIndexRouteImport } from './routes/ahsp/new/index'
 import { Route as ProjectsNewIndexRouteImport } from './routes/projects/new/index'
@@ -32,6 +34,7 @@ import { Route as ProjectsIdEditIndexRouteImport } from './routes/projects/$id/e
 import { Route as RabIdEditIndexRouteImport } from './routes/rab/$id/edit/index'
 import { Route as UnitPricesIdEditIndexRouteImport } from './routes/unit-prices/$id/edit/index'
 import { Route as VolumeIdEditIndexRouteImport } from './routes/volume/$id/edit/index'
+import { Route as WorkspacesIdMembersIndexRouteImport } from './routes/workspaces/$id/members/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -83,9 +86,19 @@ const UnitPricesIndexRoute = UnitPricesIndexRouteImport.update({
   path: '/unit-prices/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UsersIndexRoute = UsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VolumeIndexRoute = VolumeIndexRouteImport.update({
   id: '/volume/',
   path: '/volume/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkspacesIndexRoute = WorkspacesIndexRouteImport.update({
+  id: '/workspaces/',
+  path: '/workspaces/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AhspIdIndexRoute = AhspIdIndexRouteImport.update({
@@ -149,6 +162,12 @@ const VolumeIdEditIndexRoute = VolumeIdEditIndexRouteImport.update({
   path: '/volume/$id/edit/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkspacesIdMembersIndexRoute =
+  WorkspacesIdMembersIndexRouteImport.update({
+    id: '/workspaces/$id/members/',
+    path: '/workspaces/$id/members/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -161,7 +180,9 @@ export interface FileRoutesByFullPath {
   '/projects/': typeof ProjectsIndexRoute
   '/rab/': typeof RabIndexRoute
   '/unit-prices/': typeof UnitPricesIndexRoute
+  '/users/': typeof UsersIndexRoute
   '/volume/': typeof VolumeIndexRoute
+  '/workspaces/': typeof WorkspacesIndexRoute
   '/ahsp/$id/': typeof AhspIdIndexRoute
   '/ahsp/new/': typeof AhspNewIndexRoute
   '/projects/new/': typeof ProjectsNewIndexRoute
@@ -174,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/rab/$id/edit/': typeof RabIdEditIndexRoute
   '/unit-prices/$id/edit/': typeof UnitPricesIdEditIndexRoute
   '/volume/$id/edit/': typeof VolumeIdEditIndexRoute
+  '/workspaces/$id/members/': typeof WorkspacesIdMembersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -186,7 +208,9 @@ export interface FileRoutesByTo {
   '/projects': typeof ProjectsIndexRoute
   '/rab': typeof RabIndexRoute
   '/unit-prices': typeof UnitPricesIndexRoute
+  '/users': typeof UsersIndexRoute
   '/volume': typeof VolumeIndexRoute
+  '/workspaces': typeof WorkspacesIndexRoute
   '/ahsp/$id': typeof AhspIdIndexRoute
   '/ahsp/new': typeof AhspNewIndexRoute
   '/projects/new': typeof ProjectsNewIndexRoute
@@ -199,6 +223,7 @@ export interface FileRoutesByTo {
   '/rab/$id/edit': typeof RabIdEditIndexRoute
   '/unit-prices/$id/edit': typeof UnitPricesIdEditIndexRoute
   '/volume/$id/edit': typeof VolumeIdEditIndexRoute
+  '/workspaces/$id/members': typeof WorkspacesIdMembersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -212,7 +237,9 @@ export interface FileRoutesById {
   '/projects/': typeof ProjectsIndexRoute
   '/rab/': typeof RabIndexRoute
   '/unit-prices/': typeof UnitPricesIndexRoute
+  '/users/': typeof UsersIndexRoute
   '/volume/': typeof VolumeIndexRoute
+  '/workspaces/': typeof WorkspacesIndexRoute
   '/ahsp/$id/': typeof AhspIdIndexRoute
   '/ahsp/new/': typeof AhspNewIndexRoute
   '/projects/new/': typeof ProjectsNewIndexRoute
@@ -225,6 +252,7 @@ export interface FileRoutesById {
   '/rab/$id/edit/': typeof RabIdEditIndexRoute
   '/unit-prices/$id/edit/': typeof UnitPricesIdEditIndexRoute
   '/volume/$id/edit/': typeof VolumeIdEditIndexRoute
+  '/workspaces/$id/members/': typeof WorkspacesIdMembersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -239,7 +267,9 @@ export interface FileRouteTypes {
     | '/projects/'
     | '/rab/'
     | '/unit-prices/'
+    | '/users/'
     | '/volume/'
+    | '/workspaces/'
     | '/ahsp/$id/'
     | '/ahsp/new/'
     | '/projects/new/'
@@ -252,6 +282,7 @@ export interface FileRouteTypes {
     | '/rab/$id/edit/'
     | '/unit-prices/$id/edit/'
     | '/volume/$id/edit/'
+    | '/workspaces/$id/members/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -264,7 +295,9 @@ export interface FileRouteTypes {
     | '/projects'
     | '/rab'
     | '/unit-prices'
+    | '/users'
     | '/volume'
+    | '/workspaces'
     | '/ahsp/$id'
     | '/ahsp/new'
     | '/projects/new'
@@ -277,6 +310,7 @@ export interface FileRouteTypes {
     | '/rab/$id/edit'
     | '/unit-prices/$id/edit'
     | '/volume/$id/edit'
+    | '/workspaces/$id/members'
   id:
     | '__root__'
     | '/'
@@ -289,7 +323,9 @@ export interface FileRouteTypes {
     | '/projects/'
     | '/rab/'
     | '/unit-prices/'
+    | '/users/'
     | '/volume/'
+    | '/workspaces/'
     | '/ahsp/$id/'
     | '/ahsp/new/'
     | '/projects/new/'
@@ -302,6 +338,7 @@ export interface FileRouteTypes {
     | '/rab/$id/edit/'
     | '/unit-prices/$id/edit/'
     | '/volume/$id/edit/'
+    | '/workspaces/$id/members/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -315,7 +352,9 @@ export interface RootRouteChildren {
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   RabIndexRoute: typeof RabIndexRoute
   UnitPricesIndexRoute: typeof UnitPricesIndexRoute
+  UsersIndexRoute: typeof UsersIndexRoute
   VolumeIndexRoute: typeof VolumeIndexRoute
+  WorkspacesIndexRoute: typeof WorkspacesIndexRoute
   AhspIdIndexRoute: typeof AhspIdIndexRoute
   AhspNewIndexRoute: typeof AhspNewIndexRoute
   ProjectsNewIndexRoute: typeof ProjectsNewIndexRoute
@@ -328,6 +367,7 @@ export interface RootRouteChildren {
   RabIdEditIndexRoute: typeof RabIdEditIndexRoute
   UnitPricesIdEditIndexRoute: typeof UnitPricesIdEditIndexRoute
   VolumeIdEditIndexRoute: typeof VolumeIdEditIndexRoute
+  WorkspacesIdMembersIndexRoute: typeof WorkspacesIdMembersIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -402,11 +442,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnitPricesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/users/': {
+      id: '/users/'
+      path: '/users'
+      fullPath: '/users/'
+      preLoaderRoute: typeof UsersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/volume/': {
       id: '/volume/'
       path: '/volume'
       fullPath: '/volume/'
       preLoaderRoute: typeof VolumeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workspaces/': {
+      id: '/workspaces/'
+      path: '/workspaces'
+      fullPath: '/workspaces/'
+      preLoaderRoute: typeof WorkspacesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ahsp/$id/': {
@@ -493,6 +547,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VolumeIdEditIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/workspaces/$id/members/': {
+      id: '/workspaces/$id/members/'
+      path: '/workspaces/$id/members'
+      fullPath: '/workspaces/$id/members/'
+      preLoaderRoute: typeof WorkspacesIdMembersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -507,7 +568,9 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectsIndexRoute: ProjectsIndexRoute,
   RabIndexRoute: RabIndexRoute,
   UnitPricesIndexRoute: UnitPricesIndexRoute,
+  UsersIndexRoute: UsersIndexRoute,
   VolumeIndexRoute: VolumeIndexRoute,
+  WorkspacesIndexRoute: WorkspacesIndexRoute,
   AhspIdIndexRoute: AhspIdIndexRoute,
   AhspNewIndexRoute: AhspNewIndexRoute,
   ProjectsNewIndexRoute: ProjectsNewIndexRoute,
@@ -520,6 +583,7 @@ const rootRouteChildren: RootRouteChildren = {
   RabIdEditIndexRoute: RabIdEditIndexRoute,
   UnitPricesIdEditIndexRoute: UnitPricesIdEditIndexRoute,
   VolumeIdEditIndexRoute: VolumeIdEditIndexRoute,
+  WorkspacesIdMembersIndexRoute: WorkspacesIdMembersIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

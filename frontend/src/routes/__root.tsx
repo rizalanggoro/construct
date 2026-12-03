@@ -1,5 +1,12 @@
 import { ModeToggle } from "@/components/mode-toggle";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -30,6 +37,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   decodeAccessToken,
   getAccessToken,
+  loadWorkspaces,
   refreshAccess,
   useActiveProject,
   useAuth,
@@ -55,6 +63,7 @@ import {
   Tags,
   User as UserIcon,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 const nav = [
@@ -97,6 +106,13 @@ export const Route = createRootRoute({
       user = decodeAccessToken(getAccessToken());
     }
     useAuthStore.getState().setSession(user);
+    if (user && useAuthStore.getState().workspaces.length === 0) {
+      try {
+        await loadWorkspaces();
+      } catch {
+        // The shell still renders; workspace-scoped requests will surface errors.
+      }
+    }
 
     if (!user && !isAuthPage) {
       throw redirect({ to: "/auth", replace: true });
@@ -109,7 +125,8 @@ export const Route = createRootRoute({
 });
 
 function Shell() {
-  const { user, logout } = useAuth();
+  const { user, logout, isAdmin, isSuperAdmin, workspaceId, workspaces } = useAuth();
+  const queryClient = useQueryClient();
   const activeProject = useActiveProject();
   const location = useLocation();
   const [isLogoutOpen, setLogoutOpen] = useState(false);
@@ -163,6 +180,37 @@ function Shell() {
                 </SidebarGroupContent>
               </SidebarGroup>
             ))}
+            {isAdmin && (
+              <SidebarGroup>
+                <SidebarGroupLabel>Pengaturan</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {isAdmin && (
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          isActive={location.pathname.startsWith("/workspaces")}
+                          render={<Link to="/workspaces" />}
+                        >
+                          <Building2 />
+                          <span>Workspace</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    )}
+                    {isSuperAdmin && (
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          isActive={location.pathname === "/users"}
+                          render={<Link to="/users" />}
+                        >
+                          <UserIcon />
+                          <span>Pengguna</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    )}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            )}
           </SidebarContent>
 
           <SidebarFooter>
@@ -202,6 +250,26 @@ function Shell() {
               <div className="flex min-w-0 items-center gap-4">
                 <SidebarTrigger />
                 <Separator orientation="vertical" />
+                {isSuperAdmin && workspaces.length > 0 ? (
+                  <Select
+                    value={workspaceId}
+                    onValueChange={(value) => {
+                      useAuthStore.getState().setActiveWorkspace(value ?? undefined);
+                      void queryClient.invalidateQueries();
+                    }}
+                  >
+                    <SelectTrigger className="w-40" aria-label="Workspace aktif">
+                      <SelectValue placeholder="Pilih workspace" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {workspaces.map((w) => (
+                        <SelectItem key={w.id} value={w.id}>
+                          {w.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
                 {activeProject && (
                   <div className="flex items-center gap-2">
                     <span className="truncate text-sm font-medium text-foreground">

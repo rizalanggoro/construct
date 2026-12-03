@@ -13,6 +13,12 @@ export const Route = createFileRoute('/auth/')({
   component: AuthPage,
 })
 
+const devAccounts = [
+  { label: 'Admin', email: 'admin@musashi.local', password: 'admin123' },
+  { label: 'Manager', email: 'manager@musashi.local', password: 'admin123' },
+  { label: 'Member', email: 'staff@musashi.local', password: 'staff123' },
+]
+
 function AuthPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
@@ -21,12 +27,13 @@ function AuthPage() {
   const [errorMsg, setErrorMsg] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const loginWith = async (nextEmail: string, nextPassword: string) => {
+    setEmail(nextEmail)
+    setPassword(nextPassword)
     setErrorMsg('')
     setIsSubmitting(true)
     try {
-      await login(email, password)
+      await login(nextEmail, nextPassword)
       navigate({ to: '/projects', replace: true })
     } catch (err: unknown) {
       const errorObj = err as { error?: { message?: string }; message?: string }
@@ -35,6 +42,11 @@ function AuthPage() {
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    void loginWith(email, password)
   }
 
   return (
@@ -96,11 +108,36 @@ function AuthPage() {
           </form>
         </CardContent>
 
-        <CardFooter>
-          <span>Akun default admin:</span>
-          <span className="font-mono text-[11px] text-foreground">
-            admin@musashi.local / admin123
-          </span>
+        <CardFooter className="flex flex-col items-start gap-2">
+          {import.meta.env.DEV ? (
+            <>
+              <span className="text-xs text-muted-foreground">
+                Login cepat (development):
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {devAccounts.map((account) => (
+                  <Button
+                    key={account.email}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isSubmitting}
+                    title={`${account.email} / ${account.password}`}
+                    onClick={() => void loginWith(account.email, account.password)}
+                  >
+                    {account.label}
+                  </Button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <span>Akun default admin:</span>
+              <span className="font-mono text-[11px] text-foreground">
+                admin@musashi.local / admin123
+              </span>
+            </>
+          )}
         </CardFooter>
       </Card>
     </div>
