@@ -1,13 +1,19 @@
-import { useState } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useAuth } from '@/stores'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card'
-import { FieldGroup, Field, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Separator } from '@/components/ui/separator'
 import { ModeToggle } from '@/components/mode-toggle'
-import { LogIn, Construction } from 'lucide-react'
+import { useAuth } from '@/stores'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 
 export const Route = createFileRoute('/auth/')({
   component: AuthPage,
@@ -22,8 +28,8 @@ const devAccounts = [
 function AuthPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [email, setEmail] = useState('admin@musashi.local')
-  const [password, setPassword] = useState('admin123')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -44,8 +50,8 @@ function AuthPage() {
     }
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault()
     void loginWith(email, password)
   }
 
@@ -54,93 +60,100 @@ function AuthPage() {
       <div className="absolute top-4 right-4">
         <ModeToggle />
       </div>
-      <Card>
-        <CardHeader>
-          <div className="mx-auto mb-2 flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Construction className="size-5" />
+
+      <div className="flex w-full max-w-4xl flex-col gap-4">
+        <Card className="grid gap-0 overflow-hidden p-0 md:grid-cols-2">
+          <div className="flex flex-col">
+            <CardHeader className="gap-1 p-8 pb-0 md:p-10 md:pb-0">
+              <CardTitle className="text-2xl">Welcome back</CardTitle>
+              <CardDescription>
+                Login to your Project Management account
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="flex flex-1 flex-col gap-6 p-8 md:p-10">
+              <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+                {errorMsg && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{errorMsg}</AlertDescription>
+                  </Alert>
+                )}
+
+                <FieldGroup>
+                  <Field>
+                    <FieldLabel htmlFor="auth-email">Email</FieldLabel>
+                    <Input
+                      id="auth-email"
+                      type="email"
+                      placeholder="m@example.com"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      autoComplete="email"
+                      required
+                    />
+                  </Field>
+
+                  <Field>
+                    <FieldLabel htmlFor="auth-password">Password</FieldLabel>
+                    <Input
+                      id="auth-password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      autoComplete="current-password"
+                      required
+                    />
+                  </Field>
+                </FieldGroup>
+
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? 'Memproses...' : 'Login'}
+                </Button>
+              </form>
+
+              {import.meta.env.DEV && (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center gap-3">
+                    <Separator className="flex-1" />
+                    <span className="text-xs text-muted-foreground">
+                      Or continue with
+                    </span>
+                    <Separator className="flex-1" />
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    {devAccounts.map((account) => (
+                      <Button
+                        key={account.email}
+                        type="button"
+                        variant="outline"
+                        disabled={isSubmitting}
+                        title={`${account.email} / ${account.password}`}
+                        onClick={() => void loginWith(account.email, account.password)}
+                      >
+                        {account.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+
           </div>
-          <CardTitle>Manajemen Proyek</CardTitle>
-          <CardDescription>
-            Estimasi Biaya &amp; Manajemen Proyek Konstruksi
-          </CardDescription>
-        </CardHeader>
 
-        <CardContent>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            {errorMsg && (
-              <Alert variant="destructive">
-                <AlertDescription>{errorMsg}</AlertDescription>
-              </Alert>
-            )}
+          <div className="relative hidden min-h-96 overflow-hidden bg-muted md:block">
+            <img
+              src="/auth-image.jpg"
+              alt="Notebook, pen, and laptop on a work desk"
+              className="absolute inset-0 size-full object-cover"
+            />
+          </div>
+        </Card>
 
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="auth-email">Email</FieldLabel>
-                <Input
-                  id="auth-email"
-                  type="email"
-                  placeholder="admin@musashi.local"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                  required
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="auth-password">Kata Sandi</FieldLabel>
-                <Input
-                  id="auth-password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
-                  required
-                />
-              </Field>
-            </FieldGroup>
-
-            <Button type="submit" disabled={isSubmitting}>
-              <LogIn data-icon="inline-start" />
-              {isSubmitting ? 'Memproses...' : 'Masuk'}
-            </Button>
-          </form>
-        </CardContent>
-
-        <CardFooter className="flex flex-col items-start gap-2">
-          {import.meta.env.DEV ? (
-            <>
-              <span className="text-xs text-muted-foreground">
-                Login cepat (development):
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {devAccounts.map((account) => (
-                  <Button
-                    key={account.email}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={isSubmitting}
-                    title={`${account.email} / ${account.password}`}
-                    onClick={() => void loginWith(account.email, account.password)}
-                  >
-                    {account.label}
-                  </Button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <>
-              <span>Akun default admin:</span>
-              <span className="font-mono text-[11px] text-foreground">
-                admin@musashi.local / admin123
-              </span>
-            </>
-          )}
-        </CardFooter>
-      </Card>
+        <p className="text-center text-xs text-muted-foreground">
+          By clicking continue, you agree to our Terms of Service and Privacy Policy.
+        </p>
+      </div>
     </div>
   )
 }
-
