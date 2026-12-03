@@ -44,6 +44,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useActiveProject, useAuth, useVisibleColumns } from "@/stores";
+import { downloadExport, type ExportKind } from "@/lib/download-export";
 import { cn, formatDecimal, formatRupiah } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -58,7 +59,7 @@ import {
   Tags,
   Trash2,
 } from "lucide-react";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 
 export const Route = createFileRoute("/rab/")({
   component: RabPage,
@@ -81,6 +82,7 @@ function RabPage() {
     ...listGroupsOptions(),
   });
   const activeProjectId = projectId || activeProject?.id || "";
+  const [exportError, setExportError] = useState("");
 
   // Fetch RAB items & total
   const { data: rabData, isLoading } = useQuery({
@@ -137,6 +139,15 @@ function RabPage() {
       await queryClient.invalidateQueries();
     } catch (err: any) {
       alert(err?.message || "Gagal mengubah grup RAB.");
+    }
+  };
+
+  const handleExport = async (kind: ExportKind) => {
+    setExportError("");
+    try {
+      await downloadExport(kind, activeProjectId);
+    } catch {
+      setExportError("Gagal mengekspor RAB.");
     }
   };
 
@@ -223,25 +234,14 @@ function RabPage() {
               <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
                   <DropdownMenuItem
-                    render={
-                      <a
-                        href={`/api/v1/projects/${activeProjectId}/exports/rab.xlsx`}
-                        download
-                      />
-                    }
+                    onClick={() => void handleExport("rab-xlsx")}
                     disabled={!activeProjectId}
                   >
                     <FileSpreadsheet />
                     <span>Ekspor Excel</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    render={
-                      <a
-                        href={`/api/v1/projects/${activeProjectId}/exports/rab.pdf`}
-                        target="_blank"
-                        rel="noreferrer"
-                      />
-                    }
+                    onClick={() => void handleExport("rab-pdf")}
                     disabled={!activeProjectId}
                   >
                     <FileText />
@@ -257,6 +257,10 @@ function RabPage() {
           </div>
         </div>
       </div>
+
+      {exportError && (
+        <p className="text-sm text-muted-foreground">{exportError}</p>
+      )}
 
       {/* Warning banner using Alert */}
       {hasZeroPrice && (

@@ -36,6 +36,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DeleteVolumeDialog, VolumeDetailDialog } from "@/components/volume";
+import { downloadExport, type ExportKind } from "@/lib/download-export";
 import { cn, formatDecimal } from "@/lib/utils";
 import { renderDimensions } from "@/lib/volume";
 import { useActiveProject, useAuth, useVisibleColumns } from "@/stores";
@@ -71,12 +72,22 @@ function VolumePage() {
   const [keywordInput, setKeywordInput] = useState(keyword ?? "");
   const [deletingRow, setDeletingRow] = useState<VolumeRowDto | null>(null);
   const [detailRow, setDetailRow] = useState<VolumeRowDto | null>(null);
+  const [exportError, setExportError] = useState("");
 
   const { data: groups = [] } = useQuery({
     ...listGroupsOptions(),
   });
 
   const activeProjectId = projectId || storedProject?.id || "";
+
+  const handleExport = async (kind: ExportKind) => {
+    setExportError("");
+    try {
+      await downloadExport(kind, activeProjectId);
+    } catch {
+      setExportError("Gagal mengekspor volume.");
+    }
+  };
 
   // Fetch volume rows for active project
   const { data: volumeRows = [], isLoading } = useQuery({
@@ -211,12 +222,7 @@ function VolumePage() {
               <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
                   <DropdownMenuItem
-                    render={
-                      <a
-                        href={`/api/v1/projects/${activeProjectId}/exports/volume.xlsx`}
-                        download
-                      />
-                    }
+                    onClick={() => void handleExport("volume-xlsx")}
                     disabled={!activeProjectId}
                   >
                     <FileSpreadsheet />
@@ -232,6 +238,10 @@ function VolumePage() {
           </div>
         </div>
       </div>
+
+      {exportError && (
+        <p className="text-sm text-muted-foreground">{exportError}</p>
+      )}
 
       {/* Table Data Take-off per group */}
       {isLoading ? (

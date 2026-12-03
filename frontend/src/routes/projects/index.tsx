@@ -45,6 +45,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { downloadExport, type ExportKind } from "@/lib/download-export";
 import { formatRupiah } from "@/lib/utils";
 import {
   useActiveProject,
@@ -57,6 +58,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   Check,
   EllipsisVertical,
+  FileSpreadsheet,
+  FileText,
   Pencil,
   Plus,
   Search,
@@ -89,6 +92,7 @@ function ProjectsPage() {
   const [keywordInput, setKeywordInput] = useState(keyword ?? "");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [deletingProject, setDeletingProject] = useState<Project | null>(null);
+  const [exportError, setExportError] = useState("");
 
   const { data, isLoading } = useQuery({
     ...listProjectsOptions({
@@ -170,6 +174,15 @@ function ProjectsPage() {
     return intl.formatDate(date, { month: "long", year: "numeric" });
   };
 
+  const handleExport = async (kind: ExportKind, projectId: string) => {
+    setExportError("");
+    try {
+      await downloadExport(kind, projectId);
+    } catch {
+      setExportError("Gagal mengekspor proyek.");
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6 min-w-0">
       <div className="flex flex-col gap-4">
@@ -200,6 +213,10 @@ function ProjectsPage() {
           </div>
         </div>
       </div>
+
+      {exportError && (
+        <p className="text-sm text-muted-foreground">{exportError}</p>
+      )}
 
       {isLoading ? (
         <Card>
@@ -329,6 +346,33 @@ function ProjectsPage() {
                                   >
                                     <Check />
                                     <span>Jadikan Aktif</span>
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() =>
+                                      void handleExport(
+                                        "volume-xlsx",
+                                        String(p.id),
+                                      )
+                                    }
+                                  >
+                                    <FileSpreadsheet />
+                                    <span>Export Volume Excel</span>
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() =>
+                                      void handleExport("rab-xlsx", String(p.id))
+                                    }
+                                  >
+                                    <FileSpreadsheet />
+                                    <span>Export RAB Excel</span>
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() =>
+                                      void handleExport("rab-pdf", String(p.id))
+                                    }
+                                  >
+                                    <FileText />
+                                    <span>Export RAB PDF</span>
                                   </DropdownMenuItem>
                                   {isAdmin && (
                                     <>
