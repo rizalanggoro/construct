@@ -13,30 +13,19 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	userfeature "musashi/backend/internal/feature/user"
 	"musashi/backend/internal/platform/config"
 )
 
 type mockAuthRepo struct {
-	findFn func(opts UserFindOptions) (*domain.User, error)
+	findFn func(opts userfeature.FindOptions) (*domain.User, error)
 }
 
-func (m *mockAuthRepo) Find(_ *gorm.DB, opts UserFindOptions) (*domain.User, error) {
+func (m *mockAuthRepo) Find(_ *gorm.DB, opts userfeature.FindOptions) (*domain.User, error) {
 	if m.findFn != nil {
 		return m.findFn(opts)
 	}
 	return nil, gorm.ErrRecordNotFound
-}
-
-func (m *mockAuthRepo) Create(_ *gorm.DB, _ *domain.User) error { return ErrNotImplemented }
-
-func (m *mockAuthRepo) List(_ *gorm.DB, _ UserListOptions) ([]domain.User, error) {
-	return nil, ErrNotImplemented
-}
-
-func (m *mockAuthRepo) Update(_ *gorm.DB, _ *domain.User) error { return ErrNotImplemented }
-
-func (m *mockAuthRepo) Delete(_ *gorm.DB, _ uint) (bool, error) {
-	return false, ErrNotImplemented
 }
 
 type mockRefreshRepo struct {
@@ -67,7 +56,7 @@ func (m *mockRefreshRepo) Update(_ *gorm.DB, _ *domain.RefreshToken) error {
 	return nil
 }
 
-func (m *mockRefreshRepo) Delete(_ *gorm.DB, id uint) (bool, error) {
+func (m *mockRefreshRepo) Delete(_ *gorm.DB, id uint, _ uint) (bool, error) {
 	if m.deleteFn != nil {
 		return m.deleteFn(id)
 	}
@@ -102,7 +91,7 @@ func TestAuthService_Login(t *testing.T) {
 	user := newTestUser(t, "secret123")
 	var stored domain.RefreshToken
 	repo := &mockAuthRepo{
-		findFn: func(opts UserFindOptions) (*domain.User, error) {
+		findFn: func(opts userfeature.FindOptions) (*domain.User, error) {
 			if opts.Email != nil && *opts.Email == user.Email {
 				return user, nil
 			}
@@ -170,7 +159,7 @@ func TestAuthService_Refresh(t *testing.T) {
 	user := newTestUser(t, "secret123")
 	var stored domain.RefreshToken
 	repo := &mockAuthRepo{
-		findFn: func(opts UserFindOptions) (*domain.User, error) {
+		findFn: func(opts userfeature.FindOptions) (*domain.User, error) {
 			if (opts.Email != nil && *opts.Email == user.Email) || (opts.ID != nil && *opts.ID == user.ID) {
 				return user, nil
 			}
@@ -219,7 +208,7 @@ func TestAuthService_Refresh(t *testing.T) {
 
 func TestAuthService_ParseToken(t *testing.T) {
 	svc := NewService(nil, &mockAuthRepo{}, &mockRefreshRepo{}, testConfig())
-	user := &domain.User{ID: 2, Email: "test@local", Role: domain.RoleStaff}
+	user := &domain.User{ID: 2, Email: "test@local", Role: domain.RoleMember}
 
 	t.Run("malformed token", func(t *testing.T) {
 		_, err := svc.ParseToken(ParseTokenParams{Token: "not-a-valid-token"})
@@ -260,7 +249,7 @@ func TestAuthHandler(t *testing.T) {
 	user := newTestUser(t, "admin123")
 	var stored domain.RefreshToken
 	repo := &mockAuthRepo{
-		findFn: func(opts UserFindOptions) (*domain.User, error) {
+		findFn: func(opts userfeature.FindOptions) (*domain.User, error) {
 			if (opts.Email != nil && *opts.Email == user.Email) || (opts.ID != nil && *opts.ID == user.ID) {
 				return user, nil
 			}

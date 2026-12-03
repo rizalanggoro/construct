@@ -11,8 +11,14 @@ import (
 	"gorm.io/gorm"
 
 	"musashi/backend/internal/domain"
+	userfeature "musashi/backend/internal/feature/user"
 	"musashi/backend/internal/platform/config"
 )
+
+// UserRepository is the user lookup contract required by the auth service.
+type UserRepository interface {
+	Find(db *gorm.DB, opts userfeature.FindOptions) (*domain.User, error)
+}
 
 const RefreshCookieName = "musashi_refresh_token"
 
@@ -123,7 +129,7 @@ type LoginParams struct {
 
 func (s *Service) Login(params LoginParams) (*domain.User, *TokenPair, error) {
 	email := params.Body.Email
-	user, err := s.userRepo.Find(s.db, UserFindOptions{Email: &email})
+	user, err := s.userRepo.Find(s.db, userfeature.FindOptions{Email: &email})
 	if err != nil {
 		return nil, nil, ErrInvalidCredentials
 	}
@@ -155,17 +161,17 @@ func (s *Service) Refresh(params RefreshParams) (*domain.User, *TokenPair, error
 			return err
 		}
 		if time.Now().After(stored.ExpiresAt) {
-			if _, err := s.refreshRepo.Delete(tx, stored.ID); err != nil {
+			if _, err := s.refreshRepo.Delete(tx, stored.ID, 0); err != nil {
 				return err
 			}
 			return ErrInvalidToken
 		}
 
-		user, err = s.userRepo.Find(tx, UserFindOptions{ID: &stored.UserID})
+		user, err = s.userRepo.Find(tx, userfeature.FindOptions{ID: &stored.UserID})
 		if err != nil {
 			return err
 		}
-		if _, err := s.refreshRepo.Delete(tx, stored.ID); err != nil {
+		if _, err := s.refreshRepo.Delete(tx, stored.ID, 0); err != nil {
 			return err
 		}
 
@@ -200,7 +206,7 @@ func (s *Service) Logout(params LogoutParams) error {
 		}
 		return err
 	}
-	_, err = s.refreshRepo.Delete(s.db, stored.ID)
+	_, err = s.refreshRepo.Delete(s.db, stored.ID, 0)
 	return err
 }
 

@@ -70,7 +70,8 @@ func (r *refreshTokenRepository) Update(db *gorm.DB, entity *domain.RefreshToken
 	return ErrNotImplemented
 }
 
-func (r *refreshTokenRepository) Delete(db *gorm.DB, id uint) (bool, error) {
+func (r *refreshTokenRepository) Delete(db *gorm.DB, id uint, workspaceID uint) (bool, error) {
+	// Refresh tokens are global; workspaceID is ignored.
 	res := db.Delete(&model.RefreshToken{}, id)
 	if res.Error != nil {
 		return false, res.Error

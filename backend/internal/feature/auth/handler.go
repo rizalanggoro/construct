@@ -22,6 +22,7 @@ func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
 	adminOnly fiber.Handler,
+	workspaceReq fiber.Handler,
 ) {
 	api.Post("/auth/login", h.login)
 	api.Post("/auth/refresh", h.refresh)

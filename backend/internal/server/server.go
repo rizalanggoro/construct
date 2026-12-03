@@ -24,7 +24,9 @@ import (
 	"musashi/backend/internal/feature/schedule"
 	"musashi/backend/internal/feature/unitprice"
 	"musashi/backend/internal/feature/unitpricecategory"
+	"musashi/backend/internal/feature/user"
 	"musashi/backend/internal/feature/volume"
+	"musashi/backend/internal/feature/workspace"
 	"musashi/backend/internal/platform/config"
 	"musashi/backend/utils"
 )
@@ -74,7 +76,10 @@ func New(db *gorm.DB, cfg config.Config) *fiber.App {
 	api.Get("/health", health(db))
 
 	// Feature handlers (Repository -> Service -> Handler)
-	authSvc := auth.NewService(db, auth.NewUserRepository(), auth.NewRefreshTokenRepository(), cfg)
+	userRepo := user.NewRepository()
+	userSvc := user.NewService(db, userRepo)
+	userHandler := user.NewHandler(userSvc)
+	authSvc := auth.NewService(db, userRepo, auth.NewRefreshTokenRepository(), cfg)
 	authHandler := auth.NewHandler(authSvc)
 	groupHandler := group.NewHandler(group.NewService(db, group.NewRepository()))
 	sectionRepo := projectsection.NewRepository()
@@ -92,28 +97,38 @@ func New(db *gorm.DB, cfg config.Config) *fiber.App {
 	rabHandler := rab.NewHandler(rab.NewService(db, rab.NewRepository(), volumeRepo))
 	costEstimateHandler := costestimate.NewHandler(costestimate.NewService(db, costestimate.NewRepository()))
 	exportHandler := export.NewHandler(export.NewService(db, export.NewRepository()))
+	workspaceSvc := workspace.NewService(
+		db,
+		workspace.NewWorkspaceRepository(),
+		userRepo,
+	)
+	workspaceHandler := workspace.NewHandler(workspaceSvc)
 
-	// Auth
+	// Auth & tenant context
 	parseToken := func(token string) (*auth.SessionPayload, error) {
 		return authSvc.ParseToken(auth.ParseTokenParams{Token: token})
 	}
 	authReq := utils.AuthMiddleware(parseToken)
-	adminOnly := utils.RequireRole(domain.RoleAdmin)
+	workspaceReq := utils.WorkspaceMiddleware(workspaceSvc.ResolveAccess)
+	adminOnly := utils.RequireWorkspaceRole(domain.RoleAdmin)
+	superAdminOnly := utils.RequireRole(domain.RoleSuperAdmin)
 
 	// Feature-owned routes
-	authHandler.RegisterRoutes(api, authReq, adminOnly)
-	groupHandler.RegisterRoutes(api, authReq, adminOnly)
-	sectionHandler.RegisterRoutes(api, authReq, adminOnly)
-	plantHandler.RegisterRoutes(api, authReq, adminOnly)
-	projectHandler.RegisterRoutes(api, authReq, adminOnly)
-	scheduleHandler.RegisterRoutes(api, authReq, adminOnly)
-	unitPriceHandler.RegisterRoutes(api, authReq, adminOnly)
-	unitPriceCategoryHandler.RegisterRoutes(api, authReq, adminOnly)
-	ahspHandler.RegisterRoutes(api, authReq, adminOnly)
-	volumeHandler.RegisterRoutes(api, authReq, adminOnly)
-	rabHandler.RegisterRoutes(api, authReq, adminOnly)
-	costEstimateHandler.RegisterRoutes(api, authReq, adminOnly)
-	exportHandler.RegisterRoutes(api, authReq, adminOnly)
+	authHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	groupHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	sectionHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	plantHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	projectHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	scheduleHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	unitPriceHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	unitPriceCategoryHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	ahspHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	volumeHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	rabHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	costEstimateHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	exportHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	workspaceHandler.RegisterRoutes(api, authReq, adminOnly, workspaceReq)
+	userHandler.RegisterRoutes(api, authReq, superAdminOnly)
 	return app
 }
 

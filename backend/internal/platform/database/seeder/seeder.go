@@ -24,6 +24,10 @@ func Seed(db *gorm.DB) error {
 		return fmt.Errorf("seed users: %w", err)
 	}
 
+	if err := seedWorkspace(db); err != nil {
+		return fmt.Errorf("seed workspace: %w", err)
+	}
+
 	if err := seedGroups(db); err != nil {
 		return fmt.Errorf("seed groups: %w", err)
 	}
@@ -53,41 +57,114 @@ func Seed(db *gorm.DB) error {
 	return nil
 }
 
+const defaultWorkspaceID uint = 1
+
 func f(v float64) *float64 { return &v }
 
+// seededUser is the source of truth for seed accounts. Password is the
+// plain-text credential hashed at seed time.
+type seededUser struct {
+	Email    string
+	Name     string
+	Password string
+	Role     domain.UserRole
+}
+
+var seededUsers = []seededUser{
+	{
+		Email:    "admin@musashi.local",
+		Name:     "Administrator",
+		Password: "admin123",
+		Role:     domain.RoleSuperAdmin,
+	},
+	{
+		Email:    "manager@musashi.local",
+		Name:     "Workspace Admin",
+		Password: "admin123",
+		Role:     domain.RoleAdmin,
+	},
+	{
+		Email:    "staff@musashi.local",
+		Name:     "Staff Estimator",
+		Password: "staff123",
+		Role:     domain.RoleMember,
+	},
+	{
+		Email:    "staff2@musashi.local",
+		Name:     "Staff Estimator 2",
+		Password: "staff123",
+		Role:     domain.RoleMember,
+	},
+	{
+		Email:    "staff3@musashi.local",
+		Name:     "Staff Estimator 3",
+		Password: "staff123",
+		Role:     domain.RoleMember,
+	},
+}
+
+// seedUsers creates the seed accounts idempotently: an existing email is kept
+// as-is so re-seeding never overwrites a password changed at runtime.
 func seedUsers(db *gorm.DB) error {
-	adminHash := "$2a$10$i/3zZPOBK/Bw79ayDXks9u3YblN8XnEAQqruvWzi2uwzl4u/TQerS" // admin123
-	staffHash, err := bcrypt.GenerateFromPassword([]byte("staff123"), bcrypt.DefaultCost)
-	if err != nil {
+	for _, seed := range seededUsers {
+		var existing model.User
+		err := db.Where("lower(email) = lower(?) AND deleted_at IS NULL", seed.Email).First(&existing).Error
+		if err == nil {
+			continue
+		}
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+
+		hash, err := bcrypt.GenerateFromPassword([]byte(seed.Password), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+		user := model.User{
+			Email:        seed.Email,
+			Name:         seed.Name,
+			PasswordHash: string(hash),
+			Role:         seed.Role,
+		}
+		if err := db.Create(&user).Error; err != nil {
+			return err
+		}
+		slog.Info("seeded user", "email", user.Email, "role", user.Role)
+	}
+	return nil
+}
+
+// seedWorkspace creates the default tenant and assigns seed users to it.
+// Global admins are left without a workspace. Idempotent: existing values are kept.
+func seedWorkspace(db *gorm.DB) error {
+	var workspace model.Workspace
+	err := db.Where("id = ? AND deleted_at IS NULL", defaultWorkspaceID).First(&workspace).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		workspace = model.Workspace{Name: "PT Musashi"}
+		workspace.ID = defaultWorkspaceID
+		if err := db.Create(&workspace).Error; err != nil {
+			return err
+		}
+		slog.Info("seeded workspace", "id", workspace.ID, "name", workspace.Name)
+	} else if err != nil {
 		return err
 	}
 
-	users := []model.User{
-		{
-			Email:        "admin@musashi.local",
-			Name:         "Administrator",
-			PasswordHash: adminHash,
-			Role:         domain.RoleAdmin,
-		},
-		{
-			Email:        "staff@musashi.local",
-			Name:         "Staff Estimator",
-			PasswordHash: string(staffHash),
-			Role:         domain.RoleStaff,
-		},
-	}
-
-	for _, u := range users {
-		var existing model.User
-		err := db.Where("lower(email) = lower(?) AND deleted_at IS NULL", u.Email).First(&existing).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			if err := db.Create(&u).Error; err != nil {
-				return err
-			}
-			slog.Info("seeded user", "email", u.Email, "role", u.Role)
-		} else if err != nil {
+	for _, seed := range seededUsers {
+		var user model.User
+		if err := db.Where("lower(email) = lower(?) AND deleted_at IS NULL", seed.Email).First(&user).Error; err != nil {
 			return err
 		}
+		if seed.Role == domain.RoleSuperAdmin || user.WorkspaceID != nil {
+			continue
+		}
+		id := workspace.ID
+		if err := db.Model(&model.User{}).
+			Where("id = ?", user.ID).
+			Update("workspace_id", id).Error; err != nil {
+			return err
+		}
+		slog.Info("assigned seed user to workspace", "workspaceID", workspace.ID, "email", seed.Email)
 	}
 
 	return nil
@@ -95,12 +172,12 @@ func seedUsers(db *gorm.DB) error {
 
 func seedGroups(db *gorm.DB) error {
 	groups := []model.Group{
-		{Code: "A", Name: "Pekerjaan Persiapan"},
-		{Code: "B", Name: "Pekerjaan Struktur"},
+		{WorkspaceID: defaultWorkspaceID, Code: "A", Name: "Pekerjaan Persiapan"},
+		{WorkspaceID: defaultWorkspaceID, Code: "B", Name: "Pekerjaan Struktur"},
 	}
 	for _, g := range groups {
 		var existing model.Group
-		err := db.Where("lower(code) = lower(?)", g.Code).First(&existing).Error
+		err := db.Where("workspace_id = ? AND lower(code) = lower(?)", defaultWorkspaceID, g.Code).First(&existing).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			if err := db.Create(&g).Error; err != nil {
 				return err
@@ -115,13 +192,13 @@ func seedGroups(db *gorm.DB) error {
 
 func seedProjectSections(db *gorm.DB) error {
 	sections := []model.ProjectSection{
-		{Code: "GA Building", Name: "GA Building"},
-		{Code: "EHS", Name: "EHS"},
-		{Code: "Wellfare", Name: "Wellfare"},
+		{WorkspaceID: defaultWorkspaceID, Code: "GA Building", Name: "GA Building"},
+		{WorkspaceID: defaultWorkspaceID, Code: "EHS", Name: "EHS"},
+		{WorkspaceID: defaultWorkspaceID, Code: "Wellfare", Name: "Wellfare"},
 	}
 	for _, s := range sections {
 		var existing model.ProjectSection
-		err := db.Where("lower(code) = lower(?)", s.Code).First(&existing).Error
+		err := db.Where("workspace_id = ? AND lower(code) = lower(?)", defaultWorkspaceID, s.Code).First(&existing).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			if err := db.Create(&s).Error; err != nil {
 				return err
@@ -136,12 +213,12 @@ func seedProjectSections(db *gorm.DB) error {
 
 func seedProjectPlants(db *gorm.DB) error {
 	plants := []model.ProjectPlant{
-		{Code: "Cikarang", Name: "Cikarang"},
-		{Code: "Karawang", Name: "Karawang"},
+		{WorkspaceID: defaultWorkspaceID, Code: "Cikarang", Name: "Cikarang"},
+		{WorkspaceID: defaultWorkspaceID, Code: "Karawang", Name: "Karawang"},
 	}
 	for _, p := range plants {
 		var existing model.ProjectPlant
-		err := db.Where("lower(code) = lower(?)", p.Code).First(&existing).Error
+		err := db.Where("workspace_id = ? AND lower(code) = lower(?)", defaultWorkspaceID, p.Code).First(&existing).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			if err := db.Create(&p).Error; err != nil {
 				return err
@@ -158,15 +235,16 @@ func seedUnitPrices(db *gorm.DB) (map[string]model.UnitPrice, error) {
 	result := make(map[string]model.UnitPrice)
 	for _, seed := range unitPriceSeeds {
 		var existing model.UnitPrice
-		err := db.Where("lower(code) = lower(?) AND deleted_at IS NULL", seed.Code).First(&existing).Error
+		err := db.Where("workspace_id = ? AND lower(code) = lower(?) AND deleted_at IS NULL", defaultWorkspaceID, seed.Code).First(&existing).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			item := model.UnitPrice{
-				Code:      seed.Code,
-				Category:  seed.Category,
-				WorkItem:  seed.WorkItem,
-				Unit:      seed.Unit,
-				UnitPrice: seed.Price,
-				Note:      "Diekstrak dari Renovasi Beton Bertulang.xlsx",
+				WorkspaceID: defaultWorkspaceID,
+				Code:        seed.Code,
+				Category:    seed.Category,
+				WorkItem:    seed.WorkItem,
+				Unit:        seed.Unit,
+				UnitPrice:   seed.Price,
+				Note:        "Diekstrak dari Renovasi Beton Bertulang.xlsx",
 			}
 			if err := db.Create(&item).Error; err != nil {
 				return nil, err
@@ -191,7 +269,7 @@ func seedAhsps(db *gorm.DB, upMap map[string]model.UnitPrice) (map[string]model.
 	result := make(map[string]model.Ahsp)
 	for _, seed := range ahspSeeds {
 		var existing model.Ahsp
-		err := db.Where("lower(code) = lower(?) AND deleted_at IS NULL", seed.Code).First(&existing).Error
+		err := db.Where("workspace_id = ? AND lower(code) = lower(?) AND deleted_at IS NULL", defaultWorkspaceID, seed.Code).First(&existing).Error
 		if err == nil {
 			result[seed.Code] = existing
 			continue
@@ -240,6 +318,7 @@ func seedAhsps(db *gorm.DB, upMap map[string]model.UnitPrice) (map[string]model.
 
 		overhead := int64(math.Round(seed.OverheadProfitPct / 100.0 * float64(totalCost)))
 		ahsp := model.Ahsp{
+			WorkspaceID:       defaultWorkspaceID,
 			Code:              seed.Code,
 			WorkItem:          seed.WorkItem,
 			Unit:              seed.Unit,
@@ -264,11 +343,12 @@ func seedAhsps(db *gorm.DB, upMap map[string]model.UnitPrice) (map[string]model.
 
 func seedProject(db *gorm.DB, ahspMap map[string]model.Ahsp) error {
 	var project model.Project
-	err := db.Where("lower(name) = lower(?) AND deleted_at IS NULL", projectName).First(&project).Error
+	err := db.Where("workspace_id = ? AND lower(name) = lower(?) AND deleted_at IS NULL", defaultWorkspaceID, projectName).First(&project).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		now := time.Now()
 		plan := now.AddDate(0, 1, 0)
 		project = model.Project{
+			WorkspaceID:        defaultWorkspaceID,
 			Name:               projectName,
 			Section:            "GA Building",
 			Plant:              "Cikarang",
@@ -307,6 +387,7 @@ func seedProject(db *gorm.DB, ahspMap map[string]model.Ahsp) error {
 		var firstVolumeID *uint
 		for _, v := range seed.Volumes {
 			vol := model.Volume{
+				WorkspaceID:   defaultWorkspaceID,
 				ProjectID:     project.ID,
 				Group:         seed.Group,
 				AhspID:        ahspID,
@@ -336,14 +417,15 @@ func seedProject(db *gorm.DB, ahspMap map[string]model.Ahsp) error {
 			unitPrice = ah.UnitPriceOfWork
 		}
 		rab := model.RabItem{
-			ProjectID: project.ID,
-			Group:     seed.Group,
-			VolumeID:  firstVolumeID,
-			WorkItem:  seed.WorkItem,
-			Unit:      seed.Unit,
-			Volume:    seed.Volume,
-			UnitPrice: unitPrice,
-			TotalCost: int64(math.Round(seed.Volume * float64(unitPrice))),
+			WorkspaceID: defaultWorkspaceID,
+			ProjectID:   project.ID,
+			Group:       seed.Group,
+			VolumeID:    firstVolumeID,
+			WorkItem:    seed.WorkItem,
+			Unit:        seed.Unit,
+			Volume:      seed.Volume,
+			UnitPrice:   unitPrice,
+			TotalCost:   int64(math.Round(seed.Volume * float64(unitPrice))),
 		}
 		if err := db.Create(&rab).Error; err != nil {
 			return err

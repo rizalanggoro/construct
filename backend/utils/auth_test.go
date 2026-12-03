@@ -116,8 +116,8 @@ func TestRequireRole(t *testing.T) {
 		}
 	})
 
-	t.Run("admin role returns 200", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/admin-only?role=admin", nil)
+	t.Run("manager role returns 200", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/admin-only?role=manager", nil)
 		resp, err := app.Test(req)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)

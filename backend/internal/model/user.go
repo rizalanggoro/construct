@@ -11,7 +11,9 @@ type User struct {
 	Email        string          `gorm:"uniqueIndex;not null"`
 	Name         string          `gorm:"not null"`
 	PasswordHash string          `gorm:"not null"`
-	Role         domain.UserRole `gorm:"type:text;default:'staff'"`
+	Role         domain.UserRole `gorm:"type:text;default:'member'"`
+	WorkspaceID  *uint           `gorm:"index"`
+	Workspace    *Workspace      `gorm:"foreignKey:WorkspaceID;references:ID"`
 }
 
 func (User) TableName() string {
@@ -30,6 +32,7 @@ func (u *User) ToDomain() *domain.User {
 		Name:         u.Name,
 		PasswordHash: u.PasswordHash,
 		Role:         u.Role,
+		WorkspaceID:  u.WorkspaceID,
 	}
 }
 
@@ -42,10 +45,10 @@ func FromUserDomain(d *domain.User) *User {
 		Name:         d.Name,
 		PasswordHash: d.PasswordHash,
 		Role:         d.Role,
+		WorkspaceID:  d.WorkspaceID,
 	}
 	u.ID = d.ID
 	u.CreatedAt = d.CreatedAt
 	u.UpdatedAt = d.UpdatedAt
 	return u
 }
-

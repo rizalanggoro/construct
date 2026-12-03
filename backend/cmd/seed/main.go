@@ -26,4 +26,3 @@ func main() {
 
 	slog.Info("database seeded successfully")
 }
-
