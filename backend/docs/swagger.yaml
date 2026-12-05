@@ -1254,13 +1254,11 @@ definitions:
     - admin
     - manager
     - member
-    - member
     type: string
     x-enum-varnames:
-    - RoleSuperAdmin
     - RoleAdmin
+    - RoleManager
     - RoleMember
-    - RoleUser
   VolumeRowDTO:
     properties:
       date:

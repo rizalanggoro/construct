@@ -32,31 +32,31 @@ import { EllipsisVertical, Pencil, Trash2 } from "lucide-react";
 export interface UnitPriceCategoryTableProps {
   items: UnitPriceCategoryDto[];
   isLoading?: boolean;
-  isAdmin?: boolean;
+  canManage?: boolean;
   onEdit?: (item: UnitPriceCategoryDto) => void;
   onDelete?: (item: UnitPriceCategoryDto) => void;
 }
 
 export function unitPriceCategoryColumns(
-  isAdmin: boolean,
+  canManage: boolean,
 ): TableColumnOption[] {
   return [
     { key: "no", label: "No" },
     { key: "code", label: "Kode" },
     { key: "name", label: "Nama" },
     { key: "prefix", label: "Prefix" },
-    ...(isAdmin ? [{ key: "aksi", label: "Aksi" }] : []),
+    ...(canManage ? [{ key: "aksi", label: "Aksi" }] : []),
   ];
 }
 
 export function UnitPriceCategoryTable({
   items,
   isLoading = false,
-  isAdmin = false,
+  canManage = false,
   onEdit,
   onDelete,
 }: UnitPriceCategoryTableProps) {
-  const columns = unitPriceCategoryColumns(isAdmin);
+  const columns = unitPriceCategoryColumns(canManage);
   const { isVisible } = useVisibleColumns(
     "unit-price-categories",
     columns.map((column) => column.key),
@@ -103,14 +103,14 @@ export function UnitPriceCategoryTable({
                           className={cn(
                             i === 0 && "w-12 pl-(--card-spacing)",
                             i === dataColumns.length - 1 &&
-                              !isAdmin &&
+                              !canManage &&
                               "pr-(--card-spacing)",
                           )}
                         >
                           {column.label}
                         </TableHead>
                       ))}
-                      {isAdmin && isVisible("aksi") && (
+                      {canManage && isVisible("aksi") && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -129,12 +129,12 @@ export function UnitPriceCategoryTable({
                         {isVisible("name") && <TableCell>{item.name}</TableCell>}
                         {isVisible("prefix") && (
                           <TableCell
-                            className={cn(!isAdmin && "pr-(--card-spacing)")}
+                            className={cn(!canManage && "pr-(--card-spacing)")}
                           >
                             <Badge variant="outline">{item.code_prefix}</Badge>
                           </TableCell>
                         )}
-                        {isAdmin && isVisible("aksi") && (
+                        {canManage && isVisible("aksi") && (
                           <TableCell className="w-14 pr-(--card-spacing)">
                             <DropdownMenu>
                               <DropdownMenuTrigger

@@ -45,14 +45,14 @@ export const Route = createFileRoute('/ahsp/')({
 function AhspPage() {
   const navigate = useNavigate()
   const { keyword, page } = Route.useSearch()
-  const { isAdmin, user, openLoginModal } = useAuth()
+  const { canManage, user, openLoginModal } = useAuth()
   const columns = [
     { key: 'no', label: 'No' },
     { key: 'code', label: 'Kode' },
     { key: 'work_item', label: 'Item Pekerjaan' },
     { key: 'unit', label: 'Satuan' },
     { key: 'unit_price', label: 'Harga Satuan' },
-    ...(isAdmin ? [{ key: 'aksi', label: 'Aksi' }] : []),
+    ...(canManage ? [{ key: 'aksi', label: 'Aksi' }] : []),
   ]
   const { isVisible } = useVisibleColumns(
     'ahsp',
@@ -177,13 +177,13 @@ function AhspPage() {
                         <TableHead
                           className={cn(
                             'text-right',
-                            !isAdmin && 'pr-(--card-spacing)',
+                            !canManage && 'pr-(--card-spacing)',
                           )}
                         >
                           Harga Satuan
                         </TableHead>
                       )}
-                      {isAdmin && isVisible('aksi') && (
+                      {canManage && isVisible('aksi') && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -218,13 +218,13 @@ function AhspPage() {
                           <TableCell
                             className={cn(
                               'text-right',
-                              !isAdmin && 'pr-(--card-spacing)',
+                              !canManage && 'pr-(--card-spacing)',
                             )}
                           >
                             {formatRupiah(a.unit_price_of_work)}
                           </TableCell>
                         )}
-                        {isAdmin && isVisible('aksi') && (
+                        {canManage && isVisible('aksi') && (
                           <TableCell
                             className="w-14 pr-(--card-spacing)"
                             onClick={(e) => e.stopPropagation()}

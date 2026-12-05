@@ -21,7 +21,7 @@ func NewHandler(svc *Service) *Handler {
 func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
-	adminOnly fiber.Handler,
+	managerOnly fiber.Handler,
 	workspaceReq fiber.Handler,
 ) {
 	api.Post("/auth/login", h.login)

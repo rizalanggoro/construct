@@ -5,17 +5,14 @@ import "time"
 type UserRole string
 
 const (
-	// RoleSuperAdmin is the global admin: no workspace, bypasses all workspace
+	// RoleAdmin is the global admin: no workspace, bypasses all workspace
 	// checks, and may create workspaces/users and assign users to workspaces.
-	RoleSuperAdmin UserRole = "admin"
-	// RoleAdmin is the workspace manager: may manage users in its own workspace
+	RoleAdmin UserRole = "admin"
+	// RoleManager is the workspace manager: may manage users in its own workspace
 	// and assign the manager/member role there.
-	RoleAdmin UserRole = "manager"
+	RoleManager UserRole = "manager"
 	// RoleMember is the default role for workspace users.
 	RoleMember UserRole = "member"
-
-	// Deprecated alias kept for older seed data.
-	RoleUser UserRole = RoleMember
 )
 
 type User struct {

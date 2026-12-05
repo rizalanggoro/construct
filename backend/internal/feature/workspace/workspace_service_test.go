@@ -147,14 +147,14 @@ func newTestService() (*Service, *stubWorkspaces, *stubUsers) {
 	ws := &stubWorkspaces{items: []domain.Workspace{{ID: 1, Name: "PT Musashi"}}}
 	workspaceID := uint(1)
 	users := &stubUsers{items: []domain.User{
-		{ID: 1, Email: "admin@musashi.local", Role: domain.RoleSuperAdmin},
-		{ID: 2, Email: "manager@musashi.local", Role: domain.RoleAdmin, WorkspaceID: &workspaceID},
+		{ID: 1, Email: "admin@musashi.local", Role: domain.RoleAdmin},
+		{ID: 2, Email: "manager@musashi.local", Role: domain.RoleManager, WorkspaceID: &workspaceID},
 		{ID: 3, Email: "staff@musashi.local", Role: domain.RoleMember, WorkspaceID: &workspaceID},
 	}}
 	return NewService(nil, ws, users), ws, users
 }
 
-func TestWorkspaceService_ResolveAccess_SuperAdmin_ReturnsWorkspaceManager(t *testing.T) {
+func TestWorkspaceService_ResolveAccess_Admin_ReturnsWorkspaceManager(t *testing.T) {
 	// Arrange
 	svc, _, _ := newTestService()
 
@@ -162,7 +162,7 @@ func TestWorkspaceService_ResolveAccess_SuperAdmin_ReturnsWorkspaceManager(t *te
 	role, err := svc.ResolveAccess(1, 999)
 
 	// Assert
-	if err != nil || role != domain.RoleAdmin {
+	if err != nil || role != domain.RoleManager {
 		t.Fatalf("expected manager role, got %q, err %v", role, err)
 	}
 }
@@ -225,7 +225,7 @@ func TestWorkspaceService_ListMembers_WorkspaceUsers_ReturnsOnlyThatWorkspace(t 
 		t.Fatalf("expected manager and member, got %d rows", len(result))
 	}
 	for _, m := range result {
-		if m.Role == domain.RoleSuperAdmin {
+		if m.Role == domain.RoleAdmin {
 			t.Fatal("global admin must not be listed as a workspace member")
 		}
 	}
@@ -260,7 +260,7 @@ func TestWorkspaceService_AddMember_GlobalAdminRole_ReturnsInvalidRole(t *testin
 	_, err := svc.AddMember(AddMemberParams{
 		WorkspaceID: 1,
 		Body: AddMemberReq{
-			Email: "other@musashi.local", Password: "secret", Role: string(domain.RoleSuperAdmin),
+			Email: "other@musashi.local", Password: "secret", Role: string(domain.RoleAdmin),
 		},
 	})
 

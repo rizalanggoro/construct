@@ -27,9 +27,10 @@ export interface WorkspaceInfo {
 
 interface AuthState {
   user: SessionUser | undefined;
-  /** True for global admin or workspace manager — may edit data. */
+  /** True for the global admin role. */
   isAdmin: boolean;
-  isSuperAdmin: boolean;
+  /** True for global admin or workspace manager — may edit workspace data. */
+  canManage: boolean;
   workspaceId: string | undefined;
   workspaces: WorkspaceInfo[];
   setSession: (user: SessionUser | undefined) => void;
@@ -37,7 +38,7 @@ interface AuthState {
   setActiveWorkspace: (workspaceId: string | undefined) => void;
 }
 
-function effectiveAdmin(
+function canManageWorkspace(
   user: SessionUser | undefined,
   workspaceId: string | undefined,
   workspaces: WorkspaceInfo[],
@@ -50,15 +51,15 @@ function effectiveAdmin(
 export const useAuthStore = create<AuthState>()((set, get) => ({
   user: undefined,
   isAdmin: false,
-  isSuperAdmin: false,
+  canManage: false,
   workspaceId: typeof localStorage !== "undefined" ? (localStorage.getItem(WORKSPACE_KEY) ?? undefined) : undefined,
   workspaces: [],
   setSession: (user) => {
     const { workspaceId, workspaces } = get();
     set({
       user,
-      isSuperAdmin: user?.role === "admin",
-      isAdmin: effectiveAdmin(user, workspaceId, workspaces),
+      isAdmin: user?.role === "admin",
+      canManage: canManageWorkspace(user, workspaceId, workspaces),
     });
   },
   setWorkspaces: (workspaces) => {
@@ -71,7 +72,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     set({
       workspaces,
       workspaceId,
-      isAdmin: effectiveAdmin(get().user, workspaceId, workspaces),
+      canManage: canManageWorkspace(get().user, workspaceId, workspaces),
     });
   },
   setActiveWorkspace: (workspaceId) => {
@@ -80,7 +81,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     useActiveProjectStore.getState().clearActiveProject();
     set({
       workspaceId,
-      isAdmin: effectiveAdmin(get().user, workspaceId, get().workspaces),
+      canManage: canManageWorkspace(get().user, workspaceId, get().workspaces),
     });
   },
 }));
@@ -167,7 +168,7 @@ export function refreshAccess(): Promise<string | null> {
 
 export function useAuth() {
   const queryClient = useQueryClient();
-  const { user, isAdmin, isSuperAdmin, workspaceId, workspaces } = useAuthStore();
+  const { user, canManage, isAdmin, workspaceId, workspaces } = useAuthStore();
   const loginMut = useMutation(loginMutation());
   const logoutMut = useMutation(logoutMutation());
 
@@ -210,8 +211,8 @@ export function useAuth() {
 
   return {
     user,
+    canManage,
     isAdmin,
-    isSuperAdmin,
     workspaceId,
     workspaces,
     login,

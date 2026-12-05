@@ -71,10 +71,10 @@ func (s *Service) CreateUser(params CreateUserParams) (*domain.User, error) {
 	if role == "" {
 		role = domain.RoleMember
 	}
-	if role != domain.RoleMember && role != domain.RoleAdmin && role != domain.RoleSuperAdmin {
+	if role != domain.RoleMember && role != domain.RoleManager && role != domain.RoleAdmin {
 		return nil, ErrInvalidRole
 	}
-	if role == domain.RoleSuperAdmin {
+	if role == domain.RoleAdmin {
 		if params.WorkspaceID != nil {
 			return nil, ErrAdminHasWorkspace
 		}
@@ -110,7 +110,7 @@ type UpdateUserParams struct {
 
 func (s *Service) UpdateUser(params UpdateUserParams) (*domain.User, error) {
 	role := domain.UserRole(strings.ToLower(strings.TrimSpace(params.Body.Role)))
-	if role != "" && role != domain.RoleSuperAdmin && role != domain.RoleAdmin && role != domain.RoleMember {
+	if role != "" && role != domain.RoleAdmin && role != domain.RoleManager && role != domain.RoleMember {
 		return nil, ErrInvalidRole
 	}
 
@@ -156,7 +156,7 @@ func (s *Service) UpdateUser(params UpdateUserParams) (*domain.User, error) {
 		u.Role = role
 	}
 
-	if u.Role == domain.RoleSuperAdmin {
+	if u.Role == domain.RoleAdmin {
 		if params.Body.WorkspaceID != nil {
 			return nil, ErrAdminHasWorkspace
 		}
@@ -192,7 +192,7 @@ func (s *Service) DeleteUser(params DeleteUserParams) error {
 		return err
 	}
 	if params.WorkspaceID != nil {
-		if u.Role == domain.RoleSuperAdmin {
+		if u.Role == domain.RoleAdmin {
 			return ErrCannotManageAdmin
 		}
 		if u.WorkspaceID == nil || *u.WorkspaceID != *params.WorkspaceID {

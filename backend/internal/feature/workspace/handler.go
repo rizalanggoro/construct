@@ -23,28 +23,23 @@ func NewHandler(svc *Service) *Handler {
 func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
-	adminOnly fiber.Handler,
+	managerOnly fiber.Handler,
 	workspaceReq fiber.Handler,
 ) {
 	api.Get("/workspaces", authReq, h.listWorkspaces)
 	api.Post("/workspaces", authReq, h.createWorkspace)
 	api.Put("/workspaces/:id", authReq, h.updateWorkspace)
 	api.Delete("/workspaces/:id", authReq, h.deleteWorkspace)
-	api.Get("/workspaces/:id/members", authReq, workspaceReq, adminOnly, h.listMembers)
-	api.Post("/workspaces/:id/members", authReq, workspaceReq, adminOnly, h.addMember)
-	api.Put("/workspaces/:id/members/:userID", authReq, workspaceReq, adminOnly, h.updateMemberRole)
-	api.Delete("/workspaces/:id/members/:userID", authReq, workspaceReq, adminOnly, h.removeMember)
+	api.Get("/workspaces/:id/members", authReq, workspaceReq, managerOnly, h.listMembers)
+	api.Post("/workspaces/:id/members", authReq, workspaceReq, managerOnly, h.addMember)
+	api.Put("/workspaces/:id/members/:userID", authReq, workspaceReq, managerOnly, h.updateMemberRole)
+	api.Delete("/workspaces/:id/members/:userID", authReq, workspaceReq, managerOnly, h.removeMember)
 }
 
-func callerIsSuperAdmin(c fiber.Ctx) bool {
+func (h *Handler) requireAdmin(c fiber.Ctx) bool {
 	user := utils.GetCurrentUser(c)
-	return user != nil && user.Role == domain.RoleSuperAdmin
-}
-
-func (h *Handler) requireSuperAdmin(c fiber.Ctx) bool {
-	user := utils.GetCurrentUser(c)
-	if user == nil || user.Role != domain.RoleSuperAdmin {
-		_ = httperr.Forbidden(c, "Access denied: superadmin required")
+	if user == nil || user.Role != domain.RoleAdmin {
+		_ = httperr.Forbidden(c, "Access denied: admin required")
 		return false
 	}
 	return true
@@ -63,8 +58,8 @@ func (h *Handler) listWorkspaces(c fiber.Ctx) error {
 		return httperr.Unauthorized(c, "Authentication required")
 	}
 	res, err := h.svc.ListWorkspaces(ListWorkspacesParams{
-		UserID:       user.UserID,
-		IsSuperAdmin: user.Role == domain.RoleSuperAdmin,
+		UserID:  user.UserID,
+		IsAdmin: user.Role == domain.RoleAdmin,
 	})
 	if err != nil {
 		return httperr.Internal(c, "Failed to fetch workspaces")
@@ -84,7 +79,7 @@ func (h *Handler) listWorkspaces(c fiber.Ctx) error {
 // @Failure     403 {object} httperr.ErrorResponse
 // @Router      /workspaces [post]
 func (h *Handler) createWorkspace(c fiber.Ctx) error {
-	if !h.requireSuperAdmin(c) {
+	if !h.requireAdmin(c) {
 		return nil
 	}
 	req := CreateWorkspaceReq{}
@@ -115,7 +110,7 @@ func (h *Handler) createWorkspace(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Router      /workspaces/{id} [put]
 func (h *Handler) updateWorkspace(c fiber.Ctx) error {
-	if !h.requireSuperAdmin(c) {
+	if !h.requireAdmin(c) {
 		return nil
 	}
 	id, err := utils.ParseID(c.Params("id"))
@@ -150,7 +145,7 @@ func (h *Handler) updateWorkspace(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Router      /workspaces/{id} [delete]
 func (h *Handler) deleteWorkspace(c fiber.Ctx) error {
-	if !h.requireSuperAdmin(c) {
+	if !h.requireAdmin(c) {
 		return nil
 	}
 	id, err := utils.ParseID(c.Params("id"))
@@ -211,9 +206,8 @@ func (h *Handler) addMember(c fiber.Ctx) error {
 		return httperr.BadRequest(c, "Invalid request body", nil)
 	}
 	res, err := h.svc.AddMember(AddMemberParams{
-		WorkspaceID:        workspaceID,
-		CallerIsSuperAdmin: callerIsSuperAdmin(c),
-		Body:               req,
+		WorkspaceID: workspaceID,
+		Body:        req,
 	})
 	if err != nil {
 		switch {

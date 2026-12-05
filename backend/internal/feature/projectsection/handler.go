@@ -21,13 +21,13 @@ func NewHandler(svc *Service) *Handler {
 func (h *Handler) RegisterRoutes(
 	api fiber.Router,
 	authReq fiber.Handler,
-	adminOnly fiber.Handler,
+	managerOnly fiber.Handler,
 	workspaceReq fiber.Handler,
 ) {
 	api.Get("/project-sections", authReq, workspaceReq, h.list)
-	api.Post("/project-sections", authReq, workspaceReq, adminOnly, h.create)
-	api.Put("/project-sections/:id", authReq, workspaceReq, adminOnly, h.update)
-	api.Delete("/project-sections/:id", authReq, workspaceReq, adminOnly, h.delete)
+	api.Post("/project-sections", authReq, workspaceReq, managerOnly, h.create)
+	api.Put("/project-sections/:id", authReq, workspaceReq, managerOnly, h.update)
+	api.Delete("/project-sections/:id", authReq, workspaceReq, managerOnly, h.delete)
 }
 
 // List godoc

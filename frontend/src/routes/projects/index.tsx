@@ -83,7 +83,7 @@ function ProjectsPage() {
   const navigate = useNavigate();
   const intl = useIntl();
   const { keyword, page } = Route.useSearch();
-  const { isAdmin, user, openLoginModal } = useAuth();
+  const { canManage, user, openLoginModal } = useAuth();
   const activeProject = useActiveProject();
   const setActiveProject = useActiveProjectStore(
     (state) => state.setActiveProject,
@@ -374,7 +374,7 @@ function ProjectsPage() {
                                     <FileText />
                                     <span>Export RAB PDF</span>
                                   </DropdownMenuItem>
-                                  {isAdmin && (
+                                  {canManage && (
                                     <>
                                       <DropdownMenuItem
                                         onClick={() => handleOpenEdit(p)}

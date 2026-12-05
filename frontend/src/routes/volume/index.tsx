@@ -66,7 +66,7 @@ export const Route = createFileRoute("/volume/")({
 function VolumePage() {
   const navigate = useNavigate();
   const { projectId, keyword } = Route.useSearch();
-  const { isAdmin, user, openLoginModal } = useAuth();
+  const { canManage, user, openLoginModal } = useAuth();
   const storedProject = useActiveProject();
 
   const [keywordInput, setKeywordInput] = useState(keyword ?? "");
@@ -177,7 +177,7 @@ function VolumePage() {
     { key: "quantity", label: "Kuantitas" },
     { key: "unit_weight", label: "Satuan / Berat" },
     { key: "total", label: "Total Kuantitas" },
-    ...(isAdmin ? [{ key: "aksi", label: "Aksi" }] : []),
+    ...(canManage ? [{ key: "aksi", label: "Aksi" }] : []),
   ];
   const { isVisible } = useVisibleColumns(
     "volume",
@@ -303,13 +303,13 @@ function VolumePage() {
                         <TableHead
                           className={cn(
                             "text-right",
-                            !isAdmin && "pr-(--card-spacing)",
+                            !canManage && "pr-(--card-spacing)",
                           )}
                         >
                           Total Kuantitas
                         </TableHead>
                       )}
-                      {isAdmin && isVisible("aksi") && (
+                      {canManage && isVisible("aksi") && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -373,13 +373,13 @@ function VolumePage() {
                                 <TableCell
                                   className={cn(
                                     "text-right",
-                                    !isAdmin && "pr-(--card-spacing)",
+                                    !canManage && "pr-(--card-spacing)",
                                   )}
                                 >
                                   {formatDecimal(r.total_quantity)}
                                 </TableCell>
                               )}
-                              {isAdmin && isVisible("aksi") && (
+                              {canManage && isVisible("aksi") && (
                                 <TableCell
                                   className="w-14 pr-(--card-spacing)"
                                   onClick={(e) => e.stopPropagation()}
@@ -432,13 +432,13 @@ function VolumePage() {
                               <TableCell
                                 className={cn(
                                   "text-right font-medium",
-                                  !isAdmin && "pr-(--card-spacing)",
+                                  !canManage && "pr-(--card-spacing)",
                                 )}
                               >
                                 {formatDecimal(String(subtotal))}
                               </TableCell>
                             )}
-                            {isAdmin && isVisible("aksi") && (
+                            {canManage && isVisible("aksi") && (
                               <TableCell className="pr-(--card-spacing)" />
                             )}
                           </TableRow>
@@ -464,13 +464,13 @@ function VolumePage() {
                         <TableCell
                           className={cn(
                             "text-right font-semibold",
-                            !isAdmin && "pr-(--card-spacing)",
+                            !canManage && "pr-(--card-spacing)",
                           )}
                         >
                           {formatDecimal(String(grandTotal))}
                         </TableCell>
                       )}
-                      {isAdmin && isVisible("aksi") && (
+                      {canManage && isVisible("aksi") && (
                         <TableCell className="pr-(--card-spacing)" />
                       )}
                     </TableRow>

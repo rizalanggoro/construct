@@ -75,7 +75,7 @@ function RabPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { projectId, keyword } = Route.useSearch();
-  const { isAdmin, user, openLoginModal } = useAuth();
+  const { canManage, user, openLoginModal } = useAuth();
   const activeProject = useActiveProject();
 
   const { data: groups = [] } = useQuery({
@@ -178,7 +178,7 @@ function RabPage() {
     { key: "unit", label: "Satuan" },
     { key: "unit_price", label: "Harga Satuan" },
     { key: "total", label: "Total Biaya" },
-    ...(isAdmin ? [{ key: "aksi", label: "Aksi" }] : []),
+    ...(canManage ? [{ key: "aksi", label: "Aksi" }] : []),
   ];
   const { isVisible } = useVisibleColumns(
     "rab",
@@ -324,13 +324,13 @@ function RabPage() {
                         <TableHead
                           className={cn(
                             "text-right",
-                            !isAdmin && "pr-(--card-spacing)",
+                            !canManage && "pr-(--card-spacing)",
                           )}
                         >
                           Total Biaya
                         </TableHead>
                       )}
-                      {isAdmin && isVisible("aksi") && (
+                      {canManage && isVisible("aksi") && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -387,13 +387,13 @@ function RabPage() {
                                 <TableCell
                                   className={cn(
                                     "text-right",
-                                    !isAdmin && "pr-(--card-spacing)",
+                                    !canManage && "pr-(--card-spacing)",
                                   )}
                                 >
                                   {formatRupiah(item.total_cost)}
                                 </TableCell>
                               )}
-                              {isAdmin && isVisible("aksi") && (
+                              {canManage && isVisible("aksi") && (
                                 <TableCell className="w-14 pr-(--card-spacing)">
                                   <DropdownMenu>
                                     <DropdownMenuTrigger
@@ -480,13 +480,13 @@ function RabPage() {
                               <TableCell
                                 className={cn(
                                   "text-right",
-                                  !isAdmin && "pr-(--card-spacing)",
+                                  !canManage && "pr-(--card-spacing)",
                                 )}
                               >
                                 {formatRupiah(String(subtotal))}
                               </TableCell>
                             )}
-                            {isAdmin && isVisible("aksi") && (
+                            {canManage && isVisible("aksi") && (
                               <TableCell className="pr-(--card-spacing)" />
                             )}
                           </TableRow>
@@ -513,13 +513,13 @@ function RabPage() {
                           <TableCell
                             className={cn(
                               "text-right",
-                              !isAdmin && "pr-(--card-spacing)",
+                              !canManage && "pr-(--card-spacing)",
                             )}
                           >
                             {formatRupiah(rabData?.total_rab || "0")}
                           </TableCell>
                         )}
-                        {isAdmin && isVisible("aksi") && (
+                        {canManage && isVisible("aksi") && (
                           <TableCell className="pr-(--card-spacing)" />
                         )}
                       </TableRow>

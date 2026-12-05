@@ -53,7 +53,7 @@ export const Route = createFileRoute("/project-plants/")({
 function ProjectPlantsPage() {
   const navigate = useNavigate();
   const { keyword } = Route.useSearch();
-  const { isAdmin } = useAuth();
+  const { canManage } = useAuth();
   const [searchInput, setSearchInput] = useState(keyword ?? "");
 
   useEffect(() => {
@@ -77,7 +77,7 @@ function ProjectPlantsPage() {
     { key: "no", label: "No" },
     { key: "code", label: "Kode" },
     { key: "name", label: "Nama" },
-    ...(isAdmin ? [{ key: "aksi", label: "Aksi" }] : []),
+    ...(canManage ? [{ key: "aksi", label: "Aksi" }] : []),
   ];
   const { isVisible } = useVisibleColumns(
     "project-plants",
@@ -122,7 +122,7 @@ function ProjectPlantsPage() {
             </InputGroup>
             <DataTableColumnPicker tableId="project-plants" columns={columns} />
           </div>
-          {isAdmin && (
+          {canManage && (
             <Button onClick={openCreate}>
               <Plus data-icon="inline-start" />
               Plant Proyek
@@ -166,12 +166,12 @@ function ProjectPlantsPage() {
                       {isVisible("code") && <TableHead>Kode</TableHead>}
                       {isVisible("name") && (
                         <TableHead
-                          className={cn(!isAdmin && "pr-(--card-spacing)")}
+                          className={cn(!canManage && "pr-(--card-spacing)")}
                         >
                           Nama
                         </TableHead>
                       )}
-                      {isAdmin && isVisible("aksi") && (
+                      {canManage && isVisible("aksi") && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -191,12 +191,12 @@ function ProjectPlantsPage() {
                         )}
                         {isVisible("name") && (
                           <TableCell
-                            className={cn(!isAdmin && "pr-(--card-spacing)")}
+                            className={cn(!canManage && "pr-(--card-spacing)")}
                           >
                             {item.name}
                           </TableCell>
                         )}
-                        {isAdmin && isVisible("aksi") && (
+                        {canManage && isVisible("aksi") && (
                           <TableCell className="w-14 pr-(--card-spacing)">
                             <DropdownMenu>
                               <DropdownMenuTrigger

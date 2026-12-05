@@ -85,7 +85,7 @@ export const Route = createFileRoute("/unit-prices/")({
 function UnitPricesPage() {
   const navigate = useNavigate();
   const { keyword, category, page } = Route.useSearch();
-  const { isAdmin, user, openLoginModal } = useAuth();
+  const { canManage, user, openLoginModal } = useAuth();
 
   const currentCategory = category || ALL_UNIT_PRICE_CATEGORY;
   const [deletingItem, setDeletingItem] = useState<UnitPriceDto | null>(null);
@@ -119,7 +119,7 @@ function UnitPricesPage() {
     { key: "work_item", label: "Item Pekerjaan" },
     { key: "unit", label: "Satuan" },
     { key: "unit_price", label: "Harga Satuan" },
-    ...(isAdmin ? [{ key: "aksi", label: "Aksi" }] : []),
+    ...(canManage ? [{ key: "aksi", label: "Aksi" }] : []),
   ];
   const { isVisible } = useVisibleColumns(
     "unit-prices",
@@ -283,13 +283,13 @@ function UnitPricesPage() {
                         <TableHead
                           className={cn(
                             "text-right",
-                            !isAdmin && "pr-(--card-spacing)",
+                            !canManage && "pr-(--card-spacing)",
                           )}
                         >
                           Harga Satuan
                         </TableHead>
                       )}
-                      {isAdmin && isVisible("aksi") && (
+                      {canManage && isVisible("aksi") && (
                         <TableHead className="w-14 px-1 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -322,13 +322,13 @@ function UnitPricesPage() {
                           <TableCell
                             className={cn(
                               "text-right",
-                              !isAdmin && "pr-(--card-spacing)",
+                              !canManage && "pr-(--card-spacing)",
                             )}
                           >
                             {formatRupiah(item.unit_price)}
                           </TableCell>
                         )}
-                        {isAdmin && isVisible("aksi") && (
+                        {canManage && isVisible("aksi") && (
                           <TableCell
                             className="w-14 px-1 pr-(--card-spacing)"
                             onClick={(e) => e.stopPropagation()}

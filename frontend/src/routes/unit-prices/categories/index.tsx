@@ -36,7 +36,7 @@ function UnitPriceCategoriesPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { keyword } = Route.useSearch();
-  const { isAdmin } = useAuth();
+  const { canManage } = useAuth();
   const [searchInput, setSearchInput] = useState(keyword ?? "");
 
   useEffect(() => {
@@ -112,10 +112,10 @@ function UnitPriceCategoriesPage() {
             </InputGroup>
             <DataTableColumnPicker
               tableId="unit-price-categories"
-              columns={unitPriceCategoryColumns(isAdmin)}
+              columns={unitPriceCategoryColumns(canManage)}
             />
           </div>
-          {isAdmin && (
+          {canManage && (
             <Button onClick={handleOpenAdd}>
               <Plus data-icon="inline-start" />
               Kategori
@@ -127,7 +127,7 @@ function UnitPriceCategoriesPage() {
       <UnitPriceCategoryTable
         items={categories}
         isLoading={isLoading}
-        isAdmin={isAdmin}
+        canManage={canManage}
         onEdit={handleOpenEdit}
         onDelete={handleDelete}
       />

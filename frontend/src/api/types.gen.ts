@@ -561,7 +561,7 @@ export type User = {
     workspace_id?: number;
 };
 
-export type UserRole = 'admin' | 'manager' | 'member' | 'member';
+export type UserRole = 'admin' | 'manager' | 'member';
 
 export type VolumeRowDto = {
     date: string;

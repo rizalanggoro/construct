@@ -4706,14 +4706,12 @@ const docTemplate = `{
             "enum": [
                 "admin",
                 "manager",
-                "member",
                 "member"
             ],
             "x-enum-varnames": [
-                "RoleSuperAdmin",
                 "RoleAdmin",
-                "RoleMember",
-                "RoleUser"
+                "RoleManager",
+                "RoleMember"
             ]
         },
         "VolumeRowDTO": {

@@ -15,7 +15,7 @@ export const Route = createFileRoute('/ahsp/$id/')({
 function AhspDetailPage() {
   const { id } = Route.useParams()
   const navigate = useNavigate()
-  const { isAdmin } = useAuth()
+  const { canManage } = useAuth()
 
   const { data: ahsp, isLoading, isError } = useQuery({
     ...getAhspOptions({ path: { id } }),
@@ -30,7 +30,7 @@ function AhspDetailPage() {
           </h1>
           <p className="text-xs text-muted-foreground">{ahsp?.work_item}</p>
         </div>
-        {isAdmin && (
+        {canManage && (
           <Button
             onClick={() => navigate({ to: '/ahsp/$id/edit', params: { id } })}
           >

@@ -56,8 +56,8 @@ func (s *Service) ResolveAccess(userID uint, workspaceID uint) (domain.UserRole,
 	if err != nil {
 		return "", err
 	}
-	if u.Role == domain.RoleSuperAdmin {
-		return domain.RoleAdmin, nil
+	if u.Role == domain.RoleAdmin {
+		return domain.RoleManager, nil
 	}
 	if u.WorkspaceID == nil || *u.WorkspaceID != workspaceID {
 		return "", ErrMemberNotFound
@@ -66,8 +66,8 @@ func (s *Service) ResolveAccess(userID uint, workspaceID uint) (domain.UserRole,
 }
 
 type ListWorkspacesParams struct {
-	UserID       uint
-	IsSuperAdmin bool
+	UserID  uint
+	IsAdmin bool
 }
 
 func (s *Service) ListWorkspaces(params ListWorkspacesParams) ([]WorkspaceItem, error) {
@@ -76,10 +76,10 @@ func (s *Service) ListWorkspaces(params ListWorkspacesParams) ([]WorkspaceItem, 
 		return nil, err
 	}
 	role := u.Role
-	if role == domain.RoleSuperAdmin {
-		role = domain.RoleAdmin
+	if role == domain.RoleAdmin {
+		role = domain.RoleManager
 	}
-	if params.IsSuperAdmin {
+	if params.IsAdmin {
 		all, err := s.workspaces.List(s.db, ListOptions{})
 		if err != nil {
 			return nil, err
@@ -201,9 +201,8 @@ func (s *Service) createMember(workspaceID uint, name, email, password, role str
 }
 
 type AddMemberParams struct {
-	WorkspaceID        uint
-	CallerIsSuperAdmin bool
-	Body               AddMemberReq
+	WorkspaceID uint
+	Body        AddMemberReq
 }
 
 func (s *Service) AddMember(params AddMemberParams) (*MemberItem, error) {
@@ -215,7 +214,7 @@ func (s *Service) AddMember(params AddMemberParams) (*MemberItem, error) {
 	if role == "" {
 		role = string(domain.RoleMember)
 	}
-	if role == string(domain.RoleSuperAdmin) && !params.CallerIsSuperAdmin {
+	if role != string(domain.RoleManager) && role != string(domain.RoleMember) {
 		return nil, userfeature.ErrInvalidRole
 	}
 	u, err := s.createMember(
@@ -246,12 +245,12 @@ func (s *Service) UpdateMemberRole(params UpdateMemberRoleParams) (*MemberItem, 
 		}
 		return nil, err
 	}
-	if u.Role == domain.RoleSuperAdmin || u.WorkspaceID == nil || *u.WorkspaceID != params.WorkspaceID {
+	if u.Role == domain.RoleAdmin || u.WorkspaceID == nil || *u.WorkspaceID != params.WorkspaceID {
 		return nil, ErrMemberNotFound
 	}
 
 	role := strings.ToLower(strings.TrimSpace(params.Body.Role))
-	if role != string(domain.RoleAdmin) && role != string(domain.RoleMember) {
+	if role != string(domain.RoleManager) && role != string(domain.RoleMember) {
 		return nil, userfeature.ErrInvalidRole
 	}
 
@@ -295,14 +294,13 @@ func (s *Service) UpdateMemberRole(params UpdateMemberRoleParams) (*MemberItem, 
 }
 
 type RemoveMemberParams struct {
-	WorkspaceID        uint
-	UserID             uint
-	CallerIsSuperAdmin bool
+	WorkspaceID uint
+	UserID      uint
 }
 
 func (s *Service) RemoveMember(params RemoveMemberParams) (bool, error) {
 	u, err := s.users.Find(s.db, userfeature.FindOptions{ID: &params.UserID})
-	if err != nil || u.Role == domain.RoleSuperAdmin {
+	if err != nil || u.Role == domain.RoleAdmin {
 		return false, ErrMemberNotFound
 	}
 	if u.WorkspaceID == nil || *u.WorkspaceID != params.WorkspaceID {

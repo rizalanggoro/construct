@@ -16,7 +16,7 @@ import (
 func newWorkspaceApp(access WorkspaceAccess) *fiber.App {
 	app := fiber.New()
 	parse := func(string) (*auth.SessionPayload, error) {
-		return &auth.SessionPayload{UserID: 1, Role: domain.RoleUser}, nil
+		return &auth.SessionPayload{UserID: 1, Role: domain.RoleMember}, nil
 	}
 	app.Get("/scoped", AuthMiddleware(parse), WorkspaceMiddleware(access), func(c fiber.Ctx) error {
 		return c.JSON(fiber.Map{
@@ -24,7 +24,7 @@ func newWorkspaceApp(access WorkspaceAccess) *fiber.App {
 			"workspace_role": string(GetWorkspaceRole(c)),
 		})
 	})
-	app.Get("/admin", AuthMiddleware(parse), WorkspaceMiddleware(access), RequireWorkspaceRole(domain.RoleAdmin), func(c fiber.Ctx) error {
+	app.Get("/manage", AuthMiddleware(parse), WorkspaceMiddleware(access), RequireWorkspaceRole(domain.RoleManager), func(c fiber.Ctx) error {
 		return c.SendStatus(fiber.StatusOK)
 	})
 	return app
@@ -101,7 +101,7 @@ func TestRequireWorkspaceRole_MemberRole_ReturnsForbidden(t *testing.T) {
 	app := newWorkspaceApp(access)
 
 	// Act
-	status := scopedRequest(app, "/admin", "7")
+	status := scopedRequest(app, "/manage", "7")
 
 	// Assert
 	if status != fiber.StatusForbidden {
@@ -109,15 +109,15 @@ func TestRequireWorkspaceRole_MemberRole_ReturnsForbidden(t *testing.T) {
 	}
 }
 
-func TestRequireWorkspaceRole_AdminRole_Succeeds(t *testing.T) {
+func TestRequireWorkspaceRole_ManagerRole_Succeeds(t *testing.T) {
 	// Arrange
 	access := func(_ uint, _ uint) (domain.UserRole, error) {
-		return domain.RoleAdmin, nil
+		return domain.RoleManager, nil
 	}
 	app := newWorkspaceApp(access)
 
 	// Act
-	status := scopedRequest(app, "/admin", "7")
+	status := scopedRequest(app, "/manage", "7")
 
 	// Assert
 	if status != fiber.StatusOK {

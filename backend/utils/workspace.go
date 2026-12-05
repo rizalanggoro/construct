@@ -28,7 +28,7 @@ func GetWorkspaceID(c fiber.Ctx) uint {
 }
 
 // GetWorkspaceRole returns the caller's effective role in the active workspace.
-// A superadmin is always treated as an admin.
+// A global admin is always treated as a manager.
 func GetWorkspaceRole(c fiber.Ctx) domain.UserRole {
 	role, ok := c.Locals(workspaceRoleLocalKey).(domain.UserRole)
 	if !ok {

@@ -117,7 +117,7 @@ export const Route = createRootRoute({
 });
 
 function Shell() {
-  const { user, logout, isAdmin, isSuperAdmin, workspaceId, workspaces } = useAuth();
+  const { user, logout, canManage, isAdmin, workspaceId, workspaces } = useAuth();
   const activeProject = useActiveProject();
   const activeWorkspace = workspaces.find(
     (workspace) => workspace.id === workspaceId,
@@ -174,23 +174,21 @@ function Shell() {
                 </SidebarGroupContent>
               </SidebarGroup>
             ))}
-            {isAdmin && (
+            {canManage && (
               <SidebarGroup>
                 <SidebarGroupLabel>Pengaturan</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        isActive={location.pathname.startsWith("/workspaces")}
+                        render={<Link to="/workspaces" />}
+                      >
+                        <Building2 />
+                        <span>Workspace</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
                     {isAdmin && (
-                      <SidebarMenuItem>
-                        <SidebarMenuButton
-                          isActive={location.pathname.startsWith("/workspaces")}
-                          render={<Link to="/workspaces" />}
-                        >
-                          <Building2 />
-                          <span>Workspace</span>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    )}
-                    {isSuperAdmin && (
                       <SidebarMenuItem>
                         <SidebarMenuButton
                           isActive={location.pathname === "/users"}

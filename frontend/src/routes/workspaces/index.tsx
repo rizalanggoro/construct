@@ -58,6 +58,7 @@ function WorkspacesPage() {
   const queryClient = useQueryClient();
   const workspaceId = useAuthStore((state) => state.workspaceId);
   const setActiveWorkspace = useAuthStore((state) => state.setActiveWorkspace);
+  const isAdmin = useAuthStore((state) => state.isAdmin);
   const { keyword } = Route.useSearch();
   const [searchInput, setSearchInput] = useState(keyword ?? "");
   const [isOpen, setIsOpen] = useState(false);
@@ -86,7 +87,7 @@ function WorkspacesPage() {
   const columns = [
     { key: "no", label: "No" },
     { key: "name", label: "Nama" },
-    { key: "aksi", label: "Aksi" },
+    ...(isAdmin ? [{ key: "aksi", label: "Aksi" }] : []),
   ];
   const { isVisible } = useVisibleColumns(
     "workspaces",
@@ -148,10 +149,12 @@ function WorkspacesPage() {
             </InputGroup>
             <DataTableColumnPicker tableId="workspaces" columns={columns} />
           </div>
-          <Button onClick={openCreate}>
-            <Plus data-icon="inline-start" />
-            Workspace
-          </Button>
+          {isAdmin && (
+            <Button onClick={openCreate}>
+              <Plus data-icon="inline-start" />
+              Workspace
+            </Button>
+          )}
         </div>
       </div>
 
@@ -187,7 +190,7 @@ function WorkspacesPage() {
                         </TableHead>
                       )}
                       {isVisible("name") && <TableHead>Nama</TableHead>}
-                      {isVisible("aksi") && (
+                      {isVisible("aksi") && isAdmin && (
                         <TableHead className="w-14 pr-(--card-spacing)">
                           Aksi
                         </TableHead>
@@ -221,7 +224,7 @@ function WorkspacesPage() {
                             </div>
                           </TableCell>
                         )}
-                        {isVisible("aksi") && (
+                        {isVisible("aksi") && isAdmin && (
                           <TableCell
                             className="w-14 pr-(--card-spacing)"
                             onClick={(event) => event.stopPropagation()}

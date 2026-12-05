@@ -75,13 +75,13 @@ var seededUsers = []seededUser{
 		Email:    "admin@musashi.local",
 		Name:     "Administrator",
 		Password: "admin123",
-		Role:     domain.RoleSuperAdmin,
+		Role:     domain.RoleAdmin,
 	},
 	{
 		Email:    "manager@musashi.local",
-		Name:     "Workspace Admin",
+		Name:     "Workspace Manager",
 		Password: "admin123",
-		Role:     domain.RoleAdmin,
+		Role:     domain.RoleManager,
 	},
 	{
 		Email:    "staff@musashi.local",
@@ -155,7 +155,7 @@ func seedWorkspace(db *gorm.DB) error {
 		if err := db.Where("lower(email) = lower(?) AND deleted_at IS NULL", seed.Email).First(&user).Error; err != nil {
 			return err
 		}
-		if seed.Role == domain.RoleSuperAdmin || user.WorkspaceID != nil {
+		if seed.Role == domain.RoleAdmin || user.WorkspaceID != nil {
 			continue
 		}
 		id := workspace.ID
