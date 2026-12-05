@@ -7,13 +7,21 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import { Spinner } from '@/components/ui/spinner'
 import { ModeToggle } from '@/components/mode-toggle'
 import { useAuth } from '@/stores'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { z } from 'zod'
 
 export const Route = createFileRoute('/auth/')({
   component: AuthPage,
@@ -25,34 +33,52 @@ const devAccounts = [
   { label: 'Member', email: 'staff@musashi.local', password: 'staff123' },
 ]
 
+const formSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Email wajib diisi.')
+    .email('Email tidak valid.'),
+  password: z.string().min(1, 'Password wajib diisi.'),
+})
+
+type FormValues = z.infer<typeof formSchema>
+
 function AuthPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [errorMsg, setErrorMsg] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const loginWith = async (nextEmail: string, nextPassword: string) => {
-    setEmail(nextEmail)
-    setPassword(nextPassword)
-    setErrorMsg('')
-    setIsSubmitting(true)
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: { email: '', password: '' },
+  })
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors, isSubmitting },
+  } = form
+
+  const onSubmit = async (values: FormValues) => {
     try {
-      await login(nextEmail, nextPassword)
+      await login(values.email, values.password)
       navigate({ to: '/projects', replace: true })
     } catch (err: unknown) {
       const errorObj = err as { error?: { message?: string }; message?: string }
-      const msg = errorObj?.error?.message || errorObj?.message || 'Gagal masuk: Periksa email dan kata sandi.'
-      setErrorMsg(msg)
-    } finally {
-      setIsSubmitting(false)
+      setError('root', {
+        message:
+          errorObj?.error?.message ||
+          errorObj?.message ||
+          'Gagal masuk: Periksa email dan kata sandi.',
+      })
     }
   }
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault()
-    void loginWith(email, password)
+  const handleDevLogin = (account: (typeof devAccounts)[number]) => {
+    reset({ email: account.email, password: account.password })
+    void handleSubmit(onSubmit)()
   }
 
   return (
@@ -72,43 +98,69 @@ function AuthPage() {
             </CardHeader>
 
             <CardContent className="flex flex-1 flex-col gap-6 p-8 md:p-10">
-              <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-                {errorMsg && (
+              <form
+                onSubmit={handleSubmit(onSubmit)}
+                className="flex flex-col gap-6"
+              >
+                {errors.root?.message && (
                   <Alert variant="destructive">
-                    <AlertDescription>{errorMsg}</AlertDescription>
+                    <AlertDescription>{errors.root.message}</AlertDescription>
                   </Alert>
                 )}
 
                 <FieldGroup>
-                  <Field>
-                    <FieldLabel htmlFor="auth-email">Email</FieldLabel>
-                    <Input
-                      id="auth-email"
-                      type="email"
-                      placeholder="m@example.com"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      autoComplete="email"
-                      required
-                    />
-                  </Field>
+                  <Controller
+                    name="email"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor={field.name}>Email</FieldLabel>
+                        <Input
+                          {...field}
+                          id={field.name}
+                          type="email"
+                          placeholder="m@example.com"
+                          autoComplete="email"
+                          aria-invalid={fieldState.invalid}
+                        />
+                        {fieldState.invalid && (
+                          <FieldError errors={[fieldState.error]} />
+                        )}
+                      </Field>
+                    )}
+                  />
 
-                  <Field>
-                    <FieldLabel htmlFor="auth-password">Password</FieldLabel>
-                    <Input
-                      id="auth-password"
-                      type="password"
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      autoComplete="current-password"
-                      required
-                    />
-                  </Field>
+                  <Controller
+                    name="password"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor={field.name}>Password</FieldLabel>
+                        <Input
+                          {...field}
+                          id={field.name}
+                          type="password"
+                          placeholder="••••••••"
+                          autoComplete="current-password"
+                          aria-invalid={fieldState.invalid}
+                        />
+                        {fieldState.invalid && (
+                          <FieldError errors={[fieldState.error]} />
+                        )}
+                      </Field>
+                    )}
+                  />
                 </FieldGroup>
 
                 <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Memproses...' : 'Login'}
+                  {isSubmitting ? (
+                    <>
+                      <Spinner data-icon="inline-start" />
+                      Memproses...
+                    </>
+                  ) : (
+                    'Login'
+                  )}
                 </Button>
               </form>
 
@@ -129,7 +181,7 @@ function AuthPage() {
                         variant="outline"
                         disabled={isSubmitting}
                         title={`${account.email} / ${account.password}`}
-                        onClick={() => void loginWith(account.email, account.password)}
+                        onClick={() => handleDevLogin(account)}
                       >
                         {account.label}
                       </Button>
