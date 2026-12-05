@@ -1,6 +1,7 @@
-import { listWorkspaces } from "@/api/sdk.gen";
+import { listWorkspacesOptions } from "@/api/@tanstack/react-query.gen";
 import type { Workspace } from "@/api/types.gen";
 import { DataTableColumnPicker } from "@/components/data-table";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -29,10 +30,17 @@ import {
   DeleteWorkspaceDialog,
   UpsertWorkspaceDialog,
 } from "@/components/workspaces";
-import { useVisibleColumns } from "@/stores";
-import { useQuery } from "@tanstack/react-query";
+import { useAuthStore, useVisibleColumns } from "@/stores";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import {
+  Check,
+  EllipsisVertical,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
@@ -47,6 +55,9 @@ export const Route = createFileRoute("/workspaces/")({
 
 function WorkspacesPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const workspaceId = useAuthStore((state) => state.workspaceId);
+  const setActiveWorkspace = useAuthStore((state) => state.setActiveWorkspace);
   const { keyword } = Route.useSearch();
   const [searchInput, setSearchInput] = useState(keyword ?? "");
   const [isOpen, setIsOpen] = useState(false);
@@ -83,15 +94,22 @@ function WorkspacesPage() {
   );
 
   const workspaces = useQuery({
-    queryKey: ["workspaces"],
-    queryFn: async () => {
-      const { data } = await listWorkspaces();
-      return data?.data ?? [];
-    },
+    ...listWorkspacesOptions(),
   });
 
+  useEffect(() => {
+    if (!workspaces.data) return;
+    useAuthStore.getState().setWorkspaces(
+      workspaces.data.data.map((workspace) => ({
+        id: String(workspace.id),
+        name: workspace.name,
+        role: workspace.role as "manager" | "member",
+      })),
+    );
+  }, [workspaces.data]);
+
   const keywordValue = (keyword ?? "").trim().toLowerCase();
-  const items = (workspaces.data ?? []).filter((w) =>
+  const items = (workspaces.data?.data ?? []).filter((w) =>
     w.name.toLowerCase().includes(keywordValue),
   );
 
@@ -103,6 +121,11 @@ function WorkspacesPage() {
   const openEdit = (workspace: Workspace) => {
     setEditing(workspace);
     setIsOpen(true);
+  };
+
+  const handleSetActive = (workspace: Workspace) => {
+    setActiveWorkspace(String(workspace.id));
+    void queryClient.invalidateQueries();
   };
 
   return (
@@ -189,7 +212,14 @@ function WorkspacesPage() {
                           </TableCell>
                         )}
                         {isVisible("name") && (
-                          <TableCell>{workspace.name}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              {workspace.name}
+                              {workspaceId === String(workspace.id) && (
+                                <Badge variant="secondary">Aktif</Badge>
+                              )}
+                            </div>
+                          </TableCell>
                         )}
                         {isVisible("aksi") && (
                           <TableCell
@@ -205,6 +235,15 @@ function WorkspacesPage() {
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
                                 <DropdownMenuGroup>
+                                  <DropdownMenuItem
+                                    disabled={
+                                      workspaceId === String(workspace.id)
+                                    }
+                                    onClick={() => handleSetActive(workspace)}
+                                  >
+                                    <Check />
+                                    <span>Jadikan Aktif</span>
+                                  </DropdownMenuItem>
                                   <DropdownMenuItem
                                     onClick={() => openEdit(workspace)}
                                   >

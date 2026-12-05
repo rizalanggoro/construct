@@ -1,12 +1,5 @@
 import { ModeToggle } from "@/components/mode-toggle";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -63,7 +56,6 @@ import {
   Tags,
   User as UserIcon,
 } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 const nav = [
@@ -126,8 +118,10 @@ export const Route = createRootRoute({
 
 function Shell() {
   const { user, logout, isAdmin, isSuperAdmin, workspaceId, workspaces } = useAuth();
-  const queryClient = useQueryClient();
   const activeProject = useActiveProject();
+  const activeWorkspace = workspaces.find(
+    (workspace) => workspace.id === workspaceId,
+  );
   const location = useLocation();
   const [isLogoutOpen, setLogoutOpen] = useState(false);
 
@@ -250,26 +244,11 @@ function Shell() {
               <div className="flex min-w-0 items-center gap-4">
                 <SidebarTrigger />
                 <Separator orientation="vertical" />
-                {isSuperAdmin && workspaces.length > 0 ? (
-                  <Select
-                    value={workspaceId}
-                    onValueChange={(value) => {
-                      useAuthStore.getState().setActiveWorkspace(value ?? undefined);
-                      void queryClient.invalidateQueries();
-                    }}
-                  >
-                    <SelectTrigger className="w-40" aria-label="Workspace aktif">
-                      <SelectValue placeholder="Pilih workspace" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {workspaces.map((w) => (
-                        <SelectItem key={w.id} value={w.id}>
-                          {w.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : null}
+                {activeWorkspace && (
+                  <span className="truncate text-sm font-medium text-foreground">
+                    {activeWorkspace.name}
+                  </span>
+                )}
                 {activeProject && (
                   <div className="flex items-center gap-2">
                     <span className="truncate text-sm font-medium text-foreground">
