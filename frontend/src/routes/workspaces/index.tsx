@@ -218,9 +218,10 @@ function WorkspacesPage() {
                           <TableCell>
                             <div className="flex items-center gap-2">
                               {workspace.name}
-                              {workspaceId === String(workspace.id) && (
-                                <Badge variant="secondary">Aktif</Badge>
-                              )}
+                              {isAdmin &&
+                                workspaceId === String(workspace.id) && (
+                                  <Badge variant="secondary">Aktif</Badge>
+                                )}
                             </div>
                           </TableCell>
                         )}

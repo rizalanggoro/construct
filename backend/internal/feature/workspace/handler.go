@@ -45,6 +45,28 @@ func (h *Handler) requireAdmin(c fiber.Ctx) bool {
 	return true
 }
 
+// memberWorkspaceID returns the workspace targeted by a member route. A global
+// admin may target any workspace, but everyone else may only target the active
+// workspace that the workspace middleware already validated. This prevents a
+// manager from reading or mutating another workspace's members by swapping the
+// path ID while keeping their own X-Workspace-ID header.
+func (h *Handler) memberWorkspaceID(c fiber.Ctx) (uint, bool) {
+	id, err := utils.ParseID(c.Params("id"))
+	if err != nil {
+		_ = httperr.BadRequest(c, "Invalid workspace ID", nil)
+		return 0, false
+	}
+	user := utils.GetCurrentUser(c)
+	if user != nil && user.Role == domain.RoleAdmin {
+		return id, true
+	}
+	if active := utils.GetWorkspaceID(c); active == 0 || id != active {
+		_ = httperr.Forbidden(c, "Access denied: workspace mismatch")
+		return 0, false
+	}
+	return id, true
+}
+
 // ListWorkspaces godoc
 // @id          listWorkspaces
 // @Summary     List workspaces the caller belongs to
@@ -171,9 +193,9 @@ func (h *Handler) deleteWorkspace(c fiber.Ctx) error {
 // @Success     200 {object} ListMembersRes
 // @Router      /workspaces/{id}/members [get]
 func (h *Handler) listMembers(c fiber.Ctx) error {
-	workspaceID, err := utils.ParseID(c.Params("id"))
-	if err != nil {
-		return httperr.BadRequest(c, "Invalid workspace ID", nil)
+	workspaceID, ok := h.memberWorkspaceID(c)
+	if !ok {
+		return nil
 	}
 	res, err := h.svc.ListMembers(ListMembersParams{
 		WorkspaceID: workspaceID,
@@ -197,9 +219,9 @@ func (h *Handler) listMembers(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Router      /workspaces/{id}/members [post]
 func (h *Handler) addMember(c fiber.Ctx) error {
-	workspaceID, err := utils.ParseID(c.Params("id"))
-	if err != nil {
-		return httperr.BadRequest(c, "Invalid workspace ID", nil)
+	workspaceID, ok := h.memberWorkspaceID(c)
+	if !ok {
+		return nil
 	}
 	req := AddMemberReq{}
 	if err := c.Bind().Body(&req); err != nil {
@@ -237,9 +259,9 @@ func (h *Handler) addMember(c fiber.Ctx) error {
 // @Failure     404 {object} httperr.ErrorResponse
 // @Router      /workspaces/{id}/members/{userID} [put]
 func (h *Handler) updateMemberRole(c fiber.Ctx) error {
-	workspaceID, err := utils.ParseID(c.Params("id"))
-	if err != nil {
-		return httperr.BadRequest(c, "Invalid workspace ID", nil)
+	workspaceID, ok := h.memberWorkspaceID(c)
+	if !ok {
+		return nil
 	}
 	userID, err := utils.ParseID(c.Params("userID"))
 	if err != nil {
@@ -278,9 +300,9 @@ func (h *Handler) updateMemberRole(c fiber.Ctx) error {
 // @Success     200 {object} DeleteMemberRes
 // @Router      /workspaces/{id}/members/{userID} [delete]
 func (h *Handler) removeMember(c fiber.Ctx) error {
-	workspaceID, err := utils.ParseID(c.Params("id"))
-	if err != nil {
-		return httperr.BadRequest(c, "Invalid workspace ID", nil)
+	workspaceID, ok := h.memberWorkspaceID(c)
+	if !ok {
+		return nil
 	}
 	userID, err := utils.ParseID(c.Params("userID"))
 	if err != nil {
