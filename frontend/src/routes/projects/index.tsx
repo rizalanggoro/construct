@@ -331,7 +331,10 @@ function ProjectsPage() {
                                 <EllipsisVertical />
                                 <span className="sr-only">Aksi</span>
                               </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
+                              <DropdownMenuContent
+                                align="end"
+                                className="w-auto whitespace-nowrap"
+                              >
                                 <DropdownMenuGroup>
                                   <DropdownMenuItem
                                     disabled={activeProject?.id === String(p.id)}
