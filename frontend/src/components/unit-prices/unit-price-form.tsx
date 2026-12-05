@@ -5,7 +5,7 @@ import {
   updateUnitPriceMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { UnitPriceDto } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toastError } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -105,9 +105,8 @@ export function UnitPriceForm({ id, keyword }: UnitPriceFormProps) {
   const {
     control,
     handleSubmit,
-    setError,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
   const createMut = useMutation(createUnitPriceMutation());
@@ -167,13 +166,13 @@ export function UnitPriceForm({ id, keyword }: UnitPriceFormProps) {
         skipDraftSave.current = false;
         useUnitPriceDraftStore.getState().saveDraft({ values });
       }
-      setError("root", {
-        message:
-          err?.message ||
-          (isEdit
-            ? "Gagal mengubah harga satuan."
-            : "Gagal menyimpan harga satuan."),
-      });
+      toastError(
+        isEdit ? "Gagal mengubah harga satuan" : "Gagal menyimpan harga satuan",
+        err,
+        isEdit
+          ? "Gagal mengubah harga satuan."
+          : "Gagal menyimpan harga satuan.",
+      );
     }
   };
 
@@ -191,11 +190,7 @@ export function UnitPriceForm({ id, keyword }: UnitPriceFormProps) {
   if (isEdit && !item) {
     return (
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4 pb-16">
-        <Alert variant="destructive">
-          <AlertDescription>
-            Data harga satuan tidak ditemukan.
-          </AlertDescription>
-        </Alert>
+        <FieldError>Data harga satuan tidak ditemukan.</FieldError>
         <Button
           type="button"
           variant="outline"
@@ -220,12 +215,6 @@ export function UnitPriceForm({ id, keyword }: UnitPriceFormProps) {
             : "Tambahkan harga satuan baru ke master database."}
         </p>
       </div>
-
-      {errors.root?.message && (
-        <Alert variant="destructive">
-          <AlertDescription>{errors.root.message}</AlertDescription>
-        </Alert>
-      )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
         <div className="w-full max-w-xl">

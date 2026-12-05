@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FieldGroup, Field, FieldLabel } from '@/components/ui/field'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import {
   InputGroup,
@@ -30,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth, useVisibleColumns } from '@/stores'
+import { toastError } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { z } from 'zod'
@@ -85,7 +85,6 @@ function GroupsPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
-  const [errorMessage, setErrorMessage] = useState('')
 
   const { data: groups = [], isLoading } = useQuery({
     ...listGroupsOptions({ query: { keyword: keyword || undefined } }),
@@ -99,7 +98,6 @@ function GroupsPage() {
     setEditingId(null)
     setCode('')
     setName('')
-    setErrorMessage('')
     setIsOpen(true)
   }
 
@@ -107,13 +105,11 @@ function GroupsPage() {
     setEditingId(group.id)
     setCode(group.code)
     setName(group.name)
-    setErrorMessage('')
     setIsOpen(true)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setErrorMessage('')
     try {
       if (editingId) {
         await updateMut.mutateAsync({ path: { id: editingId }, body: { code, name } })
@@ -123,7 +119,7 @@ function GroupsPage() {
       await queryClient.invalidateQueries()
       setIsOpen(false)
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Gagal menyimpan grup.')
+      toastError('Gagal menyimpan grup', err, 'Gagal menyimpan grup.')
     }
   }
 
@@ -133,7 +129,7 @@ function GroupsPage() {
       await deleteMut.mutateAsync({ path: { id } })
       await queryClient.invalidateQueries()
     } catch (err: any) {
-      alert(err?.message || 'Gagal menghapus grup.')
+      toastError('Gagal menghapus grup', err, 'Gagal menghapus grup.')
     }
   }
 
@@ -281,11 +277,6 @@ function GroupsPage() {
             <DialogTitle>{editingId ? 'Ubah Grup' : 'Tambah Grup'}</DialogTitle>
             <DialogDescription>Atur kode dan nama grup pekerjaan.</DialogDescription>
           </DialogHeader>
-          {errorMessage && (
-            <Alert variant="destructive">
-              <AlertDescription>{errorMessage}</AlertDescription>
-            </Alert>
-          )}
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <FieldGroup>
               <Field>

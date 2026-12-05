@@ -6,7 +6,7 @@ import {
   updateRabItemMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { AhspListRes } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toastError } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -168,8 +168,7 @@ export function RabForm({
     reset,
     setValue,
     getValues,
-    setError,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
   useEffect(() => {
@@ -259,7 +258,11 @@ export function RabForm({
 
     if (!activeProjectId) {
       skipDraftSave.current = false;
-      setError("root", { message: "Pilih proyek aktif terlebih dahulu." });
+      toastError(
+        "Proyek belum dipilih",
+        undefined,
+        "Pilih proyek aktif terlebih dahulu.",
+      );
       return;
     }
 
@@ -267,9 +270,11 @@ export function RabForm({
     const volumeRow = volumeRows.find((v) => v.id === values.volume_id);
     if (!ahsp || !volumeRow) {
       skipDraftSave.current = false;
-      setError("root", {
-        message: "AHSP atau volume take-off tidak ditemukan.",
-      });
+      toastError(
+        "Data tidak ditemukan",
+        undefined,
+        "AHSP atau volume take-off tidak ditemukan.",
+      );
       return;
     }
 
@@ -296,13 +301,11 @@ export function RabForm({
         skipDraftSave.current = false;
         useRabDraftStore.getState().saveDraft({ values });
       }
-      setError("root", {
-        message:
-          err?.message ||
-          (isEdit
-            ? "Gagal mengubah baris RAB."
-            : "Gagal menambahkan baris RAB."),
-      });
+      toastError(
+        isEdit ? "Gagal mengubah baris RAB" : "Gagal menambahkan baris RAB",
+        err,
+        isEdit ? "Gagal mengubah baris RAB." : "Gagal menambahkan baris RAB.",
+      );
     }
   };
 
@@ -318,9 +321,7 @@ export function RabForm({
   if (isEdit && !row) {
     return (
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4 pb-16">
-        <Alert variant="destructive">
-          <AlertDescription>Data baris RAB tidak ditemukan.</AlertDescription>
-        </Alert>
+        <FieldError>Data baris RAB tidak ditemukan.</FieldError>
         <Button
           type="button"
           variant="outline"
@@ -345,12 +346,6 @@ export function RabForm({
             : "Pilih AHSP dan volume take-off untuk ditambahkan ke RAB."}
         </p>
       </div>
-
-      {errors.root?.message && (
-        <Alert variant="destructive">
-          <AlertDescription>{errors.root.message}</AlertDescription>
-        </Alert>
-      )}
 
       <div className="flex w-full max-w-xl flex-col gap-6">
         <Card>

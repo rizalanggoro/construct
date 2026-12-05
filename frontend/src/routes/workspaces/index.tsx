@@ -31,6 +31,7 @@ import {
   UpsertWorkspaceDialog,
 } from "@/components/workspaces";
 import { useAuthStore, useVisibleColumns } from "@/stores";
+import { toastSuccess } from "@/lib/toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
@@ -64,7 +65,6 @@ function WorkspacesPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [editing, setEditing] = useState<Workspace | null>(null);
   const [deleting, setDeleting] = useState<Workspace | null>(null);
-  const [message, setMessage] = useState("");
 
   useEffect(() => {
     setSearchInput(keyword ?? "");
@@ -276,8 +276,6 @@ function WorkspacesPage() {
         </Card>
       )}
 
-      {message && <p className="text-sm text-muted-foreground">{message}</p>}
-
       <UpsertWorkspaceDialog
         open={isOpen}
         onOpenChange={setIsOpen}
@@ -289,7 +287,7 @@ function WorkspacesPage() {
         onOpenChange={(open) => {
           if (!open) setDeleting(null);
         }}
-        onDeleted={() => setMessage("Workspace dihapus.")}
+        onDeleted={() => toastSuccess("Workspace dihapus.")}
       />
     </div>
   );

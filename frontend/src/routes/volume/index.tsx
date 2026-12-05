@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/table";
 import { DeleteVolumeDialog, VolumeDetailDialog } from "@/components/volume";
 import { downloadExport, type ExportKind } from "@/lib/download-export";
+import { toastError } from "@/lib/toast";
 import { cn, formatDecimal } from "@/lib/utils";
 import { renderDimensions } from "@/lib/volume";
 import { useActiveProject, useAuth, useVisibleColumns } from "@/stores";
@@ -72,7 +73,6 @@ function VolumePage() {
   const [keywordInput, setKeywordInput] = useState(keyword ?? "");
   const [deletingRow, setDeletingRow] = useState<VolumeRowDto | null>(null);
   const [detailRow, setDetailRow] = useState<VolumeRowDto | null>(null);
-  const [exportError, setExportError] = useState("");
 
   const { data: groups = [] } = useQuery({
     ...listGroupsOptions(),
@@ -81,11 +81,10 @@ function VolumePage() {
   const activeProjectId = projectId || storedProject?.id || "";
 
   const handleExport = async (kind: ExportKind) => {
-    setExportError("");
     try {
       await downloadExport(kind, activeProjectId);
-    } catch {
-      setExportError("Gagal mengekspor volume.");
+    } catch (err) {
+      toastError("Gagal mengekspor volume", err, "Gagal mengekspor volume.");
     }
   };
 
@@ -122,7 +121,7 @@ function VolumePage() {
       return;
     }
     if (!activeProjectId) {
-      alert("Pilih proyek terlebih dahulu.");
+      toastError("Proyek belum dipilih", undefined, "Pilih proyek terlebih dahulu.");
       return;
     }
     navigate({
@@ -238,10 +237,6 @@ function VolumePage() {
           </div>
         </div>
       </div>
-
-      {exportError && (
-        <p className="text-sm text-muted-foreground">{exportError}</p>
-      )}
 
       {/* Table Data Take-off per group */}
       {isLoading ? (

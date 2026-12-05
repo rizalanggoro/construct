@@ -53,6 +53,7 @@ import {
   useAuth,
   useVisibleColumns,
 } from "@/stores";
+import { toastError } from "@/lib/toast";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
@@ -92,7 +93,6 @@ function ProjectsPage() {
   const [keywordInput, setKeywordInput] = useState(keyword ?? "");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [deletingProject, setDeletingProject] = useState<Project | null>(null);
-  const [exportError, setExportError] = useState("");
 
   const { data, isLoading } = useQuery({
     ...listProjectsOptions({
@@ -175,11 +175,10 @@ function ProjectsPage() {
   };
 
   const handleExport = async (kind: ExportKind, projectId: string) => {
-    setExportError("");
     try {
       await downloadExport(kind, projectId);
-    } catch {
-      setExportError("Gagal mengekspor proyek.");
+    } catch (err) {
+      toastError("Gagal mengekspor proyek", err, "Gagal mengekspor proyek.");
     }
   };
 
@@ -213,10 +212,6 @@ function ProjectsPage() {
           </div>
         </div>
       </div>
-
-      {exportError && (
-        <p className="text-sm text-muted-foreground">{exportError}</p>
-      )}
 
       {isLoading ? (
         <Card>

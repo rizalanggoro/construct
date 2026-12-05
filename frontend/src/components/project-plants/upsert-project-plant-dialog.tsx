@@ -4,7 +4,7 @@ import {
   updateProjectPlantMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { ProjectPlantDto } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toastError } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -61,7 +61,7 @@ export function UpsertProjectPlantDialog({
     defaultValues: toFormValues(null),
   });
 
-  const { control, handleSubmit, reset, setError, formState } = form;
+  const { control, handleSubmit, reset, formState } = form;
   const isPending =
     formState.isSubmitting || createMut.isPending || updateMut.isPending;
 
@@ -84,9 +84,11 @@ export function UpsertProjectPlantDialog({
       });
       onOpenChange(false);
     } catch (err: any) {
-      setError("root", {
-        message: err?.message || "Gagal menyimpan plant proyek.",
-      });
+      toastError(
+        "Gagal menyimpan plant proyek",
+        err,
+        "Gagal menyimpan plant proyek.",
+      );
     }
   };
 
@@ -101,12 +103,6 @@ export function UpsertProjectPlantDialog({
             Kelola data plant proyek yang tersedia.
           </DialogDescription>
         </DialogHeader>
-
-        {formState.errors.root?.message && (
-          <Alert variant="destructive">
-            <AlertDescription>{formState.errors.root.message}</AlertDescription>
-          </Alert>
-        )}
 
         <div className="flex flex-col gap-4">
           <form id="project-plant-form" onSubmit={handleSubmit(onSubmit)}>

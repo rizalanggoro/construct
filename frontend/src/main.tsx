@@ -1,10 +1,16 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { IntlProvider } from "react-intl";
 import { client } from "./api/client.gen";
 import { ThemeProvider } from "./components/theme-provider";
+import { Toaster, toast } from "./components/ui/toast";
+import { getErrorMessage } from "./lib/error";
 import "./index.css";
 import { routeTree } from "./routeTree.gen";
 import {
@@ -72,6 +78,16 @@ client.interceptors.response.use(async (response, request, opts) => {
 });
 
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error) => {
+      toast.add({
+        id: "query-error",
+        type: "error",
+        title: "Gagal memuat data",
+        description: getErrorMessage(error),
+      });
+    },
+  }),
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 });
 
@@ -88,7 +104,9 @@ createRoot(document.getElementById("root")!).render(
     <IntlProvider locale="id" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
-          <RouterProvider router={router} />
+          <Toaster>
+            <RouterProvider router={router} />
+          </Toaster>
         </ThemeProvider>
       </QueryClientProvider>
     </IntlProvider>

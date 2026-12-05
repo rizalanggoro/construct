@@ -9,7 +9,7 @@ import type {
   CreateAhspItemInput,
   UnitPriceDto,
 } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toastError } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -158,8 +158,7 @@ function AhspFormContent({
   const {
     control,
     handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
   const code = useWatch({ control, name: "code" });
@@ -314,13 +313,15 @@ function AhspFormContent({
         values,
         items,
       });
-      setError("root", {
-        message:
-          err?.message ||
-          (isEdit
-            ? "Gagal memperbarui data AHSP."
-            : "Gagal menyimpan data AHSP baru."),
-      });
+      toastError(
+        isEdit
+          ? "Gagal memperbarui data AHSP"
+          : "Gagal menyimpan data AHSP baru",
+        err,
+        isEdit
+          ? "Gagal memperbarui data AHSP."
+          : "Gagal menyimpan data AHSP baru.",
+      );
     }
   };
 
@@ -342,12 +343,6 @@ function AhspFormContent({
             : "Pilih item dari Master Harga Satuan (HSD) lalu tentukan koefisien masing-masing komponen"}
         </p>
       </div>
-
-      {errors.root?.message && (
-        <Alert variant="destructive">
-          <AlertDescription>{errors.root.message}</AlertDescription>
-        </Alert>
-      )}
 
       <form
         onSubmit={handleSubmit(onSubmit, (invalid) => {

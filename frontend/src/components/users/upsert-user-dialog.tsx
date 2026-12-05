@@ -4,7 +4,7 @@ import {
   updateUserMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { User } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toastError } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -112,7 +112,7 @@ export function UpsertUserDialog({
     defaultValues: toFormValues(null),
   });
 
-  const { control, handleSubmit, reset, setError, formState } = form;
+  const { control, handleSubmit, reset, formState } = form;
   const role = useWatch({ control, name: "role" });
   const isPending = formState.isSubmitting || createMut.isPending || updateMut.isPending;
 
@@ -152,9 +152,7 @@ export function UpsertUserDialog({
       onOpenChange(false);
       onSuccess?.();
     } catch (err: any) {
-      setError("root", {
-        message: err?.message || "Gagal menyimpan pengguna.",
-      });
+      toastError("Gagal menyimpan pengguna", err, "Gagal menyimpan pengguna.");
     }
   };
 
@@ -171,12 +169,6 @@ export function UpsertUserDialog({
               : "Buat akun baru dan tentukan perannya."}
           </DialogDescription>
         </DialogHeader>
-
-        {formState.errors.root?.message && (
-          <Alert variant="destructive">
-            <AlertDescription>{formState.errors.root.message}</AlertDescription>
-          </Alert>
-        )}
 
         <form id="user-form" onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup>

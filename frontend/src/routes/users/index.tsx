@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/table";
 import { DeleteUserDialog, UpsertUserDialog } from "@/components/users";
 import { useVisibleColumns } from "@/stores";
+import { toastSuccess } from "@/lib/toast";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
@@ -49,7 +50,6 @@ function UsersPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<User | null>(null);
   const [deleting, setDeleting] = useState<User | null>(null);
-  const [message, setMessage] = useState("");
 
   useEffect(() => {
     setSearchInput(keyword ?? "");
@@ -121,8 +121,6 @@ function UsersPage() {
           </Button>
         </div>
       </div>
-
-      {message && <p className="text-sm text-muted-foreground">{message}</p>}
 
       {users.isLoading ? (
         <Card>
@@ -229,9 +227,11 @@ function UsersPage() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         item={editing}
-        onSuccess={() =>
-          setMessage(editing ? "Pengguna diperbarui." : "Pengguna dibuat.")
-        }
+        onSuccess={() => {
+          toastSuccess(
+            editing ? "Pengguna diperbarui." : "Pengguna dibuat.",
+          );
+        }}
       />
       <DeleteUserDialog
         item={deleting}
@@ -239,7 +239,7 @@ function UsersPage() {
         onOpenChange={(open) => {
           if (!open) setDeleting(null);
         }}
-        onDeleted={() => setMessage("Pengguna dihapus.")}
+        onDeleted={() => toastSuccess("Pengguna dihapus.")}
       />
     </div>
   );

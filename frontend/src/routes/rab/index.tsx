@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/table";
 import { useActiveProject, useAuth, useVisibleColumns } from "@/stores";
 import { downloadExport, type ExportKind } from "@/lib/download-export";
+import { toastError } from "@/lib/toast";
 import { cn, formatDecimal, formatRupiah } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -59,7 +60,7 @@ import {
   Tags,
   Trash2,
 } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 
 export const Route = createFileRoute("/rab/")({
   component: RabPage,
@@ -82,7 +83,6 @@ function RabPage() {
     ...listGroupsOptions(),
   });
   const activeProjectId = projectId || activeProject?.id || "";
-  const [exportError, setExportError] = useState("");
 
   // Fetch RAB items & total
   const { data: rabData, isLoading } = useQuery({
@@ -102,7 +102,7 @@ function RabPage() {
       return;
     }
     if (!activeProjectId) {
-      alert("Pilih proyek terlebih dahulu.");
+      toastError("Proyek belum dipilih", undefined, "Pilih proyek terlebih dahulu.");
       return;
     }
     navigate({
@@ -129,7 +129,7 @@ function RabPage() {
       await deleteMut.mutateAsync({ path: { id } });
       await queryClient.invalidateQueries();
     } catch (err: any) {
-      alert(err?.message || "Gagal menghapus baris RAB.");
+      toastError("Gagal menghapus baris RAB", err, "Gagal menghapus baris RAB.");
     }
   };
 
@@ -138,16 +138,15 @@ function RabPage() {
       await updateMut.mutateAsync({ path: { id }, body: { group: nextGroup } });
       await queryClient.invalidateQueries();
     } catch (err: any) {
-      alert(err?.message || "Gagal mengubah grup RAB.");
+      toastError("Gagal mengubah grup RAB", err, "Gagal mengubah grup RAB.");
     }
   };
 
   const handleExport = async (kind: ExportKind) => {
-    setExportError("");
     try {
       await downloadExport(kind, activeProjectId);
-    } catch {
-      setExportError("Gagal mengekspor RAB.");
+    } catch (err) {
+      toastError("Gagal mengekspor RAB", err, "Gagal mengekspor RAB.");
     }
   };
 
@@ -257,10 +256,6 @@ function RabPage() {
           </div>
         </div>
       </div>
-
-      {exportError && (
-        <p className="text-sm text-muted-foreground">{exportError}</p>
-      )}
 
       {/* Warning banner using Alert */}
       {hasZeroPrice && (

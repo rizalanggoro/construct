@@ -4,7 +4,7 @@ import {
   updateProjectSectionMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { ProjectSectionDto } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toastError } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -63,7 +63,7 @@ export function UpsertProjectSectionDialog({
     defaultValues: toFormValues(null),
   });
 
-  const { control, handleSubmit, reset, setError, formState } = form;
+  const { control, handleSubmit, reset, formState } = form;
   const isPending =
     formState.isSubmitting || createMut.isPending || updateMut.isPending;
 
@@ -86,9 +86,11 @@ export function UpsertProjectSectionDialog({
       });
       onOpenChange(false);
     } catch (err: any) {
-      setError("root", {
-        message: err?.message || "Gagal menyimpan bagian proyek.",
-      });
+      toastError(
+        "Gagal menyimpan bagian proyek",
+        err,
+        "Gagal menyimpan bagian proyek.",
+      );
     }
   };
 
@@ -103,12 +105,6 @@ export function UpsertProjectSectionDialog({
             Kelola data bagian proyek yang tersedia.
           </DialogDescription>
         </DialogHeader>
-
-        {formState.errors.root?.message && (
-          <Alert variant="destructive">
-            <AlertDescription>{formState.errors.root.message}</AlertDescription>
-          </Alert>
-        )}
 
         <div className="flex flex-col gap-4">
           <form id="project-section-form" onSubmit={handleSubmit(onSubmit)}>

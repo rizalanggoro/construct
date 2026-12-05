@@ -5,7 +5,7 @@ import {
   updateVolumeMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { VolumeRowDto } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toastError } from "@/lib/toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -213,7 +213,6 @@ export function VolumeForm({ id, projectId, keyword }: VolumeFormProps) {
     handleSubmit,
     watch,
     setValue,
-    setError,
     reset,
     formState: { errors, isSubmitting },
   } = form;
@@ -304,7 +303,11 @@ export function VolumeForm({ id, projectId, keyword }: VolumeFormProps) {
 
     if (!activeProjectId) {
       skipDraftSave.current = false;
-      setError("root", { message: "Pilih proyek aktif terlebih dahulu." });
+      toastError(
+        "Proyek belum dipilih",
+        undefined,
+        "Pilih proyek aktif terlebih dahulu.",
+      );
       return;
     }
 
@@ -342,13 +345,15 @@ export function VolumeForm({ id, projectId, keyword }: VolumeFormProps) {
         skipDraftSave.current = false;
         useVolumeDraftStore.getState().saveDraft({ values });
       }
-      setError("root", {
-        message:
-          err?.message ||
-          (isEdit
-            ? "Gagal mengubah data volume take-off."
-            : "Gagal menyimpan data volume take-off."),
-      });
+      toastError(
+        isEdit
+          ? "Gagal mengubah data volume take-off"
+          : "Gagal menyimpan data volume take-off",
+        err,
+        isEdit
+          ? "Gagal mengubah data volume take-off."
+          : "Gagal menyimpan data volume take-off.",
+      );
     }
   };
 
@@ -366,11 +371,7 @@ export function VolumeForm({ id, projectId, keyword }: VolumeFormProps) {
   if (isEdit && !row) {
     return (
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4 pb-16">
-        <Alert variant="destructive">
-          <AlertDescription>
-            Data volume take-off tidak ditemukan.
-          </AlertDescription>
-        </Alert>
+        <FieldError>Data volume take-off tidak ditemukan.</FieldError>
         <Button
           type="button"
           variant="outline"
@@ -395,12 +396,6 @@ export function VolumeForm({ id, projectId, keyword }: VolumeFormProps) {
             : "Isi detail pekerjaan dan metode pengukuran proyek aktif."}
         </p>
       </div>
-
-      {errors.root?.message && (
-        <Alert variant="destructive">
-          <AlertDescription>{errors.root.message}</AlertDescription>
-        </Alert>
-      )}
 
       <div className="flex w-full max-w-xl flex-col gap-6">
         <Card>

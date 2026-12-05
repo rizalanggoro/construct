@@ -1,6 +1,6 @@
 import { deleteUnitPriceMutation } from "@/api/@tanstack/react-query.gen";
 import type { UnitPriceDto } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toastError } from "@/lib/toast";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 
 export interface DeleteUnitPriceDialogProps {
   item: UnitPriceDto | null;
@@ -27,32 +26,25 @@ export function DeleteUnitPriceDialog({
   onOpenChange,
 }: DeleteUnitPriceDialogProps) {
   const queryClient = useQueryClient();
-  const [errorMessage, setErrorMessage] = useState("");
   const deleteMut = useMutation(deleteUnitPriceMutation());
 
   const handleDelete = async () => {
     if (!item) return;
-    setErrorMessage("");
     try {
       await deleteMut.mutateAsync({ path: { id: item.id } });
       await queryClient.invalidateQueries();
       onOpenChange(false);
     } catch (err: any) {
-      setErrorMessage(
-        err?.message ||
-          "Gagal menghapus: Item mungkin sedang digunakan pada AHSP.",
+      toastError(
+        "Gagal menghapus harga satuan",
+        err,
+        "Gagal menghapus: item mungkin sedang digunakan pada AHSP.",
       );
     }
   };
 
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(value) => {
-        if (value) setErrorMessage("");
-        onOpenChange(value);
-      }}
-    >
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Hapus harga satuan?</AlertDialogTitle>
@@ -61,12 +53,6 @@ export function DeleteUnitPriceDialog({
             tidak dapat dibatalkan.
           </AlertDialogDescription>
         </AlertDialogHeader>
-
-        {errorMessage && (
-          <Alert variant="destructive">
-            <AlertDescription>{errorMessage}</AlertDescription>
-          </Alert>
-        )}
 
         <AlertDialogFooter>
           <AlertDialogCancel variant="ghost" disabled={deleteMut.isPending}>

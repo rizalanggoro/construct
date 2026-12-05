@@ -17,6 +17,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { useAuth } from "@/stores";
+import { toastError } from "@/lib/toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus, Search } from "lucide-react";
@@ -88,7 +89,7 @@ function UnitPriceCategoriesPage() {
         }),
       ]);
     } catch (err: any) {
-      alert(err?.message || "Gagal menghapus kategori.");
+      toastError("Gagal menghapus kategori", err, "Gagal menghapus kategori.");
     }
   };
 

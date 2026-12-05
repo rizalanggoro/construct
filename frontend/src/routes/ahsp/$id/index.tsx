@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import { getAhspOptions } from '@/api/@tanstack/react-query.gen'
 import { AhspDetail } from '@/components/ahsp'
 import { Button } from '@/components/ui/button'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/stores'
 import { Pencil } from 'lucide-react'
@@ -17,7 +16,7 @@ function AhspDetailPage() {
   const navigate = useNavigate()
   const { canManage } = useAuth()
 
-  const { data: ahsp, isLoading, isError } = useQuery({
+  const { data: ahsp, isLoading } = useQuery({
     ...getAhspOptions({ path: { id } }),
   })
 
@@ -45,12 +44,6 @@ function AhspDetailPage() {
           <Skeleton />
           <Skeleton />
         </div>
-      )}
-
-      {isError && (
-        <Alert variant="destructive">
-          <AlertDescription>Gagal memuat detail AHSP.</AlertDescription>
-        </Alert>
       )}
 
       {ahsp && <AhspDetail ahsp={ahsp} />}

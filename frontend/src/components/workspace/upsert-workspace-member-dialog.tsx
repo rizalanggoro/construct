@@ -3,7 +3,7 @@ import {
   updateWorkspaceMemberRoleMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { MemberItem } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toastError } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -97,7 +97,7 @@ export function UpsertWorkspaceMemberDialog({
     defaultValues: toFormValues(null),
   });
 
-  const { control, handleSubmit, reset, setError, formState } = form;
+  const { control, handleSubmit, reset, formState } = form;
   const isPending = formState.isSubmitting || addMut.isPending || updateMut.isPending;
 
   useEffect(() => {
@@ -133,9 +133,7 @@ export function UpsertWorkspaceMemberDialog({
       onOpenChange(false);
       onSuccess?.();
     } catch (err: any) {
-      setError("root", {
-        message: err?.message || "Gagal menyimpan anggota.",
-      });
+      toastError("Gagal menyimpan anggota", err, "Gagal menyimpan anggota.");
     }
   };
 
@@ -152,12 +150,6 @@ export function UpsertWorkspaceMemberDialog({
               : "Buat akun baru untuk anggota workspace ini."}
           </DialogDescription>
         </DialogHeader>
-
-        {formState.errors.root?.message && (
-          <Alert variant="destructive">
-            <AlertDescription>{formState.errors.root.message}</AlertDescription>
-          </Alert>
-        )}
 
         <form id="workspace-member-form" onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup>

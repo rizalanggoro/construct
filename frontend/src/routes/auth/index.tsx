@@ -1,4 +1,3 @@
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -18,6 +17,7 @@ import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
 import { ModeToggle } from '@/components/mode-toggle'
 import { useAuth } from '@/stores'
+import { toastError } from '@/lib/toast'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Controller, useForm } from 'react-hook-form'
@@ -57,8 +57,7 @@ function AuthPage() {
     control,
     handleSubmit,
     reset,
-    setError,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form
 
   const onSubmit = async (values: FormValues) => {
@@ -66,13 +65,11 @@ function AuthPage() {
       await login(values.email, values.password)
       navigate({ to: '/projects', replace: true })
     } catch (err: unknown) {
-      const errorObj = err as { error?: { message?: string }; message?: string }
-      setError('root', {
-        message:
-          errorObj?.error?.message ||
-          errorObj?.message ||
-          'Gagal masuk: Periksa email dan kata sandi.',
-      })
+      toastError(
+        'Gagal masuk',
+        err,
+        'Gagal masuk: Periksa email dan kata sandi.',
+      )
     }
   }
 
@@ -102,12 +99,6 @@ function AuthPage() {
                 onSubmit={handleSubmit(onSubmit)}
                 className="flex flex-col gap-6"
               >
-                {errors.root?.message && (
-                  <Alert variant="destructive">
-                    <AlertDescription>{errors.root.message}</AlertDescription>
-                  </Alert>
-                )}
-
                 <FieldGroup>
                   <Controller
                     name="email"

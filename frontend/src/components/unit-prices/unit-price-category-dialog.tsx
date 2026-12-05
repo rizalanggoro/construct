@@ -5,7 +5,7 @@ import {
   updateUnitPriceCategoryMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { UnitPriceCategoryDto } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toastError } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -70,8 +70,7 @@ export function UpsertUnitPriceCategoryDialog({
   const {
     control,
     handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
   const createMut = useMutation(createUnitPriceCategoryMutation());
@@ -104,7 +103,7 @@ export function UpsertUnitPriceCategoryDialog({
       onSuccess?.();
       onOpenChange(false);
     } catch (err: any) {
-      setError("root", { message: err?.message || "Gagal menyimpan kategori." });
+      toastError("Gagal menyimpan kategori", err, "Gagal menyimpan kategori.");
     }
   };
 
@@ -121,12 +120,6 @@ export function UpsertUnitPriceCategoryDialog({
                 Atur kode, nama, dan prefix untuk kode harga satuan otomatis.
               </DialogDescription>
             </DialogHeader>
-
-            {errors.root?.message && (
-              <Alert variant="destructive">
-                <AlertDescription>{errors.root.message}</AlertDescription>
-              </Alert>
-            )}
 
             <form
               onSubmit={handleSubmit(onSubmit)}

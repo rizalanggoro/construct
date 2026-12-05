@@ -4,7 +4,7 @@ import {
   updateWorkspaceMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { Workspace } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toastError } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -60,7 +60,7 @@ export function UpsertWorkspaceDialog({
     defaultValues: toFormValues(null),
   });
 
-  const { control, handleSubmit, reset, setError, formState } = form;
+  const { control, handleSubmit, reset, formState } = form;
   const isPending =
     formState.isSubmitting || createMut.isPending || updateMut.isPending;
 
@@ -83,9 +83,11 @@ export function UpsertWorkspaceDialog({
       });
       onOpenChange(false);
     } catch (err: any) {
-      setError("root", {
-        message: err?.message || "Gagal menyimpan workspace.",
-      });
+      toastError(
+        "Gagal menyimpan workspace",
+        err,
+        "Gagal menyimpan workspace.",
+      );
     }
   };
 
@@ -100,12 +102,6 @@ export function UpsertWorkspaceDialog({
             Atur nama workspace yang digunakan sebagai batas data.
           </DialogDescription>
         </DialogHeader>
-
-        {formState.errors.root?.message && (
-          <Alert variant="destructive">
-            <AlertDescription>{formState.errors.root.message}</AlertDescription>
-          </Alert>
-        )}
 
         <form id="workspace-form" onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup>

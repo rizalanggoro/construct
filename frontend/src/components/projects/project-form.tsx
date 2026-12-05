@@ -6,7 +6,7 @@ import {
   updateProjectMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { Project } from "@/api/types.gen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toastError } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent } from "@/components/ui/card";
@@ -134,9 +134,8 @@ export function ProjectForm({ id }: ProjectFormProps) {
   const {
     control,
     handleSubmit,
-    setError,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
   const createMut = useMutation(createProjectMutation());
@@ -193,11 +192,11 @@ export function ProjectForm({ id }: ProjectFormProps) {
           .getState()
           .saveDraft({ values: toDraftValues(values) });
       }
-      setError("root", {
-        message:
-          err?.message ||
-          (isEdit ? "Gagal memperbarui proyek." : "Gagal menyimpan proyek."),
-      });
+      toastError(
+        isEdit ? "Gagal memperbarui proyek" : "Gagal menyimpan proyek",
+        err,
+        isEdit ? "Gagal memperbarui proyek." : "Gagal menyimpan proyek.",
+      );
     }
   };
 
@@ -222,12 +221,6 @@ export function ProjectForm({ id }: ProjectFormProps) {
             : "Masukkan rincian proyek baru dan tahapan monitoring."}
         </p>
       </div>
-
-      {errors.root?.message && (
-        <Alert variant="destructive">
-          <AlertDescription>{errors.root.message}</AlertDescription>
-        </Alert>
-      )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
         <div className="w-full max-w-xl">

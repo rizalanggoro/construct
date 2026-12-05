@@ -30,6 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useVisibleColumns } from "@/stores";
+import { toastSuccess } from "@/lib/toast";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
@@ -50,7 +51,6 @@ function WorkspaceMembersPage() {
   const { keyword } = Route.useSearch();
   const { id: workspaceId } = Route.useParams();
   const [searchInput, setSearchInput] = useState(keyword ?? "");
-  const [message, setMessage] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [editing, setEditing] = useState<MemberItem | null>(null);
   const [deleting, setDeleting] = useState<MemberItem | null>(null);
@@ -133,8 +133,6 @@ function WorkspaceMembersPage() {
           </Button>
         </div>
       </div>
-
-      {message && <p className="text-sm text-muted-foreground">{message}</p>}
 
       {members.isLoading ? (
         <Card>
@@ -240,9 +238,11 @@ function WorkspaceMembersPage() {
         onOpenChange={setIsOpen}
         workspaceId={workspaceId}
         item={editing}
-        onSuccess={() =>
-          setMessage(editing ? "Anggota diperbarui." : "Anggota ditambahkan.")
-        }
+        onSuccess={() => {
+          toastSuccess(
+            editing ? "Anggota diperbarui." : "Anggota ditambahkan.",
+          );
+        }}
       />
       <DeleteWorkspaceMemberDialog
         item={deleting}
@@ -251,7 +251,7 @@ function WorkspaceMembersPage() {
           if (!open) setDeleting(null);
         }}
         workspaceId={workspaceId}
-        onDeleted={() => setMessage("Anggota dihapus.")}
+        onDeleted={() => toastSuccess("Anggota dihapus.")}
       />
     </div>
   );
