@@ -8,10 +8,8 @@ CREATE TABLE IF NOT EXISTS project_plants (
 );
 CREATE INDEX IF NOT EXISTS project_plants_deleted_at_idx ON project_plants (deleted_at);
 
-INSERT INTO project_plants (code, name) VALUES
-    ('Cikarang', 'Cikarang'),
-    ('Karawang', 'Karawang')
-ON CONFLICT (code) DO NOTHING;
+-- Default plants are demo data and are only seeded in development by the
+-- application seeder; a fresh database starts with no plants.
 
 DO $$
 DECLARE check_name text;

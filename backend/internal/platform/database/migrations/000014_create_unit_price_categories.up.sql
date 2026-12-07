@@ -10,12 +10,8 @@ CREATE TABLE IF NOT EXISTS unit_price_categories (
     deleted_at  timestamptz
 );
 
-INSERT INTO unit_price_categories (code, name, code_prefix, sort_order) VALUES
-    ('LABOR',     'Labor',     'LBR', 1),
-    ('MATERIALS', 'Materials', 'MTR', 2),
-    ('EQUIPMENT', 'Equipment', 'EQP', 3),
-    ('OTHER',     'Other',     'OTH', 4)
-ON CONFLICT (code) DO NOTHING;
+-- Default categories are demo data and are only seeded in development by the
+-- application seeder; a fresh database starts with no categories.
 
 DO $$
 DECLARE

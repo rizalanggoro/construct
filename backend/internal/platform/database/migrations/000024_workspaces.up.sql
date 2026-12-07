@@ -24,10 +24,29 @@ CREATE TABLE IF NOT EXISTS workspace_members (
 CREATE INDEX IF NOT EXISTS workspace_members_user_id_idx ON workspace_members (user_id);
 CREATE INDEX IF NOT EXISTS workspace_members_deleted_at_idx ON workspace_members (deleted_at);
 
--- Default workspace owns every pre-existing row.
-INSERT INTO workspaces (id, name) VALUES (1, 'PT Construct')
+-- The default workspace only exists to adopt data from databases that predate
+-- workspaces. A fresh install starts with no workspace; the administrator
+-- creates the first one from the UI.
+INSERT INTO workspaces (id, name)
+SELECT 1, 'PT Construct'
+WHERE EXISTS (SELECT 1 FROM users)
+   OR EXISTS (SELECT 1 FROM projects)
+   OR EXISTS (SELECT 1 FROM schedules)
+   OR EXISTS (SELECT 1 FROM unit_prices)
+   OR EXISTS (SELECT 1 FROM ahsps)
+   OR EXISTS (SELECT 1 FROM volumes)
+   OR EXISTS (SELECT 1 FROM rab_items)
+   OR EXISTS (SELECT 1 FROM groups)
+   OR EXISTS (SELECT 1 FROM project_sections)
+   OR EXISTS (SELECT 1 FROM project_plants)
+   OR EXISTS (SELECT 1 FROM unit_price_categories)
 ON CONFLICT (id) DO NOTHING;
-SELECT setval(pg_get_serial_sequence('workspaces', 'id'), 1, true);
+
+SELECT setval(
+    pg_get_serial_sequence('workspaces', 'id'),
+    COALESCE((SELECT MAX(id) FROM workspaces), 1),
+    (SELECT COUNT(*) > 0 FROM workspaces)
+);
 
 -- Roles: superadmin is global; admin/member are workspace-scoped.
 -- Normalise existing rows BEFORE re-adding the check constraint, otherwise

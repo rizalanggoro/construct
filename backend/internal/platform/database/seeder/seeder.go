@@ -45,6 +45,10 @@ func Seed(params SeedParams) error {
 		return fmt.Errorf("seed workspace: %w", err)
 	}
 
+	if err := seedUnitPriceCategories(db); err != nil {
+		return fmt.Errorf("seed unit price categories: %w", err)
+	}
+
 	if err := seedDevUsers(db); err != nil {
 		return fmt.Errorf("seed dev users: %w", err)
 	}
@@ -218,6 +222,28 @@ func seedGroups(db *gorm.DB) error {
 				return err
 			}
 			slog.Info("seeded group", "code", g.Code, "name", g.Name)
+		} else if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func seedUnitPriceCategories(db *gorm.DB) error {
+	categories := []model.UnitPriceCategory{
+		{WorkspaceID: defaultWorkspaceID, Code: string(domain.CategoryLabor), Name: "Labor", CodePrefix: "LBR"},
+		{WorkspaceID: defaultWorkspaceID, Code: string(domain.CategoryMaterials), Name: "Materials", CodePrefix: "MTR"},
+		{WorkspaceID: defaultWorkspaceID, Code: string(domain.CategoryEquipment), Name: "Equipment", CodePrefix: "EQP"},
+		{WorkspaceID: defaultWorkspaceID, Code: string(domain.CategoryOther), Name: "Other", CodePrefix: "OTH"},
+	}
+	for _, c := range categories {
+		var existing model.UnitPriceCategory
+		err := db.Where("workspace_id = ? AND lower(code) = lower(?)", defaultWorkspaceID, c.Code).First(&existing).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			if err := db.Create(&c).Error; err != nil {
+				return err
+			}
+			slog.Info("seeded unit price category", "code", c.Code, "name", c.Name)
 		} else if err != nil {
 			return err
 		}

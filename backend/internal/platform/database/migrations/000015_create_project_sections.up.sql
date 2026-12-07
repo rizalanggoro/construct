@@ -8,11 +8,8 @@ CREATE TABLE IF NOT EXISTS project_sections (
 );
 CREATE INDEX IF NOT EXISTS project_sections_deleted_at_idx ON project_sections (deleted_at);
 
-INSERT INTO project_sections (code, name) VALUES
-    ('GA Building', 'GA Building'),
-    ('EHS', 'EHS'),
-    ('Wellfare', 'Wellfare')
-ON CONFLICT (code) DO NOTHING;
+-- Default sections are demo data and are only seeded in development by the
+-- application seeder; a fresh database starts with no sections.
 
 DO $$
 DECLARE check_name text;
