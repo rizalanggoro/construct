@@ -54,7 +54,7 @@ func New(db *gorm.DB, cfg config.Config) *fiber.App {
 
 	corsCfg := cors.Config{
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowHeaders:     []string{"Accept", "Content-Type", "X-CSRF-Token", "Authorization"},
+		AllowHeaders:     []string{"Accept", "Content-Type", "X-CSRF-Token", "Authorization", utils.WorkspaceHeader},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}
