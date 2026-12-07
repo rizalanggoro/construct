@@ -38,7 +38,7 @@ export const useTableColumnsStore = create<TableColumnsState>()(
         }),
     }),
     {
-      name: "musashi-table-columns",
+      name: "construct-table-columns",
       version: 1,
       partialize: (state) => ({ columnsByTable: state.columnsByTable }),
       migrate: () => ({

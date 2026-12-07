@@ -1,6 +1,6 @@
 package auth
 
-import "musashi/backend/internal/domain"
+import "construct/backend/internal/domain"
 
 // SessionPayload is the decoded access-token payload stored in Fiber locals by
 // AuthMiddleware.

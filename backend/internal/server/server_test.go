@@ -3,7 +3,7 @@ package server
 import (
 	"testing"
 
-	"musashi/backend/internal/platform/config"
+	"construct/backend/internal/platform/config"
 )
 
 func TestHealthRouteRegistered(t *testing.T) {

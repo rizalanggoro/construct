@@ -1,6 +1,6 @@
 package project
 
-import "musashi/backend/internal/domain"
+import "construct/backend/internal/domain"
 
 type ListRes struct {
 	Data     []domain.Project `json:"data"`

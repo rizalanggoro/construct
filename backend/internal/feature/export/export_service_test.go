@@ -10,7 +10,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
+	"construct/backend/internal/domain"
 )
 
 type mockExportRepo struct {
@@ -58,7 +58,7 @@ func TestExportService(t *testing.T) {
 
 	mockProj := &domain.Project{
 		ID:      1,
-		Name:    "Gedung Musashi",
+		Name:    "Gedung Construct",
 		Section: "Sipil",
 		Plant:   "Plant 1",
 	}

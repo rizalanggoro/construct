@@ -1,4 +1,4 @@
-# Project Management
+# Construct
 
 Internal web app for monitoring construction projects and preparing cost estimates (RAB). API contract: [`openapi.yaml`](openapi.yaml).
 
@@ -12,7 +12,7 @@ backend/    Go 1.26 + Fiber v3, GORM, golang-migrate, PostgreSQL (DBngin / local
 ### 1. Database (DBngin)
 
 1. Open **DBngin** and start the **PostgreSQL** service (default port `5432`).
-2. Create a database named `musashi` (e.g. via TablePlus, pgAdmin, or DBngin CLI).
+2. Create a database named `construct` (e.g. via TablePlus, pgAdmin, or DBngin CLI).
 3. Create `backend/.env` from the example file:
    ```bash
    cp backend/.env.example backend/.env
@@ -44,7 +44,7 @@ empty. Change these values before deploying.
 
 The seeder runs every time the API starts. Outside development it creates only
 the global admin account; in development it also creates the demo
-manager/member accounts (`manager@musashi.local`, `staff@musashi.local`, and two
+manager/member accounts (`manager@construct.local`, `staff@construct.local`, and two
 more staff accounts) plus the demo master/project data.
 
 Running `go run ./cmd/seed` manually behaves the same way.

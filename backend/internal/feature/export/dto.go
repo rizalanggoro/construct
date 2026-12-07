@@ -1,7 +1,7 @@
 package export
 
 import (
-	"musashi/backend/internal/domain"
+	"construct/backend/internal/domain"
 )
 
 type VolumeExportRow struct {

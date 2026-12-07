@@ -10,9 +10,9 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
-	userfeature "musashi/backend/internal/feature/user"
-	"musashi/backend/internal/platform/config"
+	"construct/backend/internal/domain"
+	userfeature "construct/backend/internal/feature/user"
+	"construct/backend/internal/platform/config"
 )
 
 // UserRepository is the user lookup contract required by the auth service.
@@ -20,7 +20,7 @@ type UserRepository interface {
 	Find(db *gorm.DB, opts userfeature.FindOptions) (*domain.User, error)
 }
 
-const RefreshCookieName = "musashi_refresh_token"
+const RefreshCookieName = "construct_refresh_token"
 
 var (
 	ErrInvalidCredentials = errors.New("invalid email or password")

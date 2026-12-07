@@ -8,9 +8,9 @@ import (
 
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
-	"musashi/backend/internal/feature/volume"
-	"musashi/backend/utils"
+	"construct/backend/internal/domain"
+	"construct/backend/internal/feature/volume"
+	"construct/backend/utils"
 )
 
 var (

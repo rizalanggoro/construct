@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"os"
 
-	"musashi/backend/internal/platform/config"
-	"musashi/backend/internal/platform/database"
+	"construct/backend/internal/platform/config"
+	"construct/backend/internal/platform/database"
 )
 
 func main() {

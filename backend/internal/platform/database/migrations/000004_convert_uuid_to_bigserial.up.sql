@@ -106,12 +106,6 @@ ALTER TABLE rab_items ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
 CREATE INDEX IF NOT EXISTS rab_items_project_id_idx ON rab_items (project_id);
 CREATE INDEX IF NOT EXISTS rab_items_deleted_at_idx ON rab_items (deleted_at);
 
--- Ensure default admin user is present with updated password hash
-INSERT INTO users (email, name, password_hash, role)
-VALUES (
-    'admin@musashi.local',
-    'Administrator',
-    '$2a$10$i/3zZPOBK/Bw79ayDXks9u3YblN8XnEAQqruvWzi2uwzl4u/TQerS',
-    'admin'
-) ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash;
+-- The global administrator is created by the seeder from SEED_ADMIN_EMAIL and
+-- SEED_ADMIN_PASSWORD; migrations no longer insert a default admin.
 

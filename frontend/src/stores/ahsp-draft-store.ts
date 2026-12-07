@@ -33,7 +33,7 @@ export const useAhspDraftStore = create<AhspDraftState>()(
       clearDraft: () => set({ draft: null }),
     }),
     {
-      name: "musashi-ahsp-draft",
+      name: "construct-ahsp-draft",
       version: 1,
       partialize: (state) => ({ draft: state.draft }),
       migrate: () => ({

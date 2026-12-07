@@ -202,7 +202,7 @@ func (s *Service) GenerateRabPdf(params GenerateRabPdfParams) (string, []byte, e
 	pdf := fpdf.New("L", "mm", "A4", "")
 	pdf.AddPage()
 	pdf.SetFont("Arial", "B", 16)
-	pdf.Cell(0, 10, "PROJECT MANAGEMENT - RENCANA ANGGARAN BIAYA (RAB)")
+	pdf.Cell(0, 10, "CONSTRUCT - RENCANA ANGGARAN BIAYA (RAB)")
 	pdf.Ln(12)
 
 	pdf.SetFont("Arial", "", 10)

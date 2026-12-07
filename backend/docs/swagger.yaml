@@ -1340,7 +1340,7 @@ definitions:
 info:
   contact: {}
   description: Project monitoring & cost estimate API.
-  title: Project Management API
+  title: Construct API
   version: 0.1.0
 paths:
   /ahsps:

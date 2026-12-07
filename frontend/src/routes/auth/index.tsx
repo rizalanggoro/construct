@@ -28,9 +28,9 @@ export const Route = createFileRoute('/auth/')({
 })
 
 const devAccounts = [
-  { label: 'Admin', email: 'admin@musashi.local', password: 'admin123' },
-  { label: 'Manager', email: 'manager@musashi.local', password: 'admin123' },
-  { label: 'Member', email: 'staff@musashi.local', password: 'staff123' },
+  { label: 'Admin', email: 'admin@construct.local', password: 'admin123' },
+  { label: 'Manager', email: 'manager@construct.local', password: 'admin123' },
+  { label: 'Member', email: 'staff@construct.local', password: 'staff123' },
 ]
 
 const formSchema = z.object({
@@ -90,7 +90,7 @@ function AuthPage() {
             <CardHeader className="gap-1 p-8 pb-0 md:p-10 md:pb-0">
               <CardTitle className="text-2xl">Welcome back</CardTitle>
               <CardDescription>
-                Login to your Project Management account
+                Login to your Construct account
               </CardDescription>
             </CardHeader>
 

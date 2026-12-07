@@ -1,8 +1,8 @@
 package unitpricecategory
 
 import (
-	"musashi/backend/internal/domain"
-	"musashi/backend/utils"
+	"construct/backend/internal/domain"
+	"construct/backend/utils"
 )
 
 type UnitPriceCategoryDTO struct {

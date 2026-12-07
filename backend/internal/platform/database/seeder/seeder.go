@@ -11,8 +11,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
-	"musashi/backend/internal/model"
+	"construct/backend/internal/domain"
+	"construct/backend/internal/model"
 )
 
 // SeedParams controls database seeding.
@@ -88,7 +88,7 @@ func seedWorkspace(db *gorm.DB) error {
 	var workspace model.Workspace
 	err := db.Where("id = ? AND deleted_at IS NULL", defaultWorkspaceID).First(&workspace).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		workspace = model.Workspace{Name: "PT Musashi"}
+		workspace = model.Workspace{Name: "PT Construct"}
 		workspace.ID = defaultWorkspaceID
 		if err := db.Create(&workspace).Error; err != nil {
 			return err
@@ -147,25 +147,25 @@ type devSeedUser struct {
 
 var devSeedUsers = []devSeedUser{
 	{
-		Email:    "manager@musashi.local",
+		Email:    "manager@construct.local",
 		Name:     "Workspace Manager",
 		Password: "admin123",
 		Role:     domain.RoleManager,
 	},
 	{
-		Email:    "staff@musashi.local",
+		Email:    "staff@construct.local",
 		Name:     "Staff Estimator",
 		Password: "staff123",
 		Role:     domain.RoleMember,
 	},
 	{
-		Email:    "staff2@musashi.local",
+		Email:    "staff2@construct.local",
 		Name:     "Staff Estimator 2",
 		Password: "staff123",
 		Role:     domain.RoleMember,
 	},
 	{
-		Email:    "staff3@musashi.local",
+		Email:    "staff3@construct.local",
 		Name:     "Staff Estimator 3",
 		Password: "staff123",
 		Role:     domain.RoleMember,

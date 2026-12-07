@@ -11,29 +11,29 @@ import (
 	"github.com/gofiber/fiber/v3/middleware/requestid"
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
-	"musashi/backend/internal/feature/ahsp"
-	"musashi/backend/internal/feature/auth"
-	"musashi/backend/internal/feature/costestimate"
-	"musashi/backend/internal/feature/export"
-	"musashi/backend/internal/feature/group"
-	"musashi/backend/internal/feature/project"
-	"musashi/backend/internal/feature/projectplant"
-	"musashi/backend/internal/feature/projectsection"
-	"musashi/backend/internal/feature/rab"
-	"musashi/backend/internal/feature/schedule"
-	"musashi/backend/internal/feature/unitprice"
-	"musashi/backend/internal/feature/unitpricecategory"
-	"musashi/backend/internal/feature/user"
-	"musashi/backend/internal/feature/volume"
-	"musashi/backend/internal/feature/workspace"
-	"musashi/backend/internal/platform/config"
-	"musashi/backend/utils"
+	"construct/backend/internal/domain"
+	"construct/backend/internal/feature/ahsp"
+	"construct/backend/internal/feature/auth"
+	"construct/backend/internal/feature/costestimate"
+	"construct/backend/internal/feature/export"
+	"construct/backend/internal/feature/group"
+	"construct/backend/internal/feature/project"
+	"construct/backend/internal/feature/projectplant"
+	"construct/backend/internal/feature/projectsection"
+	"construct/backend/internal/feature/rab"
+	"construct/backend/internal/feature/schedule"
+	"construct/backend/internal/feature/unitprice"
+	"construct/backend/internal/feature/unitpricecategory"
+	"construct/backend/internal/feature/user"
+	"construct/backend/internal/feature/volume"
+	"construct/backend/internal/feature/workspace"
+	"construct/backend/internal/platform/config"
+	"construct/backend/utils"
 )
 
 func New(db *gorm.DB, cfg config.Config) *fiber.App {
 	app := fiber.New(fiber.Config{
-		AppName:      "musashi",
+		AppName:      "construct",
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  60 * time.Second,

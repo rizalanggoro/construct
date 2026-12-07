@@ -8,5 +8,5 @@ DROP TABLE IF EXISTS ahsps;
 DROP TABLE IF EXISTS unit_prices;
 DROP TABLE IF EXISTS schedules;
 DROP TABLE IF EXISTS projects;
-DELETE FROM users WHERE email = 'admin@musashi.local';
+DELETE FROM users WHERE email = 'admin@construct.local';
 

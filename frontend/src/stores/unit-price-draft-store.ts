@@ -30,7 +30,7 @@ export const useUnitPriceDraftStore = create<UnitPriceDraftState>()(
       clearDraft: () => set({ draft: null }),
     }),
     {
-      name: "musashi-unit-price-draft",
+      name: "construct-unit-price-draft",
       version: 1,
       partialize: (state) => ({ draft: state.draft }),
       migrate: () => ({

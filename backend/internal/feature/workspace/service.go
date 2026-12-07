@@ -7,8 +7,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
-	userfeature "musashi/backend/internal/feature/user"
+	"construct/backend/internal/domain"
+	userfeature "construct/backend/internal/feature/user"
 )
 
 var (

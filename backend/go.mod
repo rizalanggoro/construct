@@ -1,4 +1,4 @@
-module musashi/backend
+module construct/backend
 
 go 1.26.0
 

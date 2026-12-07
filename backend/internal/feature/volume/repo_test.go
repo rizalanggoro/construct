@@ -14,11 +14,11 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"musashi/backend/internal/domain"
-	"musashi/backend/internal/model"
+	"construct/backend/internal/domain"
+	"construct/backend/internal/model"
 )
 
-const testDatabaseName = "musashi_test"
+const testDatabaseName = "construct_test"
 
 func readEnvFile(path string) map[string]string {
 	values := map[string]string{}

@@ -5,10 +5,10 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"musashi/backend/internal/domain"
-	userfeature "musashi/backend/internal/feature/user"
-	"musashi/backend/internal/platform/httperr"
-	"musashi/backend/utils"
+	"construct/backend/internal/domain"
+	userfeature "construct/backend/internal/feature/user"
+	"construct/backend/internal/platform/httperr"
+	"construct/backend/utils"
 )
 
 type Handler struct {

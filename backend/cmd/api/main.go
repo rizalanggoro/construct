@@ -1,4 +1,4 @@
-// @title           Project Management API
+// @title           Construct API
 // @version         0.1.0
 // @description     Project monitoring & cost estimate API.
 // @BasePath        /api/v1
@@ -14,10 +14,10 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"musashi/backend/internal/platform/config"
-	"musashi/backend/internal/platform/database"
-	"musashi/backend/internal/platform/database/seeder"
-	"musashi/backend/internal/server"
+	"construct/backend/internal/platform/config"
+	"construct/backend/internal/platform/database"
+	"construct/backend/internal/platform/database/seeder"
+	"construct/backend/internal/server"
 )
 
 func main() {

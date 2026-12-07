@@ -1,6 +1,6 @@
 package auth
 
-import "musashi/backend/internal/domain"
+import "construct/backend/internal/domain"
 
 type LoginRes struct {
 	ID        string          `json:"id"`

@@ -1,4 +1,4 @@
-# TanStack Query with Hey API — Project Management Frontend
+# TanStack Query with Hey API — Construct Frontend
 
 ## Generated Output (`frontend/src/api/`)
 
@@ -29,7 +29,7 @@ if (import.meta.env.VITE_API_BASE_URL) {
 client.setConfig(clientConfig)
 ```
 
-Local dev: leave `VITE_API_BASE_URL` unset and let Vite proxy `/api` to `:8080` (see `frontend/vite.config.ts`). Session cookie is sent via `credentials: 'include'`; the request interceptor adds a Bearer token from `localStorage['musashi_token']` when present.
+Local dev: leave `VITE_API_BASE_URL` unset and let Vite proxy `/api` to `:8080` (see `frontend/vite.config.ts`). Session cookie is sent via `credentials: 'include'`; the request interceptor adds a Bearer token from `localStorage['construct_token']` when present.
 
 ---
 

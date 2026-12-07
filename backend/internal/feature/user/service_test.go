@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
+	"construct/backend/internal/domain"
 )
 
 type stubRepo struct {
@@ -62,14 +62,14 @@ func TestUserService_CreateUser_DuplicateEmail_ReturnsAlreadyExists(t *testing.T
 	// Arrange
 	workspaceID := uint(1)
 	svc := NewService(nil, &stubRepo{items: []domain.User{
-		{ID: 1, Email: "staff@musashi.local", Role: domain.RoleMember, WorkspaceID: &workspaceID},
+		{ID: 1, Email: "staff@construct.local", Role: domain.RoleMember, WorkspaceID: &workspaceID},
 	}})
 
 	// Act
 	_, err := svc.CreateUser(CreateUserParams{
 		WorkspaceID: &workspaceID,
 		Body: CreateUserReq{
-			Email: "staff@musashi.local", Password: "secret", Role: "member",
+			Email: "staff@construct.local", Password: "secret", Role: "member",
 		},
 	})
 
@@ -85,7 +85,7 @@ func TestUserService_CreateUser_MemberWithoutWorkspace_ReturnsError(t *testing.T
 
 	// Act
 	_, err := svc.CreateUser(CreateUserParams{Body: CreateUserReq{
-		Email: "new@musashi.local", Password: "secret", Role: "member",
+		Email: "new@construct.local", Password: "secret", Role: "member",
 	}})
 
 	// Assert
@@ -102,7 +102,7 @@ func TestUserService_CreateUser_GlobalAdminWithWorkspace_ReturnsError(t *testing
 	// Act
 	_, err := svc.CreateUser(CreateUserParams{
 		WorkspaceID: &workspaceID,
-		Body:        CreateUserReq{Email: "admin@musashi.local", Password: "secret", Role: "admin"},
+		Body:        CreateUserReq{Email: "admin@construct.local", Password: "secret", Role: "admin"},
 	})
 
 	// Assert

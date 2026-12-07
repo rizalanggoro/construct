@@ -13,12 +13,12 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"musashi/backend/internal/domain"
-	"musashi/backend/internal/model"
+	"construct/backend/internal/domain"
+	"construct/backend/internal/model"
 )
 
 // Separate database: other package tests migrate their own tables in parallel.
-const testDatabaseName = "musashi_test_ahsp"
+const testDatabaseName = "construct_test_ahsp"
 
 func readEnvFile(path string) map[string]string {
 	values := map[string]string{}

@@ -10,8 +10,8 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
-	"musashi/backend/internal/feature/volume"
+	"construct/backend/internal/domain"
+	"construct/backend/internal/feature/volume"
 )
 
 type mockRabRepo struct {

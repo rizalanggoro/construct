@@ -14,7 +14,7 @@ RUN go mod download
 
 # Copy source code and build
 COPY . .
-RUN go build -ldflags="-w -s" -o /app/musashi-api ./cmd/api
+RUN go build -ldflags="-w -s" -o /app/construct-api ./cmd/api
 
 # Stage 2: Minimal runtime image
 FROM alpine:3.21
@@ -23,9 +23,9 @@ WORKDIR /app
 
 RUN apk add --no-cache ca-certificates tzdata
 
-COPY --from=builder /app/musashi-api /app/musashi-api
+COPY --from=builder /app/construct-api /app/construct-api
 
 EXPOSE 8080
 
-CMD ["/app/musashi-api"]
+CMD ["/app/construct-api"]
 

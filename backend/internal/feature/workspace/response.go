@@ -3,7 +3,7 @@ package workspace
 import (
 	"time"
 
-	"musashi/backend/internal/domain"
+	"construct/backend/internal/domain"
 )
 
 // WorkspaceItem is a workspace plus the caller's role in it.

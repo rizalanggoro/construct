@@ -9,7 +9,7 @@ description: >-
 
 # Hey API SDK & TanStack Query Generator
 
-This skill manages OpenAPI code generation for the **Project Management** frontend (`frontend/`) from the Go backend. The backend uses **swaggo** annotations to produce `backend/docs/swagger.yaml`, which `@hey-api/openapi-ts` turns into a typed fetch client plus TanStack Query v5 options.
+This skill manages OpenAPI code generation for the **Construct** frontend (`frontend/`) from the Go backend. The backend uses **swaggo** annotations to produce `backend/docs/swagger.yaml`, which `@hey-api/openapi-ts` turns into a typed fetch client plus TanStack Query v5 options.
 
 ## Key Files
 
@@ -82,7 +82,7 @@ export default defineConfig({
 })
 ```
 
-The client is configured in `frontend/src/main.tsx`: `credentials: 'include'`, optional `VITE_API_BASE_URL` normalized to end with `/api/v1`, and a request interceptor attaching `Authorization: Bearer <musashi_token>` from `localStorage`. In local dev, Vite proxies `/api` to `http://localhost:8080`.
+The client is configured in `frontend/src/main.tsx`: `credentials: 'include'`, optional `VITE_API_BASE_URL` normalized to end with `/api/v1`, and a request interceptor attaching `Authorization: Bearer <construct_token>` from `localStorage`. In local dev, Vite proxies `/api` to `http://localhost:8080`.
 
 ---
 

@@ -7,9 +7,9 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"musashi/backend/internal/crud"
-	"musashi/backend/internal/platform/httperr"
-	"musashi/backend/utils"
+	"construct/backend/internal/crud"
+	"construct/backend/internal/platform/httperr"
+	"construct/backend/utils"
 )
 
 type Handler struct {

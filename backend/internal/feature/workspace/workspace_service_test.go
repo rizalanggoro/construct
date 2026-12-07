@@ -7,8 +7,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
-	userfeature "musashi/backend/internal/feature/user"
+	"construct/backend/internal/domain"
+	userfeature "construct/backend/internal/feature/user"
 )
 
 type stubWorkspaces struct {
@@ -144,12 +144,12 @@ func (s *stubUsers) DeleteUser(params userfeature.DeleteUserParams) error {
 }
 
 func newTestService() (*Service, *stubWorkspaces, *stubUsers) {
-	ws := &stubWorkspaces{items: []domain.Workspace{{ID: 1, Name: "PT Musashi"}}}
+	ws := &stubWorkspaces{items: []domain.Workspace{{ID: 1, Name: "PT Construct"}}}
 	workspaceID := uint(1)
 	users := &stubUsers{items: []domain.User{
-		{ID: 1, Email: "admin@musashi.local", Role: domain.RoleAdmin},
-		{ID: 2, Email: "manager@musashi.local", Role: domain.RoleManager, WorkspaceID: &workspaceID},
-		{ID: 3, Email: "staff@musashi.local", Role: domain.RoleMember, WorkspaceID: &workspaceID},
+		{ID: 1, Email: "admin@construct.local", Role: domain.RoleAdmin},
+		{ID: 2, Email: "manager@construct.local", Role: domain.RoleManager, WorkspaceID: &workspaceID},
+		{ID: 3, Email: "staff@construct.local", Role: domain.RoleMember, WorkspaceID: &workspaceID},
 	}}
 	return NewService(nil, ws, users), ws, users
 }
@@ -239,7 +239,7 @@ func TestWorkspaceService_AddMember_ValidInput_SetsWorkspace(t *testing.T) {
 	result, err := svc.AddMember(AddMemberParams{
 		WorkspaceID: 1,
 		Body: AddMemberReq{
-			Email: "new@musashi.local", Name: "New", Password: "secret", Role: "member",
+			Email: "new@construct.local", Name: "New", Password: "secret", Role: "member",
 		},
 	})
 
@@ -247,7 +247,7 @@ func TestWorkspaceService_AddMember_ValidInput_SetsWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if result.WorkspaceID != 1 || result.UserEmail != "new@musashi.local" {
+	if result.WorkspaceID != 1 || result.UserEmail != "new@construct.local" {
 		t.Fatalf("unexpected member: %+v", result)
 	}
 }
@@ -260,7 +260,7 @@ func TestWorkspaceService_AddMember_GlobalAdminRole_ReturnsInvalidRole(t *testin
 	_, err := svc.AddMember(AddMemberParams{
 		WorkspaceID: 1,
 		Body: AddMemberReq{
-			Email: "other@musashi.local", Password: "secret", Role: string(domain.RoleAdmin),
+			Email: "other@construct.local", Password: "secret", Role: string(domain.RoleAdmin),
 		},
 	})
 
@@ -290,11 +290,11 @@ func TestWorkspaceService_UpdateWorkspace_ValidName_ReturnsUpdatedWorkspace(t *t
 	// Act
 	result, err := svc.UpdateWorkspace(UpdateWorkspaceParams{
 		ID:   1,
-		Body: UpdateWorkspaceReq{Name: "PT Musashi Baru"},
+		Body: UpdateWorkspaceReq{Name: "PT Construct Baru"},
 	})
 
 	// Assert
-	if err != nil || result.Name != "PT Musashi Baru" {
+	if err != nil || result.Name != "PT Construct Baru" {
 		t.Fatalf("expected updated workspace, got %+v err=%v", result, err)
 	}
 }

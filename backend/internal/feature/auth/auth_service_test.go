@@ -12,9 +12,9 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
-	userfeature "musashi/backend/internal/feature/user"
-	"musashi/backend/internal/platform/config"
+	"construct/backend/internal/domain"
+	userfeature "construct/backend/internal/feature/user"
+	"construct/backend/internal/platform/config"
 )
 
 type mockAuthRepo struct {
@@ -71,7 +71,7 @@ func newTestUser(t *testing.T, password string) *domain.User {
 	}
 	return &domain.User{
 		ID:           1,
-		Email:        "admin@musashi.local",
+		Email:        "admin@construct.local",
 		Name:         "Admin",
 		PasswordHash: string(hash),
 		Role:         domain.RoleAdmin,
@@ -138,7 +138,7 @@ func TestAuthService_Login(t *testing.T) {
 
 	t.Run("user not found returns invalid credentials", func(t *testing.T) {
 		_, _, err := svc.Login(LoginParams{Body: LoginReq{
-			Email: "unknown@musashi.local", Password: "secret123",
+			Email: "unknown@construct.local", Password: "secret123",
 		}})
 		if !errors.Is(err, ErrInvalidCredentials) {
 			t.Fatalf("expected ErrInvalidCredentials, got %v", err)
@@ -279,7 +279,7 @@ func TestAuthHandler(t *testing.T) {
 	var refreshCookie *http.Cookie
 
 	t.Run("HTTP login sets refresh cookie", func(t *testing.T) {
-		body := strings.NewReader(`{"email":"admin@musashi.local","password":"admin123"}`)
+		body := strings.NewReader(`{"email":"admin@construct.local","password":"admin123"}`)
 		req := httptest.NewRequest(http.MethodPost, "/auth/login", body)
 		req.Header.Set("Content-Type", "application/json")
 

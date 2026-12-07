@@ -9,8 +9,8 @@ import { create } from "zustand";
 
 import { useActiveProjectStore } from "@/stores/active-project-store";
 
-export const ACCESS_TOKEN_KEY = "musashi_access_token";
-export const WORKSPACE_KEY = "musashi_workspace_id";
+export const ACCESS_TOKEN_KEY = "construct_access_token";
+export const WORKSPACE_KEY = "construct_workspace_id";
 
 export interface SessionUser {
   id: string;

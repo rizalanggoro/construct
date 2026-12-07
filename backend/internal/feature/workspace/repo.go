@@ -3,9 +3,9 @@ package workspace
 import (
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/crud"
-	"musashi/backend/internal/domain"
-	"musashi/backend/internal/model"
+	"construct/backend/internal/crud"
+	"construct/backend/internal/domain"
+	"construct/backend/internal/model"
 )
 
 // FindOptions selects a single workspace by ID.

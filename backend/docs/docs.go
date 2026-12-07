@@ -4832,7 +4832,7 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "",
 	BasePath:         "/api/v1",
 	Schemes:          []string{},
-	Title:            "Project Management API",
+	Title:            "Construct API",
 	Description:      "Project monitoring & cost estimate API.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,

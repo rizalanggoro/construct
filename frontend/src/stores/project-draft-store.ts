@@ -31,7 +31,7 @@ export const useProjectDraftStore = create<ProjectDraftState>()(
       clearDraft: () => set({ draft: null }),
     }),
     {
-      name: "musashi-project-draft",
+      name: "construct-project-draft",
       version: 1,
       partialize: (state) => ({ draft: state.draft }),
       migrate: () => ({

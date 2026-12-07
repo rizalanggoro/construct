@@ -1,13 +1,13 @@
 ---
 name: web-routing
 description: >-
-  Enforces folder-based TanStack Router conventions in the Project Management
+  Enforces folder-based TanStack Router conventions in the Construct
   frontend (frontend/): every page route ends with index.tsx, with support for
   pathless layout routes (_<name>.tsx). Use when adding, modifying, or reviewing
   routes, pages, or navigation.
 ---
 
-# Routing Guidelines — Project Management Frontend
+# Routing Guidelines — Construct Frontend
 
 Applies to `frontend/src/routes/` using **TanStack Router** with the Vite plugin in `frontend/vite.config.ts`.
 

@@ -6,8 +6,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
-	"musashi/backend/utils"
+	"construct/backend/internal/domain"
+	"construct/backend/utils"
 )
 
 type mockRepo struct {

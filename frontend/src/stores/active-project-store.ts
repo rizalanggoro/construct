@@ -22,7 +22,7 @@ export const useActiveProjectStore = create<ActiveProjectState>()(
       clearActiveProject: () => set({ activeProject: null }),
     }),
     {
-      name: "musashi-active-project",
+      name: "construct-active-project",
       partialize: (state) => ({ activeProject: state.activeProject }),
     },
   ),

@@ -22,7 +22,7 @@ func TestUserRepository_Find_IDAndEmailProvided_ReturnsError(t *testing.T) {
 	// Arrange
 	repo := NewRepository()
 	id := uint(1)
-	email := "admin@musashi.local"
+	email := "admin@construct.local"
 
 	// Act
 	_, err := repo.Find(nil, FindOptions{ID: &id, Email: &email})

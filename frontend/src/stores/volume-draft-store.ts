@@ -34,7 +34,7 @@ export const useVolumeDraftStore = create<VolumeDraftState>()(
       clearDraft: () => set({ draft: null }),
     }),
     {
-      name: "musashi-volume-draft",
+      name: "construct-volume-draft",
       version: 2,
       partialize: (state) => ({ draft: state.draft }),
       migrate: () => ({

@@ -3,7 +3,7 @@ package model
 import (
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
+	"construct/backend/internal/domain"
 )
 
 type Group struct {

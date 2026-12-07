@@ -1,7 +1,7 @@
 // Code generated from docs/Renovasi Beton Bertulang.xlsx. DO NOT EDIT.
 package seeder
 
-import "musashi/backend/internal/domain"
+import "construct/backend/internal/domain"
 
 const (
 	projectName   = "RENOVASI BETON BERTULANG"

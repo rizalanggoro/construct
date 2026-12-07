@@ -8,7 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
+	"construct/backend/internal/domain"
 )
 
 type mockRepo struct {

@@ -5,8 +5,8 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"musashi/backend/internal/domain"
-	"musashi/backend/internal/platform/httperr"
+	"construct/backend/internal/domain"
+	"construct/backend/internal/platform/httperr"
 )
 
 const (

@@ -10,8 +10,8 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/crud"
-	"musashi/backend/internal/domain"
+	"construct/backend/internal/crud"
+	"construct/backend/internal/domain"
 )
 
 type mockAhspRepo struct {

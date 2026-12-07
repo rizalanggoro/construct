@@ -25,7 +25,7 @@ export const useRabDraftStore = create<RabDraftState>()(
       clearDraft: () => set({ draft: null }),
     }),
     {
-      name: "musashi-rab-draft",
+      name: "construct-rab-draft",
       version: 2,
       partialize: (state) => ({ draft: state.draft }),
       migrate: () => ({

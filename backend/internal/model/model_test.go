@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"musashi/backend/internal/domain"
+	"construct/backend/internal/domain"
 )
 
 func TestUserModelMapping(t *testing.T) {
@@ -24,14 +24,14 @@ func TestUserModelMapping(t *testing.T) {
 			ID:           10,
 			CreatedAt:    now,
 			UpdatedAt:    now,
-			Email:        "staff@musashi.local",
+			Email:        "staff@construct.local",
 			Name:         "Staff User",
 			PasswordHash: "hashedsecret",
 			Role:         domain.RoleMember,
 		}
 
 		m := FromUserDomain(d)
-		if m.ID != 10 || m.Email != "staff@musashi.local" || m.Role != domain.RoleMember {
+		if m.ID != 10 || m.Email != "staff@construct.local" || m.Role != domain.RoleMember {
 			t.Fatalf("unexpected model: %+v", m)
 		}
 		if m.TableName() != "users" {

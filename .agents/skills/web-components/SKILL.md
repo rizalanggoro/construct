@@ -2,11 +2,11 @@
 name: web-components
 description: >-
   Enforces frontend component architecture, folder organization, kebab-case file
-  naming, and barrel export conventions in the Project Management frontend
+  naming, and barrel export conventions in the Construct frontend
   (frontend/). Use whenever creating, refactoring, or organizing UI components.
 ---
 
-# Component Architecture — Project Management Frontend
+# Component Architecture — Construct Frontend
 
 Applies to `frontend/src/components/` in this repo. shadcn/ui primitives live in `ui/`; domain-aware components live in feature folders.
 

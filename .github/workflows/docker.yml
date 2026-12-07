@@ -47,8 +47,8 @@ jobs:
           file: ./backend/Dockerfile
           push: true
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/musashi:backend
-            ${{ secrets.DOCKERHUB_USERNAME }}/musashi:backend-${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/construct:backend
+            ${{ secrets.DOCKERHUB_USERNAME }}/construct:backend-${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -80,7 +80,7 @@ jobs:
           build-args: |
             VITE_API_BASE_URL=${{ secrets.VITE_API_BASE_URL }}
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/musashi:frontend
-            ${{ secrets.DOCKERHUB_USERNAME }}/musashi:frontend-${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/construct:frontend
+            ${{ secrets.DOCKERHUB_USERNAME }}/construct:frontend-${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

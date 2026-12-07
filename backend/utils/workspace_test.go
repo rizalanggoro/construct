@@ -9,8 +9,8 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/domain"
-	"musashi/backend/internal/feature/auth"
+	"construct/backend/internal/domain"
+	"construct/backend/internal/feature/auth"
 )
 
 func newWorkspaceApp(access WorkspaceAccess) *fiber.App {

@@ -1,6 +1,6 @@
 package user
 
-import "musashi/backend/internal/domain"
+import "construct/backend/internal/domain"
 
 // ListUsersRes is the response of GET /users.
 type ListUsersRes struct {

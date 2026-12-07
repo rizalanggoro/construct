@@ -5,9 +5,9 @@ import (
 
 	"gorm.io/gorm"
 
-	"musashi/backend/internal/crud"
-	"musashi/backend/internal/domain"
-	"musashi/backend/internal/model"
+	"construct/backend/internal/crud"
+	"construct/backend/internal/domain"
+	"construct/backend/internal/model"
 )
 
 // Repository is the shared CRUD contract specialised for schedules.

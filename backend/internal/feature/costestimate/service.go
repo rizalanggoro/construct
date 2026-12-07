@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"musashi/backend/utils"
+	"construct/backend/utils"
 )
 
 var (

@@ -115,7 +115,7 @@ export function UpsertWorkspaceDialog({
                     {...field}
                     id={field.name}
                     aria-invalid={fieldState.invalid}
-                    placeholder="PT Musashi"
+                    placeholder="PT Construct"
                   />
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />

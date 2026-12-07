@@ -63,7 +63,7 @@ func Load() Config {
 	port := env("DB_PORT", "5432")
 	user := env("DB_USER", "postgres")
 	password := env("DB_PASSWORD", "postgres")
-	dbName := env("DB_NAME", "musashi")
+	dbName := env("DB_NAME", "construct")
 	sslMode := env("DB_SSLMODE", "disable")
 
 	dbURL := os.Getenv("DATABASE_URL")

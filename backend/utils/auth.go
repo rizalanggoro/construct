@@ -5,9 +5,9 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"musashi/backend/internal/domain"
-	"musashi/backend/internal/feature/auth"
-	"musashi/backend/internal/platform/httperr"
+	"construct/backend/internal/domain"
+	"construct/backend/internal/feature/auth"
+	"construct/backend/internal/platform/httperr"
 )
 
 // GetCurrentUser retrieves the authenticated session payload from fiber context locals.

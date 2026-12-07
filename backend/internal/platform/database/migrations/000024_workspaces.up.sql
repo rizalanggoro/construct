@@ -25,7 +25,7 @@ CREATE INDEX IF NOT EXISTS workspace_members_user_id_idx ON workspace_members (u
 CREATE INDEX IF NOT EXISTS workspace_members_deleted_at_idx ON workspace_members (deleted_at);
 
 -- Default workspace owns every pre-existing row.
-INSERT INTO workspaces (id, name) VALUES (1, 'PT Musashi')
+INSERT INTO workspaces (id, name) VALUES (1, 'PT Construct')
 ON CONFLICT (id) DO NOTHING;
 SELECT setval(pg_get_serial_sequence('workspaces', 'id'), 1, true);
 
@@ -33,7 +33,7 @@ SELECT setval(pg_get_serial_sequence('workspaces', 'id'), 1, true);
 -- Normalise existing rows BEFORE re-adding the check constraint, otherwise
 -- legacy 'staff' rows violate it and abort the whole migration.
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-UPDATE users SET role = 'superadmin' WHERE lower(email) = 'admin@musashi.local';
+UPDATE users SET role = 'superadmin' WHERE lower(email) = 'admin@construct.local';
 UPDATE users SET role = 'user' WHERE role <> 'superadmin';
 ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('superadmin', 'admin', 'user'));
 

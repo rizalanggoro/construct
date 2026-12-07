@@ -3,7 +3,7 @@ package model
 import (
 	"time"
 
-	"musashi/backend/internal/domain"
+	"construct/backend/internal/domain"
 )
 
 type RefreshToken struct {
