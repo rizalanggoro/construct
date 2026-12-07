@@ -36,10 +36,18 @@ npm install
 npm run dev             # http://localhost:5173 (proxies /api → :8080)
 ```
 
-Default administrator login:
+Administrator account:
 
-- **Email:** `admin@musashi.local`
-- **Password:** `admin123`
+The seeder creates the global admin from `SEED_ADMIN_EMAIL` and
+`SEED_ADMIN_PASSWORD` in `backend/.env`. Seeding is skipped when either value is
+empty. Change these values before deploying.
+
+The seeder runs every time the API starts. Outside development it creates only
+the global admin account; in development it also creates the demo
+manager/member accounts (`manager@musashi.local`, `staff@musashi.local`, and two
+more staff accounts) plus the demo master/project data.
+
+Running `go run ./cmd/seed` manually behaves the same way.
 
 ---
 

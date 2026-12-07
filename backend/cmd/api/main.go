@@ -37,10 +37,13 @@ func main() {
 		slog.Info("database migrations applied")
 	}
 
-	if cfg.IsDev() && cfg.AutoSeed {
-		if err := seeder.Seed(db); err != nil {
-			slog.Error("seed database", "err", err)
-		}
+	if err := seeder.Seed(seeder.SeedParams{
+		DB:            db,
+		IsDev:         cfg.IsDev(),
+		AdminEmail:    cfg.SeedAdminEmail,
+		AdminPassword: cfg.SeedAdminPassword,
+	}); err != nil {
+		slog.Error("seed database", "err", err)
 	}
 
 	app := server.New(db, cfg)

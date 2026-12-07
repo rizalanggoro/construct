@@ -19,7 +19,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	if err := seeder.Seed(db); err != nil {
+	if err := seeder.Seed(seeder.SeedParams{
+		DB:            db,
+		IsDev:         cfg.IsDev(),
+		AdminEmail:    cfg.SeedAdminEmail,
+		AdminPassword: cfg.SeedAdminPassword,
+	}); err != nil {
 		slog.Error("seed database", "err", err)
 		os.Exit(1)
 	}

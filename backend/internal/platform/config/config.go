@@ -9,21 +9,22 @@ import (
 )
 
 type Config struct {
-	AppEnv          string
-	Port            string
-	DatabaseURL     string
-	DBHost          string
-	DBPort          string
-	DBUser          string
-	DBPassword      string
-	DBName          string
-	DBSSLMode       string
-	AllowedOrigins  string
-	AutoMigrate     bool
-	AutoSeed        bool
-	JWTAccessSecret string
-	JWTAccessTTL    time.Duration
-	JWTRefreshTTL   time.Duration
+	AppEnv            string
+	Port              string
+	DatabaseURL       string
+	DBHost            string
+	DBPort            string
+	DBUser            string
+	DBPassword        string
+	DBName            string
+	DBSSLMode         string
+	AllowedOrigins    string
+	AutoMigrate       bool
+	SeedAdminEmail    string
+	SeedAdminPassword string
+	JWTAccessSecret   string
+	JWTAccessTTL      time.Duration
+	JWTRefreshTTL     time.Duration
 }
 
 func (c Config) IsDev() bool {
@@ -95,7 +96,9 @@ func Load() Config {
 		DBSSLMode:      sslMode,
 		AllowedOrigins: env("ALLOWED_ORIGINS", "http://localhost:5173"),
 		AutoMigrate:    env("AUTO_MIGRATE", "true") == "true",
-		AutoSeed:       env("AUTO_SEED", "true") == "true",
+
+		SeedAdminEmail:    env("SEED_ADMIN_EMAIL", ""),
+		SeedAdminPassword: env("SEED_ADMIN_PASSWORD", ""),
 
 		JWTAccessSecret: env("JWT_ACCESS_SECRET", "dev-access-secret-change-me"),
 		JWTAccessTTL:    accessTTL,

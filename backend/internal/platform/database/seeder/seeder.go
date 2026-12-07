@@ -15,17 +15,38 @@ import (
 	"musashi/backend/internal/model"
 )
 
+// SeedParams controls database seeding.
+type SeedParams struct {
+	DB            *gorm.DB
+	IsDev         bool
+	AdminEmail    string
+	AdminPassword string
+}
+
 // Seed populates the database with data extracted from
 // docs/Renovasi Beton Bertulang.xlsx. Idempotent: existing rows are kept.
-func Seed(db *gorm.DB) error {
+// The administrator comes from SeedParams; demo manager/member accounts are
+// only created when IsDev is true.
+func Seed(params SeedParams) error {
 	slog.Info("starting database seeder...")
 
-	if err := seedUsers(db); err != nil {
-		return fmt.Errorf("seed users: %w", err)
+	db := params.DB
+
+	if err := seedAdmin(db, params.AdminEmail, params.AdminPassword); err != nil {
+		return fmt.Errorf("seed admin: %w", err)
+	}
+
+	if !params.IsDev {
+		slog.Info("development seed data skipped (APP_ENV is not development)")
+		return nil
 	}
 
 	if err := seedWorkspace(db); err != nil {
 		return fmt.Errorf("seed workspace: %w", err)
+	}
+
+	if err := seedDevUsers(db); err != nil {
+		return fmt.Errorf("seed dev users: %w", err)
 	}
 
 	if err := seedGroups(db); err != nil {
@@ -61,22 +82,70 @@ const defaultWorkspaceID uint = 1
 
 func f(v float64) *float64 { return &v }
 
-// seededUser is the source of truth for seed accounts. Password is the
-// plain-text credential hashed at seed time.
-type seededUser struct {
+// seedWorkspace creates the default tenant used by seed data.
+// Idempotent: an existing workspace is kept.
+func seedWorkspace(db *gorm.DB) error {
+	var workspace model.Workspace
+	err := db.Where("id = ? AND deleted_at IS NULL", defaultWorkspaceID).First(&workspace).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		workspace = model.Workspace{Name: "PT Musashi"}
+		workspace.ID = defaultWorkspaceID
+		if err := db.Create(&workspace).Error; err != nil {
+			return err
+		}
+		slog.Info("seeded workspace", "id", workspace.ID, "name", workspace.Name)
+	} else if err != nil {
+		return err
+	}
+	return nil
+}
+
+// seedAdmin creates the global administrator from the environment. It is
+// skipped when SEED_ADMIN_EMAIL or SEED_ADMIN_PASSWORD is not set.
+// Idempotent: an existing email is kept so a changed password is not overwritten.
+func seedAdmin(db *gorm.DB, email, password string) error {
+	email = strings.TrimSpace(email)
+	if email == "" || password == "" {
+		slog.Warn("skipping admin seed: SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD must be set")
+		return nil
+	}
+
+	var existing model.User
+	err := db.Where("lower(email) = lower(?) AND deleted_at IS NULL", email).First(&existing).Error
+	if err == nil {
+		return nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	user := model.User{
+		Email:        email,
+		Name:         "Administrator",
+		PasswordHash: string(hash),
+		Role:         domain.RoleAdmin,
+	}
+	if err := db.Create(&user).Error; err != nil {
+		return err
+	}
+	slog.Info("seeded admin", "email", user.Email)
+	return nil
+}
+
+// devSeedUser is a non-admin demo account. These are only created in
+// development and always belong to the default workspace.
+type devSeedUser struct {
 	Email    string
 	Name     string
 	Password string
 	Role     domain.UserRole
 }
 
-var seededUsers = []seededUser{
-	{
-		Email:    "admin@musashi.local",
-		Name:     "Administrator",
-		Password: "admin123",
-		Role:     domain.RoleAdmin,
-	},
+var devSeedUsers = []devSeedUser{
 	{
 		Email:    "manager@musashi.local",
 		Name:     "Workspace Manager",
@@ -103,10 +172,11 @@ var seededUsers = []seededUser{
 	},
 }
 
-// seedUsers creates the seed accounts idempotently: an existing email is kept
-// as-is so re-seeding never overwrites a password changed at runtime.
-func seedUsers(db *gorm.DB) error {
-	for _, seed := range seededUsers {
+// seedDevUsers creates the demo accounts in the default workspace. It is only
+// called in development. Idempotent: an existing email is kept as-is.
+func seedDevUsers(db *gorm.DB) error {
+	workspaceID := defaultWorkspaceID
+	for _, seed := range devSeedUsers {
 		var existing model.User
 		err := db.Where("lower(email) = lower(?) AND deleted_at IS NULL", seed.Email).First(&existing).Error
 		if err == nil {
@@ -125,48 +195,13 @@ func seedUsers(db *gorm.DB) error {
 			Name:         seed.Name,
 			PasswordHash: string(hash),
 			Role:         seed.Role,
+			WorkspaceID:  &workspaceID,
 		}
 		if err := db.Create(&user).Error; err != nil {
 			return err
 		}
-		slog.Info("seeded user", "email", user.Email, "role", user.Role)
+		slog.Info("seeded dev user", "email", user.Email, "role", user.Role)
 	}
-	return nil
-}
-
-// seedWorkspace creates the default tenant and assigns seed users to it.
-// Global admins are left without a workspace. Idempotent: existing values are kept.
-func seedWorkspace(db *gorm.DB) error {
-	var workspace model.Workspace
-	err := db.Where("id = ? AND deleted_at IS NULL", defaultWorkspaceID).First(&workspace).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		workspace = model.Workspace{Name: "PT Musashi"}
-		workspace.ID = defaultWorkspaceID
-		if err := db.Create(&workspace).Error; err != nil {
-			return err
-		}
-		slog.Info("seeded workspace", "id", workspace.ID, "name", workspace.Name)
-	} else if err != nil {
-		return err
-	}
-
-	for _, seed := range seededUsers {
-		var user model.User
-		if err := db.Where("lower(email) = lower(?) AND deleted_at IS NULL", seed.Email).First(&user).Error; err != nil {
-			return err
-		}
-		if seed.Role == domain.RoleAdmin || user.WorkspaceID != nil {
-			continue
-		}
-		id := workspace.ID
-		if err := db.Model(&model.User{}).
-			Where("id = ?", user.ID).
-			Update("workspace_id", id).Error; err != nil {
-			return err
-		}
-		slog.Info("assigned seed user to workspace", "workspaceID", workspace.ID, "email", seed.Email)
-	}
-
 	return nil
 }
 

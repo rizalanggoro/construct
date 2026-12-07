@@ -134,12 +134,5 @@ CREATE TABLE rab_items (
 
 CREATE INDEX rab_items_project_id_idx ON rab_items (project_id);
 
--- Default admin user: admin@musashi.local / admin123
-INSERT INTO users (id, email, name, password_hash, role)
-VALUES (
-    '00000000-0000-0000-0000-000000000001',
-    'admin@musashi.local',
-    'Administrator',
-    '$2a$10$i/3zZPOBK/Bw79ayDXks9u3YblN8XnEAQqruvWzi2uwzl4u/TQerS',
-    'admin'
-) ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash;
+-- The global administrator is created by the seeder from SEED_ADMIN_EMAIL and
+-- SEED_ADMIN_PASSWORD (see internal/platform/database/seeder).
